@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.Game;
@@ -98,7 +99,7 @@ final class CommanderTest
     {
         super();
         view.resize(1280, 720);
-        hud.resize(720);
+        hud.resize(1280, 720);
     }
 
     /**
@@ -582,5 +583,70 @@ final class CommanderTest
         assertTrue(ring.isOpen());
         assertTrue(marks.getRefusal() > 0.0);
         assertEquals(World.START_COPPER, world.getCopper());
+    }
+
+    /**
+     * Trip the section of the Transformer, which has no time to stay in the dark when the grid is asked directly.
+     */
+    private void trip()
+    {
+        world.getGrid().trip(world.getGrid().getSection(world.getGrid().find(7.0, 16.0, 0.0)));
+
+        assertTrue(world.getBreaker().isTripped());
+    }
+
+    /**
+     * Test that the key, the button of the gamepad and a press of the button of the interface reset what tripped.
+     */
+    @Test
+    void testReset()
+    {
+        trip();
+        press(Key.SPACE);
+
+        assertFalse(world.getBreaker().isTripped());
+
+        trip();
+        press(GamepadButton.Y);
+
+        assertFalse(world.getBreaker().isTripped());
+
+        trip();
+        tap(view.toCellX(640.0), view.toCellY(80.0));
+
+        assertFalse(world.getBreaker().isTripped());
+    }
+
+    /**
+     * Test that the button of the reset takes the press for itself while it shows only, and that the view stays where
+     * it is when the press slides.
+     */
+    @Test
+    void testResetButton()
+    {
+        assertFalse(hud.isOnResetButton(640.0, 80.0));
+
+        trip();
+
+        assertTrue(hud.isOnResetButton(640.0, 80.0));
+        assertTrue(hud.isOnResetButton(520.0, 58.0));
+        assertFalse(hud.isOnResetButton(519.0, 80.0));
+        assertFalse(hud.isOnResetButton(760.0, 80.0));
+        assertFalse(hud.isOnResetButton(640.0, 57.0));
+        assertFalse(hud.isOnResetButton(640.0, 104.0));
+
+        marks.select(0);
+        final double x = view.getCenterX();
+        input.setPointer(0, 640.0, 80.0, true);
+        input.press(PointerButton.LEFT);
+        step(1);
+        input.setPointer(0, 700.0, 80.0, true);
+        step(1);
+        input.release(PointerButton.LEFT);
+        step(1);
+
+        assertEquals(x, view.getCenterX(), PRECISION);
+        assertEquals(0, marks.getSelected());
+        assertTrue(world.getBreaker().isTripped());
     }
 }

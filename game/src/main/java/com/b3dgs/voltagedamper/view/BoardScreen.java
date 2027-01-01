@@ -69,7 +69,7 @@ public final class BoardScreen implements AutoCloseable
         units = new UnitPainter(world, textures, textures.getShapes());
         sites = new SitePainter(world, textures);
         hud = new Hud(board, world, textures, textures.getShapes(), theme, next);
-        orders = new OrderPainter(world, textures, strings, Theme.opaque(theme.accent()));
+        orders = new OrderPainter(world, textures, strings, hud.getResetButton(), Theme.opaque(theme.accent()));
     }
 
     /**
@@ -100,7 +100,7 @@ public final class BoardScreen implements AutoCloseable
         field.render(commands, view, time);
         commands.resetViewport();
         hud.render(commands, view);
-        orders.render(commands, view, marks);
+        orders.render(commands, view, marks, time);
     }
 
     /**

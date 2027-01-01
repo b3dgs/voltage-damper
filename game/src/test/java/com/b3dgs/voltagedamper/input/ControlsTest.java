@@ -68,7 +68,7 @@ final class ControlsTest
     {
         super();
         view.resize(1280, 720);
-        hud.resize(720);
+        hud.resize(1280, 720);
     }
 
     /**
@@ -91,7 +91,7 @@ final class ControlsTest
     @Test
     void testActions()
     {
-        assertEquals(14, Controls.getActions().size());
+        assertEquals(15, Controls.getActions().size());
         assertTrue(Controls.getActions().contains(Controls.PAN_X));
         assertEquals(Controls.getActions(), input.getBindings().getActions());
     }

@@ -34,7 +34,8 @@ import com.b3dgs.voltagedamper.world.World;
  * the same way. The right button, a finger elsewhere and the other button of the gamepad order the selected unit: to
  * work on the footprint when it has work there, to go to the place otherwise. The cursor of the gamepad keeps the view
  * around it, and goes by itself to the unit or the footprint next to it once its stick is released; while the ring is
- * open, the stick chooses in it.
+ * open, the stick chooses in it. One action, or a press of the button of the interface, resets what an
+ * overload tripped.
  */
 public final class Commander
 {
@@ -67,6 +68,8 @@ public final class Commander
     private final TouchGesture gesture = new TouchGesture();
     /** <code>true</code> if the gesture started on the map. */
     private boolean onMap;
+    /** <code>true</code> if the gesture started on the button of the reset. */
+    private boolean onReset;
     /** The last place of the pointer, horizontally. */
     private double lastX;
     /** The last place of the pointer, vertically. */
@@ -107,10 +110,7 @@ public final class Commander
         marks.update(stepSeconds);
         ring.update(world, view);
         point(view, hud, stepSeconds);
-        if (input.wasPressed(Controls.CANCEL))
-        {
-            cancel();
-        }
+        react();
         final double stickX = input.getValue(Controls.CURSOR_X);
         final double stickY = input.getValue(Controls.CURSOR_Y);
         final boolean moved = Double.compare(stickX, 0.0) != 0 || Double.compare(stickY, 0.0) != 0;
@@ -135,6 +135,21 @@ public final class Commander
             act(selects, orders);
         }
         ring.update(world, view);
+    }
+
+    /**
+     * Apply the actions that are the same wherever the player points.
+     */
+    private void react()
+    {
+        if (input.wasPressed(Controls.CANCEL))
+        {
+            cancel();
+        }
+        if (input.wasPressed(Controls.RESET))
+        {
+            world.reset();
+        }
     }
 
     /**
@@ -209,24 +224,39 @@ public final class Commander
         }
         if (gesture.wasStarted())
         {
+            onReset = hud.isOnResetButton(gesture.getStartX(), gesture.getStartY());
             onMap = hud.isOnMap(gesture.getStartX(), gesture.getStartY())
                     || hud.isOnThemeButton(gesture.getStartX(), gesture.getStartY());
         }
         if (gesture.wasTapped())
         {
-            final int choice = ring.find(gesture.getStartX(), gesture.getStartY());
-            if (choice != PowerGrid.NONE)
-            {
-                choose(choice);
-            }
-            else if (!onMap)
-            {
-                tap(view.toCellX(gesture.getStartX()), view.toCellY(gesture.getStartY()));
-            }
+            tap(view);
         }
         if (input.wasPressed(Controls.ORDER))
         {
             order(view, hud, x, y);
+        }
+    }
+
+    /**
+     * Give the order of a tap: on a choice of the ring, on the button of the reset, or on the board.
+     * 
+     * @param view The view.
+     */
+    private void tap(BoardView view)
+    {
+        final int choice = ring.find(gesture.getStartX(), gesture.getStartY());
+        if (choice != PowerGrid.NONE)
+        {
+            choose(choice);
+        }
+        else if (onReset)
+        {
+            world.reset();
+        }
+        else if (!onMap)
+        {
+            tap(view.toCellX(gesture.getStartX()), view.toCellY(gesture.getStartY()));
         }
     }
 

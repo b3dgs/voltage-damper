@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -274,6 +275,14 @@ final class PowerGridTest
         }
 
         assertEquals(1, fields);
+        final int fuse = grid.find(19.0, 10.5, 0.0);
+        assertTrue(grid.isSplitting(fuse));
+        final int end = grid.find(9.0, 7.5, 0.0);
+        assertTrue(grid.isFuse(end));
+        assertFalse(grid.isSplitting(end));
+        grid.trip(grid.getSection(grid.find(24.0, 16.0, 0.0)));
+        assertTrue(grid.isBlown(fuse));
+        assertFalse(grid.isBlown(end));
         assertTrue(grid.isInField(7.0, 16.0));
         assertFalse(grid.isInField(36.0, 16.0));
     }
@@ -294,5 +303,119 @@ final class PowerGridTest
                          placements,
                          board.sources(),
                          board.units());
+    }
+
+    /**
+     * Test the sections: one without a fuse, two around a fuse, and one again once another way goes around it.
+     */
+    @Test
+    void testSections()
+    {
+        final PowerGrid grid = new PowerGrid(board);
+
+        assertEquals(TRANSFORMER, grid.getSection(LAST));
+        assertEquals(PowerGrid.NONE, grid.getSection(FREE));
+        assertEquals(ALONE, grid.getSection(ALONE));
+        assertEquals(TRANSFORMER, grid.getCircuit(LAST));
+        assertEquals(PowerGrid.NONE, grid.getCircuit(ALONE));
+        assertFalse(grid.isFuse(FIRST));
+        assertFalse(grid.isSplitting(FIRST));
+
+        grid.remove(FIRST);
+        grid.place(FIRST, ComponentKind.FUSE);
+
+        assertTrue(grid.isFuse(FIRST));
+        assertTrue(grid.isPowered(FIRST));
+        assertTrue(grid.isSplitting(FIRST));
+        assertEquals(PowerGrid.NONE, grid.getSection(FIRST));
+        assertEquals(TRANSFORMER, grid.getSection(TRANSFORMER));
+        assertEquals(COIL, grid.getSection(COIL));
+        assertEquals(COIL, grid.getSection(LAST));
+        assertEquals(TRANSFORMER, grid.getCircuit(LAST));
+
+        final List<Trace> traces = new ArrayList<>(board.traces());
+        traces.add(new Trace(0.3, new double[] {4.0, 8.5, 25.0, 9.5}));
+        final List<Placement> placements = new ArrayList<>(board.placements());
+        placements.set(FIRST, new Placement(board.footprints().get(FIRST), "fuse", false, 0));
+        final PowerGrid around = new PowerGrid(new Board(board.name(),
+                                                         board.width(),
+                                                         board.height(),
+                                                         board.footprints(),
+                                                         traces,
+                                                         placements,
+                                                         board.sources(),
+                                                         board.units()));
+
+        assertTrue(around.isFuse(FIRST));
+        assertFalse(around.isSplitting(FIRST));
+        assertEquals(TRANSFORMER, around.getSection(LAST));
+    }
+
+    /**
+     * Test that a section that trips stops the power until it is armed, and that the components that draw current then
+     * wait for their start, while the power goes through them at once.
+     */
+    @Test
+    void testTripAndArm()
+    {
+        final PowerGrid grid = new PowerGrid(board);
+        grid.remove(FIRST);
+        grid.place(FIRST, ComponentKind.FUSE);
+        grid.place(FREE, ComponentKind.RELAY);
+        grid.trip(COIL);
+
+        assertTrue(grid.isPowered(TRANSFORMER));
+        assertTrue(grid.isPowered(FIRST));
+        assertTrue(grid.isBlown(FIRST));
+        assertFalse(grid.isBlown(COIL));
+        assertTrue(grid.isTripped(COIL));
+        assertTrue(grid.isTripped(ALONE));
+        assertFalse(grid.isPowered(LAST));
+        assertFalse(grid.isLive(3));
+        assertFalse(grid.isInField(29.0, 9.5));
+
+        final boolean[] ready = new boolean[grid.size()];
+        grid.arm(ready);
+
+        assertTrue(grid.isTripped(COIL));
+
+        Arrays.fill(ready, true);
+        grid.arm(ready);
+
+        assertFalse(grid.isTripped(COIL));
+        assertFalse(grid.isBlown(FIRST));
+        assertTrue(grid.isPowered(COIL));
+        assertTrue(grid.isWaiting(LAST));
+        assertFalse(grid.isPowered(LAST));
+        assertTrue(grid.isLive(3));
+
+        grid.start(ALONE);
+
+        assertTrue(grid.isPowered(ALONE));
+        assertTrue(grid.isInField(51.0, 9.5));
+        assertFalse(grid.isInField(29.0, 9.5));
+
+        grid.trip(TRANSFORMER);
+
+        assertFalse(grid.isWaiting(LAST));
+        assertFalse(grid.isPowered(TRANSFORMER));
+        assertFalse(grid.isPowered(ALONE));
+
+        grid.remove(TRANSFORMER);
+
+        assertFalse(grid.isTripped(TRANSFORMER));
+    }
+
+    /**
+     * Test that a place several fields cover is fed by the nearest component.
+     */
+    @Test
+    void testFeeder()
+    {
+        final PowerGrid grid = new PowerGrid(board);
+
+        assertEquals(TRANSFORMER, grid.findFeeder(5.0, 9.5));
+        assertEquals(FIRST, grid.findFeeder(18.0, 9.5));
+        assertEquals(PowerGrid.NONE, grid.findFeeder(60.0, 9.5));
     }
 }

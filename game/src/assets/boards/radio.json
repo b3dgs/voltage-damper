@@ -102,7 +102,7 @@
    "y": 21
   },
   {
-   "id": "R2",
+   "id": "F5",
    "size": "small",
    "x": 18,
    "y": 10
@@ -1129,8 +1129,8 @@
    "part": "resistor"
   },
   {
-   "footprint": "R2",
-   "part": "resistor"
+   "footprint": "F5",
+   "part": "fuse"
   },
   {
    "footprint": "D5",

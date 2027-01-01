@@ -272,7 +272,7 @@ public final class FirstScene implements Scene
                                                     themes.get(themeRank),
                                                     themes.get((themeRank + 1) % themes.size()),
                                                     strings);
-        created.getHud().resize(view.getFrameHeight());
+        created.getHud().resize(view.getFrameWidth(), view.getFrameHeight());
         return created;
     }
 
@@ -286,7 +286,7 @@ public final class FirstScene implements Scene
         if (width != view.getFrameWidth() || height != view.getFrameHeight())
         {
             view.resize(width, height);
-            screen.getHud().resize(height);
+            screen.getHud().resize(width, height);
         }
     }
 }

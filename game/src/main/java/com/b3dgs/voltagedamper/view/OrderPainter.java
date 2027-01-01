@@ -21,7 +21,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * Draws what the player spends and orders over the board: the counters and the ring of what can be ordered.
+ * Draws what the player spends and orders over the board: the counters, the button that resets what
+ * tripped, and the ring of what can be ordered.
  */
 final class OrderPainter
 {
@@ -29,6 +30,8 @@ final class OrderPainter
     private final Counters counters;
     /** The painter of the ring. */
     private final RingPainter ring;
+    /** The painter of the button that resets. */
+    private final ResetPainter reset;
     /** The color of the borders. */
     private final int accent;
 
@@ -38,26 +41,30 @@ final class OrderPainter
      * @param world The match.
      * @param textures The textures, with the shapes and the font.
      * @param strings The texts.
+     * @param button The button that resets.
      * @param accent The color of the borders.
      */
-    OrderPainter(World world, BoardTextures textures, StringTable strings, int accent)
+    OrderPainter(World world, BoardTextures textures, StringTable strings, ResetButton button, int accent)
     {
         super();
         this.accent = accent;
         counters = new Counters(world, textures, strings);
         ring = new RingPainter(world, textures, strings);
+        reset = new ResetPainter(world, textures, strings, button);
     }
 
     /**
-     * Add the counters and the ring to the commands, which have no viewport.
+     * Add the counters, the button and the ring to the commands, which have no viewport.
      * 
      * @param commands The commands of the frame.
      * @param view The view, for the size of the frame.
      * @param marks What the player points at.
+     * @param time The simulated time, in seconds.
      */
-    void render(CommandBuffer commands, BoardView view, Marks marks)
+    void render(CommandBuffer commands, BoardView view, Marks marks, double time)
     {
         counters.render(commands, view, marks, accent);
+        reset.render(commands, time);
         ring.render(commands, marks.getRing(), accent);
     }
 }

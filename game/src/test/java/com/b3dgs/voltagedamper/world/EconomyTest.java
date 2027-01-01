@@ -143,7 +143,7 @@ final class EconomyTest
         assertFalse(world.isBuildable(FAR, ComponentKind.MICROPROCESSOR));
         assertFalse(world.isBuildable(CHIP));
         assertFalse(world.isBuildable(TRANSFORMER));
-        assertEquals(List.<Buildable>of(ComponentKind.RELAY), world.getChoices(SMALL));
+        assertEquals(List.<Buildable>of(ComponentKind.RELAY, ComponentKind.FUSE), world.getChoices(SMALL));
         assertEquals(List.<Buildable>of(UnitKind.values()), world.getChoices(MAKER));
         assertEquals(List.of(), world.getChoices(CHIP));
     }

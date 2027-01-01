@@ -22,9 +22,9 @@ package com.b3dgs.voltagedamper.roster;
 public enum UnitKind implements Buildable
 {
     /** Builds the components. */
-    SOLDERER("solderer", 100, 4.0, 100),
+    SOLDERER("solderer", 100, 4.0, 400),
     /** Extracts the copper of the chips of the device. */
-    SMELTER("smelter", 125, 5.0, 100);
+    SMELTER("smelter", 125, 5.0, 400);
 
     /** The share of its current a unit still draws at rest: one part in this. */
     private static final int REST = 4;

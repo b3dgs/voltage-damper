@@ -30,7 +30,8 @@ import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Draws what the player builds and extracts: the corners of the footprints that can take a component, the components
- * being soldered, the copper left in the chips, the units being made, and the sparks of the units at work.
+ * being soldered, the copper left in the chips, the units being made, the sparks of the units at work, and the lights
+ * of the components.
  */
 final class SitePainter
 {
@@ -89,6 +90,8 @@ final class SitePainter
     private final BoardTextures textures;
     /** The shapes. */
     private final Shapes shapes;
+    /** The painter of the lights of the components. */
+    private final LampPainter lamps;
     /** The font. */
     private final StrokeFont font;
     /** The number being written. */
@@ -107,6 +110,7 @@ final class SitePainter
         this.textures = textures;
         font = textures.getFont();
         shapes = textures.getShapes();
+        lamps = new LampPainter(world, textures);
     }
 
     /**
@@ -142,6 +146,7 @@ final class SitePainter
                 renderWork(commands, view, world.getUnit(i), (1.0 + Angles.sin(time * FLICKER + i * SHIFT)) / 2.0);
             }
         }
+        lamps.render(commands, view, time);
     }
 
     /**

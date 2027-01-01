@@ -64,6 +64,8 @@ public final class Controls
     public static final Action THEME = ACTIONS.digital("theme");
     /** Close what is open, or select nothing. */
     public static final Action CANCEL = ACTIONS.digital("cancel");
+    /** Arm again what an overload tripped. */
+    public static final Action RESET = ACTIONS.digital("reset");
     /** Go back to the default view. */
     public static final Action HOME = ACTIONS.digital("home");
     /** The file of the bindings. */
@@ -221,8 +223,9 @@ public final class Controls
         {
             dragging = true;
             onMap = hud.isOnMap(x, y);
-            onButton = hud.isOnThemeButton(x, y);
-            themeAsked |= onButton;
+            final boolean onTheme = hud.isOnThemeButton(x, y);
+            onButton = onTheme || hud.isOnResetButton(x, y);
+            themeAsked |= onTheme;
         }
         else if (!onMap && !onButton)
         {

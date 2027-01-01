@@ -33,6 +33,8 @@ public final class Hud
 {
     /** Layer of the interface, over everything of the board. */
     public static final int LAYER = 6;
+    /** Width of the reference frame, in pixels. */
+    private static final int REFERENCE_WIDTH = 1280;
     /** Distance from the edges of the frame, in reference pixels. */
     private static final double EDGE = 14.0;
     /** Space between a panel and what it holds, in reference pixels. */
@@ -66,6 +68,8 @@ public final class Hud
     private final Theme theme;
     /** The theme the button changes to. */
     private final Theme next;
+    /** The place of the button of the reset. */
+    private final ResetButton reset = new ResetButton();
     /** The left of the button of the themes on the frame, in pixels. */
     private double buttonX;
     /** The top of the button of the themes on the frame, in pixels. */
@@ -100,16 +104,19 @@ public final class Hud
         this.shapes = shapes;
         this.theme = theme;
         this.next = next;
-        resize(BoardView.REFERENCE_HEIGHT);
+        resize(REFERENCE_WIDTH, BoardView.REFERENCE_HEIGHT);
     }
 
     /**
-     * Lay the interface out for a frame: it takes its sizes from the height, and stands at the bottom left.
+     * Lay the interface out for a frame: it takes its sizes from the height, and stands at the bottom left,
+     * but the button of the reset, under the counters.
      * 
+     * @param width The width of the frame, in pixels.
      * @param height The height of the frame, in pixels.
      */
-    public void resize(int height)
+    public void resize(int width, int height)
     {
+        reset.resize(width, height);
         unit = Math.max(1, height) / (double) BoardView.REFERENCE_HEIGHT;
         mapWidth = board.width() * BoardTextures.MAP_SCALE * unit;
         mapHeight = board.height() * BoardTextures.MAP_SCALE * unit;
@@ -142,6 +149,28 @@ public final class Hud
     {
         final double side = BUTTON * unit;
         return frameX >= buttonX && frameX < buttonX + side && frameY >= buttonY && frameY < buttonY + side;
+    }
+
+    /**
+     * Check if a point of the frame is on the button that resets, which shows while something is tripped.
+     * 
+     * @param frameX The point, horizontally.
+     * @param frameY The point, vertically.
+     * @return <code>true</code> if it is on the button.
+     */
+    public boolean isOnResetButton(double frameX, double frameY)
+    {
+        return world.getBreaker().isTripped() && reset.contains(frameX, frameY);
+    }
+
+    /**
+     * Get the place of the button that resets.
+     * 
+     * @return The button.
+     */
+    ResetButton getResetButton()
+    {
+        return reset;
     }
 
     /**

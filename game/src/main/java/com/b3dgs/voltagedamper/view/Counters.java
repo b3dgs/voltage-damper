@@ -21,11 +21,13 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.strings.Strings;
+import com.b3dgs.voltagedamper.world.Breaker;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
  * The two counters of the player, at the top of the frame: its copper, and the current its grid draws against the one
- * it gives, with a bar that fills and changes of color as the load comes near the supply.
+ * it gives, with a bar that fills and changes of color as the load comes near the supply, where
+ * the grid is the nearest to an overload.
  */
 final class Counters
 {
@@ -37,8 +39,6 @@ final class Counters
     private static final int CALM = 0xFF60F0FF;
     /** Color of a current near the supply. */
     private static final int WARNING = 0xFFFFB030;
-    /** Share of the supply from which the load is near it. */
-    private static final double NEAR = 0.9;
     /** Color of a panel. */
     private static final int PANEL = 0xD0101418;
     /** Color of a panel whose copper is missing for an order. */
@@ -156,7 +156,7 @@ final class Counters
 
         final double second = left + (COPPER_WIDTH + SPACE) * unit;
         panel(commands, second, CURRENT_WIDTH, unit, PANEL, accent);
-        final double share = getShare();
+        final double share = world.getStress();
         final int color = getColor(share);
         final double flashX = second + PADDING * unit;
         shapes.color(color).width((float) (LINE * unit));
@@ -191,28 +191,9 @@ final class Counters
         }
         else
         {
-            color = share >= NEAR ? WARNING : CALM;
+            color = share >= Breaker.WARNING ? WARNING : CALM;
         }
         return color;
-    }
-
-    /**
-     * Get the load of the grid.
-     * 
-     * @return Its share of the supply, over 1 for a load over it.
-     */
-    private double getShare()
-    {
-        final double share;
-        if (world.getSupply() > 0)
-        {
-            share = world.getLoad() / (double) world.getSupply();
-        }
-        else
-        {
-            share = world.getLoad() > 0 ? 2.0 : 0.0;
-        }
-        return share;
     }
 
     /**

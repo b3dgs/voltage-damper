@@ -29,9 +29,13 @@ import com.b3dgs.voltagedamper.roster.ComponentKind;
 /**
  * The grid of the player over the footprints of a board. A Transformer of the player joined to a source by a trace is
  * powered, and the power goes on along the traces through every component in place, the player's or the device's. The
- * powered components of the player give a field, a disc around them where its units obey: no power, no control. A
- * footprint is known by its rank on the board. The state changes only in {@link #place(int, ComponentKind)} and
- * {@link #remove(int)}.
+ * powered components of the player give a field, a disc around them where its units obey: no power, no control.
+ * 
+ * <p>The fuses split the grid into sections: the components that the traces join without going through a fuse. A
+ * section that trips carries no power until it is armed again, and what it fed then starts in stages. A footprint
+ * is known by its rank on the board, a section by the lowest rank of its components. The state changes only in
+ * {@link #place(int, ComponentKind)}, {@link #remove(int)}, {@link #trip(int)}, {@link #arm(boolean[])} and {@link
+ * #start(int)}.
  */
 public final class PowerGrid
 {
@@ -56,8 +60,18 @@ public final class PowerGrid
     private final ComponentKind[] kinds;
     /** What is joined to a source. */
     private final boolean[] sourced;
-    /** What is powered. */
+    /** What the power reaches. */
+    private final boolean[] fed;
+    /** What is powered: what the power reaches, once it is started. */
     private final boolean[] powered;
+    /** What tripped and is not armed again yet. */
+    private final boolean[] tripped;
+    /** What the power reaches again and is not started yet. */
+    private final boolean[] waiting;
+    /** The section of each component, {@link #NONE} for a fuse and an empty footprint. */
+    private final int[] sections;
+    /** The lowest rank of what the power joins to each component, fuses included, {@link #NONE} without power. */
+    private final int[] circuits;
     /** The number of changes since the start. */
     private int changes;
 
@@ -75,7 +89,12 @@ public final class PowerGrid
         Arrays.fill(parts, EMPTY);
         kinds = new ComponentKind[parts.length];
         sourced = new boolean[parts.length];
+        fed = new boolean[parts.length];
         powered = new boolean[parts.length];
+        tripped = new boolean[parts.length];
+        waiting = new boolean[parts.length];
+        sections = new int[parts.length];
+        circuits = new int[parts.length];
         for (final Placement placement : board.placements())
         {
             final int footprint = footprints.indexOf(placement.footprint());
@@ -129,6 +148,53 @@ public final class PowerGrid
         }
         parts[footprint] = EMPTY;
         kinds[footprint] = null;
+        tripped[footprint] = false;
+        compute();
+    }
+
+    /**
+     * Cut the power of a section, until it is armed again.
+     * 
+     * @param section The section.
+     */
+    public void trip(int section)
+    {
+        for (int i = 0; i < sections.length; i++)
+        {
+            tripped[i] |= sections[i] == section;
+        }
+        compute();
+    }
+
+    /**
+     * Arm again what tripped. The power goes through it at once. The Transformers give theirs at once too, and the
+     * components of the player that draw current and that the power reaches again wait for {@link #start(int)}.
+     * 
+     * @param ready The footprints to arm.
+     */
+    public void arm(boolean[] ready)
+    {
+        final boolean[] before = fed.clone();
+        for (int i = 0; i < tripped.length; i++)
+        {
+            tripped[i] &= !ready[i];
+        }
+        spread();
+        for (int i = 0; i < waiting.length; i++)
+        {
+            waiting[i] |= fed[i] && !before[i] && kinds[i] != null && kinds[i].getDraw() > 0;
+        }
+        compute();
+    }
+
+    /**
+     * Start a component that waits for it.
+     * 
+     * @param footprint Its footprint.
+     */
+    public void start(int footprint)
+    {
+        waiting[footprint] = false;
         compute();
     }
 
@@ -141,15 +207,33 @@ public final class PowerGrid
      */
     public boolean isInField(double x, double y)
     {
-        boolean inside = false;
-        for (int i = 0; i < powered.length && !inside; i++)
+        return findFeeder(x, y) != NONE;
+    }
+
+    /**
+     * Find the component whose field feeds a place: the nearest one, when several fields cover it.
+     * 
+     * @param x The place, horizontally, in cells.
+     * @param y The place, vertically, in cells.
+     * @return The footprint of the component, {@link #NONE} out of every field.
+     */
+    public int findFeeder(double x, double y)
+    {
+        int found = NONE;
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < powered.length; i++)
         {
             final double radius = getRadius(i);
             final double dx = x - getX(i);
             final double dy = y - getY(i);
-            inside = radius > 0.0 && dx * dx + dy * dy <= radius * radius;
+            final double distance = dx * dx + dy * dy;
+            if (radius > 0.0 && distance <= radius * radius && distance < best)
+            {
+                best = distance;
+                found = i;
+            }
         }
-        return inside;
+        return found;
     }
 
     /**
@@ -241,6 +325,98 @@ public final class PowerGrid
     public boolean isPowered(int footprint)
     {
         return powered[footprint];
+    }
+
+    /**
+     * Check if a component tripped and is not armed again yet.
+     * 
+     * @param footprint Its footprint.
+     * @return <code>true</code> if it did.
+     */
+    public boolean isTripped(int footprint)
+    {
+        return tripped[footprint];
+    }
+
+    /**
+     * Check if the power reaches a component again, which is not started yet.
+     * 
+     * @param footprint Its footprint.
+     * @return <code>true</code> if it waits for its start.
+     */
+    public boolean isWaiting(int footprint)
+    {
+        return waiting[footprint];
+    }
+
+    /**
+     * Get the section a component is in.
+     * 
+     * @param footprint Its footprint.
+     * @return The lowest rank of the components of the section, {@link #NONE} for a fuse or an empty footprint.
+     */
+    public int getSection(int footprint)
+    {
+        return sections[footprint];
+    }
+
+    /**
+     * Get the circuit a component is in: all that the power joins, through the fuses too.
+     * 
+     * @param footprint Its footprint.
+     * @return The lowest rank of what is in the circuit, {@link #NONE} without power.
+     */
+    public int getCircuit(int footprint)
+    {
+        return circuits[footprint];
+    }
+
+    /**
+     * Check if a footprint holds a fuse, the player's or the device's.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if it does.
+     */
+    public boolean isFuse(int footprint)
+    {
+        return ComponentKind.FUSE.getPart().equals(parts[footprint]);
+    }
+
+    /**
+     * Check if a fuse is of use: it joins two sections, which no other way joins.
+     * 
+     * @param footprint Its footprint.
+     * @return <code>true</code> if it splits the grid there.
+     */
+    public boolean isSplitting(int footprint)
+    {
+        int first = NONE;
+        boolean splits = false;
+        for (int i = 0; i < starts.length && !splits; i++)
+        {
+            final int other = getOther(i, footprint);
+            final int section = other >= 0 ? sections[other] : NONE;
+            splits = section != NONE && first != NONE && section != first;
+            first = section != NONE ? section : first;
+        }
+        return isFuse(footprint) && splits;
+    }
+
+    /**
+     * Check if a section next to a fuse that splits the grid tripped.
+     * 
+     * @param footprint Its footprint.
+     * @return <code>true</code> if the fuse is blown.
+     */
+    public boolean isBlown(int footprint)
+    {
+        boolean blown = false;
+        for (int i = 0; i < starts.length && !blown; i++)
+        {
+            final int other = getOther(i, footprint);
+            blown = other >= 0 && tripped[other];
+        }
+        return blown && isSplitting(footprint);
     }
 
     /**
@@ -369,13 +545,79 @@ public final class PowerGrid
     }
 
     /**
-     * Find what is powered: the Transformers of the player on a source, then all they reach along the traces.
+     * Get what is at the other end of a trace.
+     * 
+     * @param trace The rank of the trace.
+     * @param footprint The footprint at one end.
+     * @return The other end, {@link #NONE} if the trace does not join this footprint.
+     */
+    private int getOther(int trace, int footprint)
+    {
+        int other = NONE;
+        if (starts[trace] == footprint)
+        {
+            other = ends[trace];
+        }
+        else if (ends[trace] == footprint)
+        {
+            other = starts[trace];
+        }
+        return other;
+    }
+
+    /**
+     * Find what the power reaches, what is powered there, and the sections.
      */
     private void compute()
     {
+        spread();
         for (int i = 0; i < powered.length; i++)
         {
-            powered[i] = sourced[i] && kinds[i] == ComponentKind.TRANSFORMER;
+            waiting[i] &= fed[i];
+            powered[i] = fed[i] && !waiting[i];
+            sections[i] = isEmpty(i) || isFuse(i) ? NONE : i;
+            circuits[i] = fed[i] ? i : NONE;
+        }
+        gather(sections);
+        gather(circuits);
+        changes++;
+    }
+
+    /**
+     * Give to all that the traces join the same number, the lowest one.
+     * 
+     * @param groups The number of each footprint, {@link #NONE} for what joins nothing.
+     */
+    private void gather(int[] groups)
+    {
+        boolean gathers = true;
+        while (gathers)
+        {
+            gathers = false;
+            for (int i = 0; i < starts.length; i++)
+            {
+                final int start = starts[i] >= 0 ? groups[starts[i]] : NONE;
+                final int end = ends[i] >= 0 ? groups[ends[i]] : NONE;
+                if (start != end && start != NONE && end != NONE)
+                {
+                    final int lowest = Math.min(start, end);
+                    groups[starts[i]] = lowest;
+                    groups[ends[i]] = lowest;
+                    gathers = true;
+                }
+            }
+        }
+    }
+
+    /**
+     * Find what the power reaches: the Transformers of the player on a source, then all they reach along the traces,
+     * but what tripped.
+     */
+    private void spread()
+    {
+        for (int i = 0; i < fed.length; i++)
+        {
+            fed[i] = sourced[i] && kinds[i] == ComponentKind.TRANSFORMER && !tripped[i];
         }
         boolean spreads = true;
         while (spreads)
@@ -389,7 +631,6 @@ public final class PowerGrid
                 }
             }
         }
-        changes++;
     }
 
     /**
@@ -401,23 +642,34 @@ public final class PowerGrid
      */
     private boolean spread(int from, int to)
     {
-        final boolean spreads = isOn(from) && to >= 0 && !powered[to] && !isEmpty(to);
+        final boolean spreads = isOn(from) && to >= 0 && !fed[to] && carries(to);
         if (spreads)
         {
-            powered[to] = true;
+            fed[to] = true;
         }
         return spreads;
     }
 
     /**
-     * Check if the end of a trace is a powered component.
+     * Check if the power can go through a footprint: it holds a component that is not tripped.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if it can.
+     */
+    private boolean carries(int footprint)
+    {
+        return !isEmpty(footprint) && !tripped[footprint];
+    }
+
+    /**
+     * Check if the end of a trace is a component the power reaches.
      * 
      * @param end A footprint, a source or nothing.
      * @return <code>true</code> if it is.
      */
     private boolean isOn(int end)
     {
-        return end >= 0 && powered[end];
+        return end >= 0 && fed[end];
     }
 
     /**
