@@ -55,8 +55,6 @@ final class OverloadTest
     private static final int MAKER = 2;
     /** The second Microprocessor. */
     private static final int OTHER = 3;
-    /** The small footprint between the Microprocessors and the relay. */
-    private static final int LINK = 4;
     /** The relay, whose field goes from 41 to 51 cells. */
     private static final int RELAY = 5;
     /** The number of units in the field of the Transformer. */
