@@ -81,7 +81,7 @@ final class ThemesTest
     {
         final List<Theme> themes = Themes.load(Game.createResources());
 
-        assertEquals(List.of("green", "blue", "red", "black", "purple"), themes.stream().map(Theme::name).toList());
+        assertEquals(List.of("green", "blue", "red"), themes.stream().map(Theme::name).toList());
         assertEquals(0x0D5238, themes.get(0).mask());
         assertEquals(themes.size(), themes.stream().map(Theme::mask).distinct().count());
         for (final Theme theme : themes)

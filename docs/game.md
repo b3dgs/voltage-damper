@@ -124,7 +124,7 @@ lights of the powered light-emitting diodes and large components. The pulses glo
 lights, added to the frame. `Pulses` moves one pulse per trace in the update step, from the steps played only; a pulse
 shows only on a trace where the current runs, between two powered components or from a source to one.
 
-A theme gives the board its colors: `themes/themes.json`, format `game.themes`, lists them, the default one first,
+A theme gives the board its colors: `themes/themes.json`, format `game.themes`, lists them (green, blue and red), the default one first,
 each with the colors of its pictures (`mask`, `copper`, `silk`, and `finish`, `tin` or `gold`, for the bare metal),
 of its lights (`bench`, `ambient`, `lamp`, `power` and `signal` for the pulses) and of the borders of the interface
 (`accent`). The board has its squares and its small map drawn once for each theme; the normal maps and the components
@@ -304,7 +304,7 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - The editor has no schema, preview or reader for the formats `game.board`, `game.parts`,
   `game.font` and `game.themes`: it checks
   them as JSON only.
-- The themes are those of the proof, not decided: green, blue, red, black and purple. The chosen theme is not saved,
+- The chosen theme is not saved,
   the button of the themes is a bare square of color until the game has its menus, and whether a theme belongs to the
   player, to a board or to a side of a match is open.
 - The small soldered components of the decor block nothing, so a unit walks over them: whether the decor stays flat,
