@@ -18,6 +18,7 @@ package com.b3dgs.voltagedamper.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -425,7 +426,7 @@ final class BoardScreenTest
             final int section = grid.getSection(grid.find(36.0, 17.5, 0.0));
 
             assertEquals(grid.getSection(grid.find(24.0, 16.0, 0.0)), section);
-            assertTrue(section != grid.getSection(grid.find(7.0, 16.0, 0.0)));
+            assertNotEquals(section, grid.getSection(grid.find(7.0, 16.0, 0.0)));
 
             for (int i = 0; i < crowded.getUnitCount(); i++)
             {
@@ -437,7 +438,7 @@ final class BoardScreenTest
             assertTrue(breaker.isTripped());
             assertFalse(breaker.isReady());
             assertTrue(count(screen, Hud.LAYER) > hud);
-            assertTrue(count(screen, BoardPainter.LAYER_MARKS) != marked);
+            assertNotEquals(marked, count(screen, BoardPainter.LAYER_MARKS));
 
             for (int i = 0; i <= Breaker.DARK_TIME * Game.RATE; i++)
             {

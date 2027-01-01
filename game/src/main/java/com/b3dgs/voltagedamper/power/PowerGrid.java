@@ -397,7 +397,7 @@ public final class PowerGrid
             final int other = getOther(i, footprint);
             final int section = other >= 0 ? sections[other] : NONE;
             splits = section != NONE && first != NONE && section != first;
-            first = section != NONE ? section : first;
+            first = section == NONE ? first : section;
         }
         return isFuse(footprint) && splits;
     }
