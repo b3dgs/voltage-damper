@@ -1,0 +1,226 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.voltagedamper.world;
+
+import java.util.Arrays;
+import java.util.List;
+
+import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
+import com.b3dgs.voltagedamper.roster.UnitKind;
+
+/**
+ * The balance of the current: what the Transformers give against what is drawn, in all and in each section and circuit
+ * of the grid. The supply is shared by a whole circuit, and the load is the one of each section, so that the fuses
+ * choose what an overload takes away.
+ */
+final class Balance
+{
+    /** No section. */
+    static final int NONE = PowerGrid.NONE;
+
+    /** The grid of power. */
+    private final PowerGrid grid;
+    /** The current given to each circuit, in milliamperes, at its number. */
+    private final int[] supplies;
+    /** The current drawn from each circuit, in milliamperes, at its number. */
+    private final int[] demands;
+    /** The current drawn from each section, in milliamperes, at its number. */
+    private final int[] loads;
+    /** A powered component of each section, at its number. */
+    private final int[] members;
+    /** What gives current in each section, at its number. */
+    private final boolean[] giving;
+    /** The current given in all, in milliamperes. */
+    private int supply;
+    /** The current drawn in all, in milliamperes. */
+    private int load;
+
+    /**
+     * Create the balance, nothing measured yet.
+     * 
+     * @param grid The grid of power.
+     */
+    Balance(PowerGrid grid)
+    {
+        super();
+        this.grid = grid;
+        supplies = new int[grid.size()];
+        demands = new int[grid.size()];
+        loads = new int[grid.size()];
+        members = new int[grid.size()];
+        giving = new boolean[grid.size()];
+    }
+
+    /**
+     * Measure the current given and drawn. A Microprocessor draws its current while it makes a unit, any other
+     * component while it is powered, and each one draws its peak when it starts again. A unit draws its own from the
+     * component whose field feeds it: it lives on its charge elsewhere.
+     * 
+     * @param units The units.
+     * @param workshops The workshops of the Microprocessors.
+     * @param breaker What starts again.
+     */
+    void measure(List<Unit> units, Workshop[] workshops, Breaker breaker)
+    {
+        Arrays.fill(supplies, 0);
+        Arrays.fill(demands, 0);
+        Arrays.fill(loads, 0);
+        Arrays.fill(giving, false);
+        supply = 0;
+        load = 0;
+        for (int i = 0; i < grid.size(); i++)
+        {
+            final ComponentKind kind = grid.getKind(i);
+            if (kind != null && kind != ComponentKind.FUSE && grid.isPowered(i))
+            {
+                supply += kind.getSupply();
+                supplies[grid.getCircuit(i)] += kind.getSupply();
+                giving[grid.getSection(i)] |= kind.getSupply() > 0;
+                draw(i, getDraw(i, kind, workshops[i], breaker));
+            }
+        }
+        for (int i = 0; i < units.size(); i++)
+        {
+            final Unit unit = units.get(i);
+            final int feeder = unit.isControlled() ? grid.findFeeder(unit.getX(), unit.getY()) : NONE;
+            if (feeder != NONE)
+            {
+                final UnitKind kind = unit.getKind();
+                draw(feeder, unit.isMoving() || unit.isWorking() ? kind.getDraw() : kind.getRestDraw());
+            }
+        }
+    }
+
+    /**
+     * Find the section an overload trips, in a circuit that draws more than it is given: the one that draws the most
+     * among those behind a fuse, without a Transformer, or else among the others.
+     * 
+     * @return The section, {@link #NONE} without an overload.
+     */
+    int findOverload()
+    {
+        int found = NONE;
+        for (int i = 0; i < loads.length; i++)
+        {
+            if (isOverloaded(i) && (found == NONE || isBefore(i, found)))
+            {
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Check if a section draws from a circuit that is overloaded.
+     * 
+     * @param section The section.
+     * @return <code>true</code> if it does.
+     */
+    private boolean isOverloaded(int section)
+    {
+        final int circuit = loads[section] > 0 ? grid.getCircuit(members[section]) : NONE;
+        return circuit != NONE && demands[circuit] > supplies[circuit];
+    }
+
+    /**
+     * Check if an overload trips a section before another one.
+     * 
+     * @param section The section.
+     * @param other The other one.
+     * @return <code>true</code> if it does.
+     */
+    private boolean isBefore(int section, int other)
+    {
+        return giving[section] == giving[other] ? loads[section] > loads[other] : giving[other];
+    }
+
+    /**
+     * Get the current given.
+     * 
+     * @return The current in milliamperes.
+     */
+    int getSupply()
+    {
+        return supply;
+    }
+
+    /**
+     * Get the current drawn.
+     * 
+     * @return The current in milliamperes.
+     */
+    int getLoad()
+    {
+        return load;
+    }
+
+    /**
+     * Get the load of the circuit that is the nearest to an overload.
+     * 
+     * @return Its share of the supply of the circuit, over 1 in an overload, 0 if nothing is drawn.
+     */
+    double getStress()
+    {
+        double stress = 0.0;
+        for (int i = 0; i < demands.length; i++)
+        {
+            if (supplies[i] > 0)
+            {
+                stress = Math.max(stress, demands[i] / (double) supplies[i]);
+            }
+        }
+        return stress;
+    }
+
+    /**
+     * Get the current a component draws now.
+     * 
+     * @param footprint Its footprint.
+     * @param kind The component.
+     * @param workshop Its workshop, <code>null</code> for none.
+     * @param breaker What starts again.
+     * @return The current in milliamperes.
+     */
+    private static int getDraw(int footprint, ComponentKind kind, Workshop workshop, Breaker breaker)
+    {
+        final int draw;
+        if (breaker.isStarting(footprint))
+        {
+            draw = Breaker.PEAK * kind.getDraw();
+        }
+        else
+        {
+            draw = workshop == null || workshop.getCount() > 0 ? kind.getDraw() : 0;
+        }
+        return draw;
+    }
+
+    /**
+     * Count a current drawn.
+     * 
+     * @param footprint The footprint of the component it is drawn from.
+     * @param current The current in milliamperes.
+     */
+    private void draw(int footprint, int current)
+    {
+        load += current;
+        loads[grid.getSection(footprint)] += current;
+        members[grid.getSection(footprint)] = footprint;
+        demands[grid.getCircuit(footprint)] += current;
+    }
+}

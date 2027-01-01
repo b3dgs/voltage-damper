@@ -75,6 +75,23 @@ public final class Workshop
     }
 
     /**
+     * Forget all the units to make.
+     * 
+     * @return The copper that was paid for them.
+     */
+    int clear()
+    {
+        int paid = 0;
+        for (int i = 0; i < count; i++)
+        {
+            paid += queue[i].getCost();
+        }
+        count = 0;
+        done = 0.0;
+        return paid;
+    }
+
+    /**
      * Get the number of units to make.
      * 
      * @return The count, the one being made included.

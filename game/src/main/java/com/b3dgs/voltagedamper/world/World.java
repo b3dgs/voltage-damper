@@ -49,6 +49,10 @@ public final class World
 
     /** The grid of power. */
     private final PowerGrid grid;
+    /** The current given and drawn. */
+    private final Balance balance;
+    /** What tripped, and what starts again. */
+    private final Breaker breaker;
     /** The ways of the units. */
     private final Router router;
     /** The units. */
@@ -63,10 +67,6 @@ public final class World
     private final int cells;
     /** The copper of the player. */
     private int copper = START_COPPER;
-    /** The current the grid gives, in milliamperes. */
-    private int supply;
-    /** The current drawn from the grid, in milliamperes. */
-    private int load;
 
     /**
      * Create the match at its start.
@@ -79,6 +79,8 @@ public final class World
         super();
         cells = board.width() * board.height();
         grid = new PowerGrid(board);
+        balance = new Balance(grid);
+        breaker = new Breaker(grid);
         router = new Router(board, units);
         deposits = new int[grid.size()];
         sites = new Site[grid.size()];
@@ -93,7 +95,7 @@ public final class World
         {
             add(UnitKind.of(start.kind()), start.x(), start.y());
         }
-        measure();
+        balance.measure(units, workshops, breaker);
     }
 
     /**
@@ -121,7 +123,25 @@ public final class World
                 release(i);
             }
         }
-        measure();
+        breaker.update(stepSeconds);
+        balance.measure(units, workshops, breaker);
+        final int overloaded = balance.findOverload();
+        if (overloaded != Balance.NONE)
+        {
+            trip(overloaded);
+            balance.measure(units, workshops, breaker);
+        }
+    }
+
+    /**
+     * Arm again what an overload tripped, once it was in the dark for long enough: its components start one after the
+     * other.
+     * 
+     * @return <code>true</code> if something is armed.
+     */
+    public boolean reset()
+    {
+        return breaker.reset();
     }
 
     /**
@@ -389,7 +409,7 @@ public final class World
      */
     public int getSupply()
     {
-        return supply;
+        return balance.getSupply();
     }
 
     /**
@@ -399,7 +419,27 @@ public final class World
      */
     public int getLoad()
     {
-        return load;
+        return balance.getLoad();
+    }
+
+    /**
+     * Get how near the grid is to an overload.
+     * 
+     * @return The load as a share of the supply, where the grid is the nearest to an overload.
+     */
+    public double getStress()
+    {
+        return balance.getStress();
+    }
+
+    /**
+     * Get what tripped, and what starts again.
+     * 
+     * @return The breaker.
+     */
+    public Breaker getBreaker()
+    {
+        return breaker;
     }
 
     /**
@@ -566,6 +606,24 @@ public final class World
     }
 
     /**
+     * Trip a section. Its Microprocessors forget the units they had to make, whose copper is given back, so that they
+     * do not trip it again as soon as they start.
+     * 
+     * @param section The section.
+     */
+    private void trip(int section)
+    {
+        for (int i = 0; i < workshops.length; i++)
+        {
+            if (workshops[i] != null && grid.getSection(i) == section)
+            {
+                copper += workshops[i].clear();
+            }
+        }
+        breaker.trip(section);
+    }
+
+    /**
      * Solder a component for one step.
      * 
      * @param footprint Its footprint.
@@ -578,6 +636,7 @@ public final class World
         {
             sites[footprint] = null;
             grid.place(footprint, site.getKind());
+            breaker.add(footprint);
             open(footprint);
         }
     }
@@ -622,35 +681,6 @@ public final class World
         {
             add(workshops[footprint].getCurrent(), router.getX(cell), router.getY(cell));
             workshops[footprint].next();
-        }
-    }
-
-    /**
-     * Measure the current the grid gives and the one drawn from it. A Microprocessor draws its current while it makes
-     * a unit, any other component while it is powered. A unit draws its own in a field only: it lives on its charge
-     * elsewhere.
-     */
-    private void measure()
-    {
-        supply = 0;
-        load = 0;
-        for (int i = 0; i < grid.size(); i++)
-        {
-            final ComponentKind kind = grid.getKind(i);
-            if (kind != null && grid.isPowered(i))
-            {
-                supply += kind.getSupply();
-                load += kind != ComponentKind.MICROPROCESSOR || isMaking(i) ? kind.getDraw() : 0;
-            }
-        }
-        for (int i = 0; i < units.size(); i++)
-        {
-            final Unit unit = units.get(i);
-            if (unit.isControlled())
-            {
-                final UnitKind kind = unit.getKind();
-                load += unit.isMoving() || unit.isWorking() ? kind.getDraw() : kind.getRestDraw();
-            }
         }
     }
 }

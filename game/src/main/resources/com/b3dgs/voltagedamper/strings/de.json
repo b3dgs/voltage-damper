@@ -5,8 +5,11 @@
   "strings": {
     "game.title": "Voltage Damper",
     "hud.current": "{0},{1} / {2} A",
+    "hud.overload": "Überlast {0}",
+    "hud.reset": "Neustart",
     "part.transformer": "Transformator",
     "part.diode": "Relaisdiode",
+    "part.fuse": "Sicherung",
     "part.microprocessor": "Mikroprozessor",
     "part.solderer": "Löter",
     "part.smelter": "Schmelzer"

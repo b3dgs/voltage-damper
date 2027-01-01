@@ -19,15 +19,13 @@ package com.b3dgs.voltagedamper.view;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
-import com.b3dgs.voltagedamper.power.PowerGrid;
-import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Draws the units and what the player points at: the path of the selected unit, the charge of a unit out of the
- * field, the light of the relay diodes, the refused order and the cursor of the gamepad.
+ * field, the refused order and the cursor of the gamepad.
  */
 final class UnitPainter
 {
@@ -63,8 +61,6 @@ final class UnitPainter
     private static final double CURSOR_RADIUS = 0.6;
     /** End of the ticks of the cursor from its center, in cells. */
     private static final double CURSOR_TICK = 1.0;
-    /** Width of the light of a relay that gives its field, in cells. */
-    private static final double RELAY_ON = 1.6;
 
     /** The match. */
     private final World world;
@@ -106,7 +102,6 @@ final class UnitPainter
      */
     void render(CommandBuffer commands, BoardView view, Marks marks)
     {
-        renderRelays(commands, view);
         shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL).width(LINE);
         if (marks.getSelected() != World.NONE)
         {
@@ -136,32 +131,6 @@ final class UnitPainter
             line(commands, view, x + CURSOR_RADIUS, y, x + CURSOR_TICK, y);
             line(commands, view, x, y - CURSOR_TICK, x, y - CURSOR_RADIUS);
             line(commands, view, x, y + CURSOR_RADIUS, x, y + CURSOR_TICK);
-        }
-    }
-
-    /**
-     * Add the lights of the relay diodes: those that give their field.
-     * 
-     * @param commands The commands of the frame.
-     * @param view The view.
-     */
-    private void renderRelays(CommandBuffer commands, BoardView view)
-    {
-        final PowerGrid grid = world.getGrid();
-        for (int i = 0; i < grid.size(); i++)
-        {
-            if (grid.getKind(i) == ComponentKind.RELAY && grid.isPowered(i))
-            {
-                final float scale = (float) (RELAY_ON * BoardView.ART / BoardTextures.GLOW_SIZE);
-                final float center = (float) (BoardTextures.GLOW_SIZE / 2.0);
-                commands.add(textures.getGlow(), 0, 0, BoardTextures.GLOW_SIZE, BoardTextures.GLOW_SIZE)
-                        .pivot(center, center)
-                        .position(view.toViewX(grid.getX(i)), view.toViewY(grid.getY(i)))
-                        .scale(scale, scale)
-                        .tint(OBEYS)
-                        .blend(BlendMode.ADDITIVE)
-                        .layer(BoardPainter.LAYER_GLOW);
-            }
         }
     }
 

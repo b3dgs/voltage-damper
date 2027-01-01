@@ -6,8 +6,8 @@ The first playable frame shows the board `radio` under its zooming view, lit, wi
 traces, the field of power of the player, two Solderers and a Smelter, and the interface over it: the two counters of copper
 and current, the map of the board with the units and the frame of the view, the gauge of the zoom and the button of the
 themes of colors. The player selects a unit, orders it, builds components, extracts copper and makes units: see
-[No power, no control](#no-power-no-control) and [Copper, building and current](#copper-building-and-current). There is
-no goal, no overcurrent and no sound yet. The operating system controls exit.
+[No power, no control](#no-power-no-control), [Copper, building and current](#copper-building-and-current) and
+[Overload, fuses and reset](#overload-fuses-and-reset). There is no goal and no sound yet. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android, in landscape, fills the
 activity window, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
@@ -55,9 +55,9 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | `board`, `world`, `view`, `input`, the engine |
 | `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`) and the current that runs in it (`Pulses`). No drawing | The engine |
 | `com.b3dgs.voltagedamper.roster` | What the player builds, with the cost, the time, the current and the field of each one: the components (`ComponentKind`) and the units (`UnitKind`). No drawing | `board` |
-| `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board, what is powered there and the fields where the units obey: `PowerGrid`. No drawing | `board`, `roster` |
-| `com.b3dgs.voltagedamper.world` | The match on a board: its units, their orders and their charge, the copper and the current (`World`, `Unit`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the field of power (`FieldPainter`), what is built and extracted (`SitePainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), the counters (`Counters`) and the ring of what can be ordered (`Ring`, `RingPainter`), its letters (`StrokeFont`), all held by `BoardScreen` | `board`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board, what is powered there, the sections the fuses make and the fields where the units obey: `PowerGrid`. No drawing | `board`, `roster` |
+| `com.b3dgs.voltagedamper.world` | The match on a board: its units, their orders and their charge, the copper (`World`, `Unit`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the field of power (`FieldPainter`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its letters (`StrokeFont`), all held by `BoardScreen` | `board`, `roster`, `power`, `world`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
@@ -139,7 +139,8 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Move the view | arrows, W A S D | drag with the left or the middle button | right stick, D-pad, or the cursor pushed to an edge | drag with one finger |
 | Zoom | `+` and `-` (main row or numeric pad), Page Up, Page Down | wheel, on the pointer | triggers | pinch, which also moves |
 | Put the view on a place | | press or drag on the map | | press or drag on the map |
-| Default view | Home, Space | | Y | |
+| Default view | Home | | press of the right stick | |
+| Reset what an overload tripped | Space | press the button under the counters | Y | press the button under the counters |
 | Next theme of colors | T | press the button next to the gauge | Back | press the button next to the gauge |
 | Point | | pointer | left stick moves a cursor | finger |
 | Select a unit | | left click | A | tap |
@@ -178,14 +179,15 @@ values of `ComponentKind` and `UnitKind`, the one place of each. The player star
 
 | Component | Footprint | Copper | Time (s) | Current (A) |
 |---|---|---|---|---|
-| Transformer | Large, joined to a source | 700 | 10 | gives 15 |
-| Relay diode | Small, linked | 50 | 3 | draws 0.1 |
+| Transformer | Large, joined to a source | 700 | 10 | gives 8 |
+| Relay diode | Small, linked | 50 | 3 | draws 0.2 |
+| Fuse | Small, linked | 50 | 3 | |
 | Microprocessor | Large, linked | 600 | 8 | draws 2 while it makes a unit |
 
 | Unit | Copper | Time (s) | Current (A) |
 |---|---|---|---|
-| Solderer | 100 | 4 | draws 0.1, a quarter of it at rest |
-| Smelter | 125 | 5 | draws 0.1, a quarter of it at rest |
+| Solderer | 100 | 4 | draws 0.4, a quarter of it at rest |
+| Smelter | 125 | 5 | draws 0.4, a quarter of it at rest |
 
 - **Copper.** A microcontroller of the device holds copper, 3000 each on the board `radio`, written on it. A Smelter
   ordered on one goes beside it and extracts 4 copper every half second, straight into the stock, in a field of power
@@ -203,10 +205,35 @@ values of `ComponentKind` and `UnitKind`, the one place of each. The player star
 - **Units.** A Microprocessor makes up to 5 units ordered in advance, one after the other, each paid when ordered. It
   waits without power. A unit comes out along it, in the field of power if there is a place there.
 - **Current.** The counter shows the current drawn against the one the powered Transformers give, with a bar: amber from
-  90 %, red over 100 %. A unit out of the field draws nothing, it lives on its charge. A load over the supply has no
-  effect yet.
+  90 %. A unit in the field draws from the component whose field feeds it, the nearest one; a unit out of the field
+  draws nothing, it lives on its charge.
 
 Copper and milliamperes are counted in whole numbers, so that every system counts the same.
+
+## Overload, fuses and reset
+
+The rules of REQ-13, REQ-17 and REQ-18 of [design.md](design.md), in `PowerGrid`, `Balance` and `Breaker`, whose
+constants hold the values.
+
+- **Sections.** A fuse, the player's or the device's, carries the power and ends a section: a section is all that the
+  traces join without going through a fuse. A fuse that another way goes around splits nothing. A fuse that splits the
+  grid shows a blue light, which turns amber and beats from 90 % of load. On the board `radio` the fuse `F5` of the
+  device is the only way from the Transformer to the middle at the start; a relay diode on `D1`, `D2` or `R8` goes
+  around it, and a fuse there does not.
+- **Overload.** All that the power joins, through the fuses too, shares the supply of its Transformers. As soon as the
+  load is over it, one section trips: the one that draws the most among those without a Transformer, otherwise the one
+  of a Transformer that draws the most. If the load is still over the supply, another one trips at the next step. So
+  without a fuse the whole grid trips.
+- **Dark.** A section that tripped carries no power, gives no field and no current, and neither does what it fed. Its
+  components of the player lose a tenth of their life, and always keep a tenth of it: an overload alone destroys
+  nothing. The life left shows as a gauge under the component. Its Microprocessors forget the units they had to make,
+  whose copper is given back. Tripped components and the blown fuse show a red light.
+- **Reset.** A button under the counters shows the 8 seconds of the dark, then the reset, which waits for the player.
+  One press arms again everything that was in the dark for long enough.
+- **Restart.** The Transformers and the parts of the device work at once. The components that draw current and that the
+  power reaches again start one after the other, every half second, in the order they were built, with an amber light.
+  Each one draws twice its current for this half second, a Microprocessor even with nothing to make, so a grid too
+  loaded trips again: the units that stand still draw less.
 
 ## Strings
 
@@ -287,8 +314,17 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - The numbers the design does not give are those of a start of the balancing: 300 copper at the start, 3000 in a
   microcontroller, 8 copper per second for a Smelter, the times of each component and unit within those of P-01, a
   quarter of the current at rest, 5 units in advance.
-- With the currents of the design, one Transformer feeds about a hundred units at work: the load will rarely reach the
-  supply until more components draw current or the values change. To settle with the overcurrent (REQ-13).
+- The currents are not those of the first design, where one Transformer feeds about a hundred units at work: a
+  Transformer gives 8 A instead of 15, a unit draws 0.4 A instead of 0.1, a relay diode 0.2 A instead of 0.1. One
+  Transformer then feeds one Microprocessor at work, five relay diodes and about twelve units at work. The other
+  components of the roster must be set on this scale when they come.
+- The overload: which section trips (the one behind a fuse that draws the most, or the one where the load rose last),
+  a reset that waits for the player instead of one that can be ordered during the dark, a tenth of life lost and never
+  the last one, the orders of a Microprocessor given up, and half a second for each start.
+- The order of the restart is the one the components were built in: the player cannot set another one yet (REQ-18).
+- Nothing repairs a component yet, and the life left has no other effect until there are fights.
+- The load by section (REQ-16) is not written: the counter shows the whole grid, its bar where it is the nearest to an
+  overload.
 - The components of the device draw nothing from the player, whose power goes through them. As they already join most of
   the board, nearly every empty footprint is linked from the start: what holds the player back is the field and the
   charge of a Solderer, not the traces.

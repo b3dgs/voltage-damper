@@ -24,11 +24,13 @@ import com.b3dgs.voltagedamper.board.FootprintSize;
 public enum ComponentKind implements Buildable
 {
     /** Diverts a source and gives a large field. */
-    TRANSFORMER("transformer", FootprintSize.LARGE, 700, 10.0, 15_000, 0, 15.0),
+    TRANSFORMER("transformer", FootprintSize.LARGE, 700, 10.0, 8_000, 0, 15.0, 1_200),
     /** Extends the field. */
-    RELAY("diode", FootprintSize.SMALL, 50, 3.0, 0, 100, 5.0),
+    RELAY("diode", FootprintSize.SMALL, 50, 3.0, 0, 200, 5.0, 200),
+    /** Ends a section of the grid: an overload on one side of it leaves the other one on. */
+    FUSE("fuse", FootprintSize.SMALL, 50, 3.0, 0, 0, 0.0, 100),
     /** Makes the units. */
-    MICROPROCESSOR("microprocessor", FootprintSize.LARGE, 600, 8.0, 0, 2_000, 0.0);
+    MICROPROCESSOR("microprocessor", FootprintSize.LARGE, 600, 8.0, 0, 2_000, 0.0, 900);
 
     /** The components, in order. */
     private static final ComponentKind[] KINDS = values();
@@ -47,6 +49,8 @@ public enum ComponentKind implements Buildable
     private final int draw;
     /** The radius of its field, in cells. */
     private final double radius;
+    /** The damage it takes before it is lost. */
+    private final int life;
 
     /**
      * Create the component.
@@ -58,8 +62,9 @@ public enum ComponentKind implements Buildable
      * @param supply The current it gives once powered, in milliamperes.
      * @param draw The current it draws while it works, in milliamperes.
      * @param radius The radius of its field, in cells, 0 for none.
+     * @param life The damage it takes before it is lost.
      */
-    ComponentKind(String part, FootprintSize size, int cost, double time, int supply, int draw, double radius)
+    ComponentKind(String part, FootprintSize size, int cost, double time, int supply, int draw, double radius, int life)
     {
         this.part = part;
         this.size = size;
@@ -68,6 +73,7 @@ public enum ComponentKind implements Buildable
         this.supply = supply;
         this.draw = draw;
         this.radius = radius;
+        this.life = life;
     }
 
     /**
@@ -117,6 +123,16 @@ public enum ComponentKind implements Buildable
     public double getRadius()
     {
         return radius;
+    }
+
+    /**
+     * Get the damage it takes before it is lost.
+     * 
+     * @return The life of a component that is whole.
+     */
+    public int getLife()
+    {
+        return life;
     }
 
     @Override

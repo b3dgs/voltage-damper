@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -39,9 +40,11 @@ import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.FootprintSize;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.board.UnitStart;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.strings.Strings;
+import com.b3dgs.voltagedamper.world.Breaker;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -194,7 +197,7 @@ final class BoardScreenTest
             assertEquals(1, commands.getStageCount());
 
             final Hud interfaceOfBoard = screen.getHud();
-            interfaceOfBoard.resize(720);
+            interfaceOfBoard.resize(1280, 720);
 
             assertTrue(interfaceOfBoard.isOnMap(19.0, 573.0));
             assertTrue(interfaceOfBoard.isOnMap(210.0, 700.0));
@@ -377,12 +380,80 @@ final class BoardScreenTest
                 assertFalse(screen.getHud().isOnThemeButton(308.0, 684.0));
                 assertFalse(screen.getHud().isOnThemeButton(286.0, 706.0));
 
-                screen.getHud().resize(1440);
+                screen.getHud().resize(2560, 1440);
 
                 assertTrue(screen.getHud().isOnThemeButton(572.0, 1368.0));
                 assertFalse(screen.getHud().isOnThemeButton(286.0, 684.0));
             }
             assertEquals(0, counting.getAlive());
         }
+    }
+
+    /**
+     * Test what an overload shows: the lights of what tripped and of what starts again, the life lost, the lights of the
+     * fuses, and the button that waits, then resets.
+     */
+    @Test
+    void testOverload()
+    {
+        final List<UnitStart> units = new ArrayList<>();
+        for (int i = 0; i < 400 && units.size() < 30; i++)
+        {
+            final int x = 3 + i % 15;
+            final int y = 6 + i / 15;
+            if (world.getGrid().find(x + 0.5, y + 0.5, 0.0) == PowerGrid.NONE && world.getGrid().isInField(x, y))
+            {
+                units.add(new UnitStart("solderer", x, y));
+            }
+        }
+        final World crowded = new World(new Board(board.name(),
+                                                  board.width(),
+                                                  board.height(),
+                                                  board.footprints(),
+                                                  board.traces(),
+                                                  board.placements(),
+                                                  board.sources(),
+                                                  units));
+        try (BoardScreen screen = new BoardScreen(resources, store, board, crowded, THEME, THEME, strings))
+        {
+            final PowerGrid grid = crowded.getGrid();
+            grid.place(grid.find(20.5, 20.0, 0.0), ComponentKind.FUSE);
+            grid.place(grid.find(36.0, 17.5, 0.0), ComponentKind.RELAY);
+            final int hud = count(screen, Hud.LAYER);
+            final int marked = count(screen, BoardPainter.LAYER_MARKS);
+            final Breaker breaker = crowded.getBreaker();
+            final int section = grid.getSection(grid.find(36.0, 17.5, 0.0));
+
+            assertEquals(grid.getSection(grid.find(24.0, 16.0, 0.0)), section);
+            assertTrue(section != grid.getSection(grid.find(7.0, 16.0, 0.0)));
+
+            for (int i = 0; i < crowded.getUnitCount(); i++)
+            {
+                crowded.order(i, 7.0, 21.0);
+            }
+            crowded.update(1.0 / Game.RATE);
+            crowded.update(1.0 / Game.RATE);
+
+            assertTrue(breaker.isTripped());
+            assertFalse(breaker.isReady());
+            assertTrue(count(screen, Hud.LAYER) > hud);
+            assertTrue(count(screen, BoardPainter.LAYER_MARKS) != marked);
+
+            for (int i = 0; i <= Breaker.DARK_TIME * Game.RATE; i++)
+            {
+                crowded.update(1.0 / Game.RATE);
+            }
+
+            assertTrue(breaker.isReady());
+            assertTrue(count(screen, Hud.LAYER) > hud);
+            assertTrue(crowded.reset());
+            assertTrue(count(screen, BoardPainter.LAYER_GLOW) > 0);
+
+            crowded.update(1.0 / Game.RATE);
+
+            assertTrue(breaker.isStarting(grid.find(36.0, 17.5, 0.0)));
+            assertTrue(count(screen, BoardPainter.LAYER_GLOW) > 0);
+        }
+        assertEquals(0, store.getAlive());
     }
 }
