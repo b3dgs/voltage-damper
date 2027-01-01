@@ -1,0 +1,383 @@
+# lionengine-traits: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.traits
+
+final class Collidable
+  static final int DEFAULT_LAYER
+  static final int ALL_LAYERS
+  static final String ID
+  static final TraitType<Collidable> TYPE
+  static final TraitFactory<Collidable> FACTORY
+  Collidable()
+  double getWidth()
+  double getHeight()
+  void setSize(double width, double height)
+  boolean isCircle()
+  double getRadius()
+  void setRadius(double radius)
+  double getOffsetX()
+  double getOffsetY()
+  void setOffset(double offsetX, double offsetY)
+  int getLayer()
+  void setLayer(int layer)
+  int getMask()
+  void setMask(int mask)
+  boolean isTrigger()
+  void setTrigger(boolean trigger)
+  boolean isSwept()
+  void setSwept(boolean swept)
+  CollisionRole getRole()
+  void setRole(CollisionRole role)
+interface CollisionListener
+  default void onEnter(long objectA, long objectB)
+  default void onExit(long objectA, long objectB)
+enum CollisionRole
+  NONE, SOLID, PLATFORM, PUSHABLE
+final class CollisionSystem implements SlottedSystem
+  static final int SLOT
+  CollisionSystem(World world)
+  CollisionSystem(World world, TraitStorage<?>[] excluded)
+  CollisionSystem(World world, double cellSize, TraitStorage<?>[] excluded)
+  Query getQuery()
+  Query getTileQuery()
+  ShapeQuery getTiles()
+  void setTiles(TileShapes tiles)
+  void setTiles(ShapeQuery tiles)
+  MarkQuery getMarkQuery()
+  void setMarkQuery(MarkQuery marks)
+  SolidBodies getSolidBodies()
+  void setSolidBodies(SolidBodies bodies)
+  void addTileContactListener(TileContactListener listener)
+  void removeTileContactListener(TileContactListener listener)
+  void addSolidContactListener(SolidContactListener listener)
+  void removeSolidContactListener(SolidContactListener listener)
+  double getCellSize()
+  void addCollisionListener(CollisionListener listener)
+  void removeCollisionListener(CollisionListener listener)
+  int getPairCount()
+  long getObjectA(int pair)
+  long getObjectB(int pair)
+  long castRay(double x, double y, double dx, double dy, int mask, RayHit hit)
+  int getSlot()
+  void update(double stepSeconds)
+enum ContactSide
+  ABOVE, BELOW, LEFT, RIGHT, INSIDE
+  static ContactSide of(Transformable first, Collidable firstBox, Transformable second, Collidable secondBox, double tolerance)
+final class Depth
+  static final double DEFAULT_ANCHOR
+  static final String ID
+  static final TraitType<Depth> TYPE
+  static final TraitFactory<Depth> FACTORY
+  Depth()
+  double getZ()
+  double getZ(double alpha)
+  void place(double z)
+  void setZ(double z)
+  double getPreviousZ()
+  void setPreviousZ(double previousZ)
+  double getAnchorX()
+  double getAnchorY()
+  void setAnchor(double anchorX, double anchorY)
+final class DepthCaptureSystem implements SlottedSystem
+  static final int SLOT
+  DepthCaptureSystem(World world)
+  DepthCaptureSystem(World world, TraitStorage<?>[] excluded)
+  Query getQuery()
+  int getSlot()
+  void update(double stepSeconds)
+final class Gravity
+  static final String ID
+  static final TraitType<Gravity> TYPE
+  static final TraitFactory<Gravity> FACTORY
+  Gravity()
+  double getAcceleration()
+  void setAcceleration(double acceleration)
+  double getTerminalVelocity()
+  void setTerminalVelocity(double terminalVelocity)
+final class GravitySystem implements SlottedSystem
+  static final int SLOT
+  GravitySystem(World world)
+  GravitySystem(World world, TraitStorage<?>[] excluded)
+  Query getQuery()
+  int getSlot()
+  void update(double stepSeconds)
+final class GroundContact
+  static final int NONE
+  static final int LEFT
+  static final int RIGHT
+  static final int BOTH
+  GroundContact()
+  int getFeet()
+  boolean isFound(int foot)
+  double getHeight(int foot)
+  GroundKind getKind(int foot)
+  int getMarks(int foot)
+  String toString()
+enum GroundKind
+  NONE, SOLID, PLATFORM, SIDE, SLOPE
+final class GroundProbe
+  GroundProbe(CollisionSystem system)
+  void probe(double x, double bottom, double width, double up, double down, GroundContact result)
+enum HangEvent
+  CATCH, RELEASE, JUMP, CLIMB
+record HangKind(int marks, boolean move, boolean climb, double height, boolean surface)
+  static final double TOP
+  static HangKind rope(int marks)
+  static HangKind ledge(int marks)
+  static HangKind surface(int marks, boolean move, boolean climb)
+  HangKind(int marks, boolean move, boolean climb, double height)
+  HangKind(int marks, boolean move, boolean climb)
+interface HangListener
+  void onHang(long objectId, HangEvent event, int kind, double minX, double maxX, double y)
+enum HangState
+  FREE, HANGING, CLIMBING
+final class HangSystem implements SlottedSystem
+  static final int SLOT
+  static final int MAX_KINDS
+  static final double TIME_EPSILON
+  HangSystem(World world, HangKind[] kinds)
+  HangSystem(World world, HangKind[] kinds, TraitStorage<?>[] excluded)
+  Query getQuery()
+  int getKindCount()
+  HangKind getKind(int index)
+  MarkQuery getMarkQuery()
+  void setMarkQuery(MarkQuery marks)
+  ShapeQuery getTiles()
+  void setTiles(ShapeQuery tiles)
+  void addHangListener(HangListener listener)
+  void removeHangListener(HangListener listener)
+  boolean climb(long objectId)
+  boolean descend(long objectId)
+  boolean release(long objectId)
+  boolean cancel(long objectId)
+  boolean jump(long objectId, double velocityX, double velocityY)
+  int getSlot()
+  void update(double stepSeconds)
+final class Hanger
+  static final double DEFAULT_DELAY
+  static final int ALL_KINDS
+  static final int NO_KIND
+  static final double NO_END_MARGIN
+  static final String ID
+  static final TraitType<Hanger> TYPE
+  static final TraitFactory<Hanger> FACTORY
+  Hanger()
+  double getHandsX()
+  double getHandsY()
+  void setHands(double handsX, double handsY)
+  double getCatchDistance()
+  void setCatchDistance(double catchDistance)
+  double getDelay()
+  void setDelay(double delay)
+  double getClimbDuration()
+  void setClimbDuration(double climbDuration)
+  double getGrip()
+  void setGrip(double grip)
+  double getEndMargin()
+  void setEndMargin(double endMargin)
+  int getKinds()
+  void setKinds(int kinds)
+  boolean catches(int index)
+  HangState getState()
+  boolean isHanging()
+  boolean isDescending()
+  int getKind()
+  double getLineMinX()
+  double getLineMaxX()
+  double getLineY()
+  double getLineGradient()
+  double getDelayLeft()
+  double getClimbLeft()
+final class JumpSystem implements SlottedSystem
+  static final int SLOT
+  JumpSystem(World world)
+  JumpSystem(World world, TraitStorage<?>[] excluded)
+  Query getQuery()
+  int getSlot()
+  void update(double stepSeconds)
+final class Jumpable
+  static final double DEFAULT_COYOTE_TIME
+  static final double DEFAULT_JUMP_BUFFER
+  static final double DEFAULT_CUT_FACTOR
+  static final String ID
+  static final TraitType<Jumpable> TYPE
+  static final TraitFactory<Jumpable> FACTORY
+  Jumpable()
+  double getImpulse()
+  void setImpulse(double impulse)
+  boolean isGrounded()
+  void setGrounded(boolean grounded)
+  boolean isJumpHeld()
+  void setJumpHeld(boolean jumpHeld)
+  double getCoyoteRemaining()
+  double getBufferRemaining()
+  double getCoyoteTime()
+  void setCoyoteTime(double coyoteTime)
+  double getJumpBuffer()
+  void setJumpBuffer(double jumpBuffer)
+  double getCutFactor()
+  void setCutFactor(double cutFactor)
+  boolean isVariableHeight()
+  void setVariableHeight(boolean variableHeight)
+final class Lifetime
+  static final String ID
+  static final TraitType<Lifetime> TYPE
+  static final TraitFactory<Lifetime> FACTORY
+  Lifetime()
+  double getDuration()
+  void setDuration(double duration)
+final class LifetimeSystem implements SlottedSystem
+  static final int SLOT
+  LifetimeSystem(World world)
+  LifetimeSystem(World world, TraitStorage<?>[] excluded)
+  Query getQuery()
+  int getSlot()
+  void update(double stepSeconds)
+final class Movable
+  static final String ID
+  static final TraitType<Movable> TYPE
+  static final TraitFactory<Movable> FACTORY
+  Movable()
+  double getVelocityX()
+  double getVelocityY()
+  void setVelocity(double velocityX, double velocityY)
+  double getMaxSpeed()
+  void setMaxSpeed(double maxSpeed)
+final class MovementSystem implements SlottedSystem
+  static final int SLOT
+  MovementSystem(World world)
+  MovementSystem(World world, TraitStorage<?>[] excluded)
+  Query getQuery()
+  int getSlot()
+  void update(double stepSeconds)
+enum MoverSide
+  LEFT, RIGHT, FLOOR, CEILING
+final class NeighbourGrid
+  NeighbourGrid(double x, double y, double width, double height, double cellSize, int capacity)
+  void build(TraitReader<Transformable> flock)
+  int getCount()
+  int getCapacity()
+final class Projectile
+  static final String ID
+  static final TraitType<Projectile> TYPE
+  static final TraitFactory<Projectile> FACTORY
+  Projectile()
+  double getSpeed()
+  void setSpeed(double speed)
+  boolean isAimed()
+  void setAimed(boolean aimed)
+  boolean isHittingTiles()
+  void setHittingTiles(boolean hittingTiles)
+  String getEffect()
+  void setEffect(String effect)
+enum ProjectileEnd
+  HIT_OBJECT, HIT_TILE, EXPIRED
+interface ProjectileListener
+  void onEnd(long projectile, ProjectileEnd end, double x, double y, long other, String effect)
+final class ProjectileSystem implements SlottedSystem, CollisionListener, TileContactListener, SolidContactListener
+  static final int SLOT
+  ProjectileSystem(World world)
+  ProjectileSystem(World world, TraitStorage<?>[] excluded)
+  Query getQuery()
+  void fire(long id, double dx, double dy)
+  void aim(long id, double x, double y)
+  void addProjectileListener(ProjectileListener listener)
+  void removeProjectileListener(ProjectileListener listener)
+  void onEnter(long objectA, long objectB)
+  void onTileContact(long object, MoverSide side, Box shape)
+  void onSolidContact(long object, long solid, MoverSide side)
+  int getSlot()
+  void update(double stepSeconds)
+interface SolidBodies
+  int MAX_CORNERS
+  int getSolidCount()
+  long getSolidId(int index)
+  int getSolidLayer(int index)
+  int getSolidMask(int index)
+  void getSolidBoxes(int index, Box previous, Box end)
+  int getSolidOutline(int index, double[] previous, double[] end)
+  boolean push(int index, long mover, double velocityX, double pointX, double pointY)
+interface SolidContactListener
+  default void onSolidContact(long object, long solid, MoverSide side)
+  default void onCrushed(long object, long solid)
+final class StandardTraits
+  static void register(TraitFactoryRegistry registry)
+final class Steerer
+  static final String ID
+  static final TraitType<Steerer> TYPE
+  static final TraitFactory<Steerer> FACTORY
+  Steerer()
+  double getMaxAcceleration()
+  void setMaxAcceleration(double maxAcceleration)
+  double getWanderAngle()
+  void setWanderAngle(double wanderAngle)
+  int getPathIndex()
+  void setPathIndex(int pathIndex)
+final class Steering
+  Steering()
+  void start(Transformable transformable, Movable movable, Steerer steerer, double stepSeconds)
+  void seek(double x, double y, double weight)
+  void flee(double x, double y, double radius, double weight)
+  void arrive(double x, double y, double slowingRadius, double weight)
+  void pursue(Transformable target, Movable targetMovable, double maxPrediction, double weight)
+  void evade(Transformable target, Movable targetMovable, double maxPrediction, double radius, double weight)
+  void wander(double distance, double radius, double jitter, RandomSource random, double weight)
+  boolean follow(double[] points, int count, double reachRadius, double slowingRadius, double weight)
+  void separate(NeighbourGrid grid, double radius, double weight)
+  void align(NeighbourGrid grid, TraitReader<Movable> velocities, double radius, double weight)
+  void cohere(NeighbourGrid grid, double radius, double weight)
+  void avoid(RayCaster caster, ShapeQuery shapes, CollisionSystem objects, int mask, double lookAhead, double minimum, double weight)
+  void apply()
+interface TileContactListener
+  void onTileContact(long object, MoverSide side, Box shape)
+final class TrackRider
+  static final String ID
+  static final TraitType<TrackRider> TYPE
+  static final TraitFactory<TrackRider> FACTORY
+  TrackRider()
+  double getGravity()
+  void setGravity(double gravity)
+  double getGripSpeed()
+  void setGripSpeed(double gripSpeed)
+  boolean isRiding()
+  Track getTrack()
+  double getDistance()
+  double getSpeed()
+  double getAngle()
+  void leave()
+final class TrackSystem implements SlottedSystem
+  static final int SLOT
+  static final double REACH
+  TrackSystem(World world)
+  TrackSystem(World world, TraitStorage<?>[] excluded)
+  void addTrack(Track track)
+  void removeTrack(Track track)
+  int getTrackCount()
+  Query getQuery()
+  int getSlot()
+  void update(double stepSeconds)
+final class TransformCaptureSystem implements SlottedSystem
+  static final int SLOT
+  TransformCaptureSystem(World world)
+  TransformCaptureSystem(World world, TraitStorage<?>[] excluded)
+  Query getQuery()
+  int getSlot()
+  void update(double stepSeconds)
+final class Transformable
+  static final String ID
+  static final TraitType<Transformable> TYPE
+  static final TraitFactory<Transformable> FACTORY
+  Transformable()
+  double getX()
+  double getY()
+  double getX(double alpha)
+  double getY(double alpha)
+  void place(double x, double y)
+  void setPosition(double x, double y)
+  double getWidth()
+  double getHeight()
+  void setSize(double width, double height)
+  double getPreviousX()
+  double getPreviousY()
+  void setPreviousPosition(double previousX, double previousY)

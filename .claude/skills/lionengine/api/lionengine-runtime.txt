@@ -1,0 +1,89 @@
+# lionengine-runtime: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.runtime
+
+final class GameLoop implements LoopDriver
+  GameLoop(LoopConfig config, Log log, UpdateCallback update, RenderCallback render)
+  GameLoop(LoopConfig config, Clock clock, Log log, UpdateCallback update, RenderCallback render)
+  Inbox getInbox()
+  LoopState getState()
+  double getTimeScale()
+  void setLagListener(LagListener listener)
+  long getDroppedLagCount()
+  double getDroppedLagSeconds()
+  void iterate()
+  int getMaxFrameRate()
+  boolean isRunning()
+  void pause()
+  void resume()
+  void dropLag()
+  void stop()
+  void setTimeScale(double scale)
+interface LagListener
+  void onLag(double droppedSeconds)
+record LoopConfig(int updateRate, double lagCapSeconds, double timeScale, double snapToleranceSeconds, int inboxCapacity, int maxFrameRate)
+  static final int DEFAULT_UPDATE_RATE
+  static final int MIN_UPDATE_RATE
+  static final int MAX_UPDATE_RATE
+  static final double DEFAULT_LAG_CAP_SECONDS
+  static final double MAX_LAG_CAP_SECONDS
+  static final double DEFAULT_TIME_SCALE
+  static final double MIN_TIME_SCALE
+  static final double MAX_TIME_SCALE
+  static final double DEFAULT_SNAP_TOLERANCE_SECONDS
+  static final int DEFAULT_INBOX_CAPACITY
+  static final LoopConfig DEFAULT
+  LoopConfig withUpdateRate(int rate)
+  LoopConfig withMaxFrameRate(int rate)
+  long stepNanos()
+  double stepSeconds()
+enum LoopState
+  CREATED, RUNNING, PAUSED, STOPPED, FAILED
+interface RenderCallback
+  void render(double alpha, double unscaledDeltaSeconds)
+interface Scene
+  void enter()
+  void update(double stepSeconds)
+  void render(double alpha, double unscaledDeltaSeconds)
+  void exit()
+interface SceneFactory<C>
+  Scene create(C context)
+final class SceneFlow<C>
+  void start(C gameContext, SceneManager scenes, LoopControl loopControl)
+  boolean trigger(String trigger)
+  boolean isTransitionPending()
+  List<String> getSceneIds()
+final class SceneFlowBuilder<C>
+  static final String ANY_SCENE
+  SceneFlowBuilder()
+  SceneFlowBuilder<C> scene(String id, SceneFactory<C> factory)
+  SceneFlowBuilder<C> start(String id)
+  SceneFlowBuilder<C> switchTo(String from, String trigger, String to)
+  SceneFlowBuilder<C> switchTo(String from, String trigger, String to, TransitionCondition<C> condition)
+  SceneFlowBuilder<C> push(String from, String trigger, String to)
+  SceneFlowBuilder<C> push(String from, String trigger, String to, TransitionCondition<C> condition)
+  SceneFlowBuilder<C> pop(String from, String trigger)
+  SceneFlowBuilder<C> pop(String from, String trigger, TransitionCondition<C> condition)
+  SceneFlowBuilder<C> exit(String from, String trigger)
+  SceneFlowBuilder<C> exit(String from, String trigger, TransitionCondition<C> condition)
+  SceneFlowBuilder<C> listener(TransitionListener transitionListener)
+  SceneFlow<C> build()
+final class SceneManager implements UpdateCallback, RenderCallback
+  SceneManager()
+  boolean switchTo(Scene next)
+  boolean push(Scene overlay)
+  boolean pop()
+  boolean isChangePending()
+  Scene getActive()
+  int getSceneCount()
+  Scene getScene(int index)
+  void clear()
+  void update(double stepSeconds)
+  void render(double alpha, double unscaledDeltaSeconds)
+interface TransitionCondition<C>
+  boolean test(C context)
+interface TransitionListener
+  void onTransition(String fromId, String trigger, String toId)
+interface UpdateCallback
+  void update(double stepSeconds)

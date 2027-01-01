@@ -1,0 +1,17 @@
+# input-android: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.input.android
+
+final class AndroidInput extends AdapterDevice implements Gamepads
+  AndroidInput(AndroidPlatform platform, Inbox inbox)
+  int getGamepadCount()
+  InputDevice getGamepad(int slot)
+  long getDroppedCount()
+  void attach(InputState state)
+  void share(InputState state)
+  void detach(InputState state)
+  void detach()
+  boolean canRumble()
+  void rumble(double low, double high, double seconds)
+  void stopRumble()

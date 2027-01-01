@@ -1,0 +1,125 @@
+# lionengine-test-support: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.testsupport
+
+final class HeadlessGame
+  HeadlessGame(int width, int height, UpdateCallback update, RenderCallback render)
+  HeadlessGame(int width, int height, LoopConfig config, UpdateCallback update, RenderCallback render)
+  void start()
+  void run(int frames)
+  HeadlessPlatform getPlatform()
+  GameLoop getLoop()
+  ControllableClock getClock()
+  RecordingBackend getBackend()
+final class HeadlessPlatform extends AbstractPlatform
+  HeadlessPlatform(int logicalWidth, int logicalHeight)
+  HeadlessPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  <T> void setCapability(Class<T> type, T capability)
+  void setScreenModeSupported(ScreenMode mode, boolean supported)
+  void setFixedVerticalSync(VerticalSync sync)
+  void setDisplayModes(List<DisplayMode> modes)
+  void setWindowBounds(int width, int height)
+  boolean post(PlatformEvent.Kind kind)
+  boolean resize(int width, int height)
+  void iterate()
+  FakeWorkerPool getWorkerPool()
+  <T> T getCapability(Class<T> type)
+  void start(LoopDriver driver, Inbox inbox)
+final class RecordedCommand
+  int getTexture()
+  int getSourceX()
+  int getSourceY()
+  int getSourceWidth()
+  int getSourceHeight()
+  float getX()
+  float getY()
+  float getScaleX()
+  float getScaleY()
+  float getRotation()
+  float getPivotX()
+  float getPivotY()
+  int getTint()
+  float getAlpha()
+  int getLayer()
+  BlendMode getBlend()
+  int getNormalMap()
+  int getIndexMap()
+  int getLinePalette()
+  RecordedLineTable getLineTable()
+  int getLineWidth()
+  WrapMode getLineWrap()
+  RecordedMaterial getMaterial()
+  Mesh getMesh()
+  WrapMode getMeshWrap()
+  Viewport getViewport()
+  double getViewportRotation()
+record RecordedIndexMap(int x, int y, int width, int height, int colors)
+record RecordedLight(float x, float y, float radius, int color, float intensity, float height, float size, boolean shadowed)
+  RecordedLight(float x, float y, float radius, int color, float intensity, float height)
+record RecordedLinePalette(int colors, int lines, int updates)
+final class RecordedLineTable
+  static RecordedLineTable of(LineTable table)
+  int getLineCount()
+  int getSourceRow(int line)
+  int getStart(int line)
+  int getStep(int line)
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+record RecordedMaterial(CustomShader shader, int detail, List<Float> values)
+record RecordedOccluder(float x, float y, float rotation, List<Float> edges)
+record RecordedStage(int layer, StageKind kind, OutputFilter filter, Viewport viewport, int ambient, List<RecordedLight> lights, RecordedLineTable lineTable, List<RecordedOccluder> occluders)
+  RecordedStage(int layer, StageKind kind, OutputFilter filter, Viewport viewport, int ambient, List<RecordedLight> lights)
+final class RecordingBackend extends RecordingTextures implements RenderBackend
+  RecordingBackend(OutputFilter... supported)
+  void keepLastFrames(int count)
+  int getFrameCount()
+  List<RecordedCommand> getFrame(int index)
+  List<RecordedCommand> getLastFrame()
+  List<RecordedStage> getStages(int index)
+  void refuse(OutputFilter filter)
+  TextureStore getTextureStore()
+  void register(CustomFilter filter)
+  void registerHqx(HqxRules rules)
+  boolean prepare(OutputFilter filter)
+  List<FilterParameter> getParameters(OutputFilter filter)
+  void setParameter(OutputFilter filter, String name, float value)
+  float getParameter(OutputFilter filter, String name)
+  boolean isSupported(OutputFilter filter)
+  void registerShader(CustomShader shader)
+  boolean prepareShader(CustomShader shader)
+  void refuseShader(CustomShader shader)
+  void draw(int target, CommandBuffer commands)
+  void drawOver(int target, CommandBuffer commands)
+  void present(CommandBuffer commands)
+
+package com.b3dgs.lionengine.testsupport.take
+
+final class FfmpegEncoder implements TakeEncoder
+  static final String DEFAULT_PROGRAM
+  static final String LOG_EXTENSION
+  FfmpegEncoder()
+  FfmpegEncoder(List<String> program)
+  OutputStream start(TakeFormat format, Path video)throws IOException
+  void end()throws IOException
+interface TakeEncoder
+  OutputStream start(TakeFormat format, Path video)throws IOException
+  void end()throws IOException
+record TakeFormat(int width, int height, int frameRate, int soundRate)
+  static final int PIXEL_BYTES
+  static final int SOUND_FRAME_BYTES
+  int getPixels()
+  int getSoundFrames()
+final class TakeRecorder implements AutoCloseable
+  static final String VIDEO_EXTENSION
+  static final String SOUND_EXTENSION
+  static final String MARKS_EXTENSION
+  TakeRecorder(TakeFormat format, Path take)
+  TakeRecorder(TakeFormat format, Path take, TakeEncoder encoder)
+  Path getFile(String extension)
+  long getFrames()
+  void addFrame(int[] pixels)throws IOException
+  void addSound(byte[] mixed, int length)throws IOException
+  void mark(long step, String name, String detail)throws IOException
+  void close()throws IOException

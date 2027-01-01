@@ -1,0 +1,12 @@
+# lionengine-platform-awt: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.platform.awt
+
+final class AwtPlatform extends AbstractPlatform
+  AwtPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  <T> T getCapability(Class<T> type)
+  void start(LoopDriver driver, Inbox inbox)
+  WorkerPool getWorkerPool()
+interface AwtSurface
+  Canvas getCanvas()

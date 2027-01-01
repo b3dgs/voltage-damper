@@ -1,0 +1,31 @@
+# platform-android: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.platform.android
+
+interface AndroidInputListener
+  boolean onKey(KeyEvent event)
+  boolean onTouch(MotionEvent event)
+  boolean onGenericMotion(MotionEvent event)
+  void onText(String text)
+  void onErase(int characters)
+  void onComposition(String text, int caret)
+  void onFocusChanged(boolean focused)
+final class AndroidLogSink implements LogSink
+  static final String TAG
+  AndroidLogSink()
+  void write(LogLevel level, CharSequence message, Throwable error)
+final class AndroidMulticastLock implements MulticastLock
+  static final String TAG
+  static AndroidMulticastLock create(Context context)
+  void acquire()
+  void release()
+  boolean isHeld()
+final class AndroidPlatform extends AbstractPlatform
+  AndroidPlatform(Activity activity, int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  View getView()
+  void addInputListener(AndroidInputListener listener)
+  void removeInputListener(AndroidInputListener listener)
+  <T> T getCapability(Class<T> type)
+  void start(LoopDriver driver, Inbox inbox)
+  WorkerPool getWorkerPool()

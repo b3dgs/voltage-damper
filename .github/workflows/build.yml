@@ -1,0 +1,486 @@
+# Three tiers in one workflow, chosen by the plan job (scripts/build-tier.py):
+# - none, when every changed file is a document of .github/no-build-paths.txt (no build step reads them; docs-check.yml
+#   still runs), and for the daily build when main has changed nothing else since the last long build: every job is
+#   skipped;
+# - short, for every other pull request and for main after a merge: Linux, JDK 21, compilation, checkstyle, headless
+#   tests, data checks, the Android compilation without emulator, the web page in a browser and the iOS
+#   compilation without simulator;
+# - long, when a pull request changes a path of .github/long-build-paths.txt (platform and build files) or carries the
+#   label "full-build", by hand, for a tag, and once a day when main changed since the last long build: Linux with
+#   JDK 21 and JDK 25, Windows with JDK 21, the screen test, Android lint and emulator check, and the packages (Windows
+#   and Linux applications with their own Java 25 runtime and their installers, Android APK and bundle, web page), made by the jobs that built them.
+#   The build of main after a merge is short even then: the long build ran on the merge result of the pull request, and
+#   the daily build covers main.
+# - macOS, with its application and its disk image, only on demand: start the workflow by hand with the input "macos" (now and then, e.g. before a release). Its
+#   hosted runners are often unavailable, and a job never acquired would fail every long build.
+# - iOS: the application and its run in the simulator need a Mac, in ios.yml, by hand.
+# The short and the long build send the SonarCloud analysis from Linux with JDK 21 when the secret SONAR_TOKEN is
+# available, and a failed quality gate fails them.
+# The generators of the assets, when the game has some, are checked by a job of their own in the long build and in a
+# short one that changes them.
+# The job "required" passes when every job of the planned tier passed and no other job ran. Require it, and "docs".
+# Actions are pinned to commits, the same ones as in the engine repository (its docs/dependencies.md names their versions).
+name: build
+
+# A label event plans the pull request again, like a push: the newest run on a commit is the one its checks show, so a
+# run that skipped its jobs would hide a failed one.
+on:
+  push:
+    branches: [main]
+    tags: ['**']
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      macos:
+        description: Add macOS (JDK 21) to the long build
+        type: boolean
+        default: false
+      base:
+        description: Commit main was at before a merge, to choose the tier as for a push (set by merge-agent-pr.yml); empty for the long build
+        type: string
+        default: ''
+  schedule:
+    - cron: '17 4 * * *'
+permissions:
+  contents: read
+# A new push to a pull request cancels its build still running. The builds of a branch are never cancelled and have
+# one group per commit: a shared group holds one running and one pending run, so a third merge would cancel the
+# pending build of the second, and each would wait for the one before it.
+concurrency:
+  group: build-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pull-request' || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  plan:
+    # The tier of the build, computed once: none, short or long (top of this file).
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tier: ${{ steps.tier.outputs.tier }}
+      systems: ${{ steps.tier.outputs.systems }}
+      desktop: ${{ steps.tier.outputs.desktop }}
+      generators: ${{ steps.tier.outputs.generators }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before || inputs.base }}
+      MACOS: ${{ github.event_name == 'workflow_dispatch' && inputs.macos }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - id: tier
+        run: |
+          # The commit of the last successful long build of main: the newest successful run with a successful
+          # Windows desktop job (only a long build has one).
+          last_long() {
+            gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
+              -f branch=main -f status=success -F per_page=30 --jq '.workflow_runs[] | [.id, .head_sha] | @tsv' |
+            while read -r id sha; do
+              if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
+                  --jq 'any(.jobs[]; (.name | startswith("desktop (windows")) and .conclusion == "success")' | grep -q true; then
+                echo "$sha"
+                break
+              fi
+            done
+          }
+          ranged() {
+            if [ -z "$BASE" ] || [ "${BASE//0/}" = "" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+              tier=long
+              reason='the changed files are unknown'
+            else
+              tier=$(python3 -I scripts/build-tier.py "$BASE" "$GITHUB_SHA" 2> "$RUNNER_TEMP/reason.txt")
+              reason=$(cat "$RUNNER_TEMP/reason.txt")
+              # The generators of the assets and their tests, when the game has some: their change runs these tests.
+              if git diff --no-renames --name-only "$BASE...$GITHUB_SHA" -- game/src/assets 'scripts/test_generate_*' |
+                  grep -q .; then
+                generators=true
+              fi
+            fi
+          }
+          generators=false
+          case "$GITHUB_EVENT_NAME" in
+            schedule)
+              green=$(last_long || true)
+              if [ "$green" = "$GITHUB_SHA" ]; then
+                tier=none
+                reason="main has not changed since the last long build, $green"
+              elif [ -n "$green" ] && git cat-file -e "$green^{commit}" 2>/dev/null &&
+                  [ "$(python3 -I scripts/build-tier.py "$green" "$GITHUB_SHA" 2>/dev/null)" = none ]; then
+                tier=none
+                reason="main changed only documents since the last long build, $green"
+              else
+                tier=long
+                reason="the daily build; last long build: ${green:-none found}"
+              fi
+              ;;
+            workflow_dispatch)
+              if [ -n "$BASE" ]; then
+                # After a merge: the tier of the pull request ran on its merge result. Main gets the short build
+                # (tests and Sonar on Linux), or none for documents; the daily build runs the long one.
+                ranged
+                if [ "$tier" = long ]; then tier=short; fi
+                reason="$reason (started after a merge: short at most)"
+              else
+                tier=long
+                reason='started by hand'
+              fi
+              ;;
+            pull_request)
+              if jq -e 'index("full-build")' <<< "$LABELS" > /dev/null; then
+                tier=long
+                reason='the pull request carries the label full-build'
+              else
+                ranged
+              fi
+              ;;
+            push)
+              if [ "$GITHUB_REF_TYPE" = tag ]; then
+                tier=long
+                reason='a tag'
+              else
+                ranged
+              fi
+              ;;
+            *)
+              echo "::error::Not an event of this workflow: '$GITHUB_EVENT_NAME'"
+              exit 1
+              ;;
+          esac
+          if [ "$tier" = long ]; then
+            generators=true
+            # JDK 25 on Linux only, as the engine does: a later JDK changes the same thing on every system.
+            systems='["ubuntu-latest", "windows-latest"]'
+            desktop='[{"os": "ubuntu-latest", "java": 21}, {"os": "ubuntu-latest", "java": 25},
+              {"os": "windows-latest", "java": 21}]'
+            if [ "$MACOS" = true ]; then
+              systems=$(jq -c '. + ["macos-latest"]' <<< "$systems")
+              desktop=$(jq -c '. + [{"os": "macos-latest", "java": 21}]' <<< "$desktop")
+              reason="$reason, with macOS"
+            fi
+          else
+            systems='["ubuntu-latest"]'
+            desktop='[{"os": "ubuntu-latest", "java": 21}]'
+          fi
+          # A game without generator has no such test, and no job for them.
+          if ! ls scripts/test_generate_*.py > /dev/null 2>&1; then generators=false; fi
+          {
+            echo "tier=$tier"
+            echo "systems=$(jq -c . <<< "$systems")"
+            echo "desktop=$(jq -c . <<< "$desktop")"
+            echo "generators=$generators"
+          } >> "$GITHUB_OUTPUT"
+          echo "Tier of this build: **$tier** ($reason)" | tee -a "$GITHUB_STEP_SUMMARY"
+  engine:
+    # Installs the engine once per system; every other job restores it from the cache. The jobs below run even when
+    # the engine of another system failed or found no runner: they install it on a cache miss, and "required" still
+    # fails for that system.
+    needs: plan
+    if: needs.plan.outputs.tier != 'none'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(needs.plan.outputs.systems) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - id: setup
+        uses: ./.github/actions/setup-build
+        with:
+          distribution: ${{ runner.os == 'macOS' && 'liberica' || 'temurin' }}
+      # Resolves the plugins and dependencies of the game too, so that the Maven cache saved below has them and the
+      # other jobs download nothing from Maven Central, which can refuse a download (429):
+      # - the scanner of the profile sonar, skipped here (the desktop job runs it);
+      # - the JUnit provider and launcher of Surefire, which it resolves only when it runs a module with test classes,
+      #   never with -DskipTests. No test has the tag "no-test": Surefire starts, and runs none (the desktop job does).
+      # Only when the cache of the exact key was not restored: with it, every job already has all it needs, and this
+      # build of the game would be done for nothing.
+      - if: steps.setup.outputs.maven-hit != 'true'
+        run: mvn -B -ntp -q -Dgroups=no-test -Psonar -Dsonar.skip=true verify
+        shell: bash
+      # The complete cache of the key that setup-build restores in every job, with the same paths.
+      - if: steps.setup.outputs.maven-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            !~/.m2/repository/com/b3dgs/lionengine
+          key: ${{ steps.setup.outputs.maven-key }}
+  desktop:
+    # Short: Linux, JDK 21, headless tests. Long: Linux with JDK 21 and 25 and Windows with JDK 21, with the screen test
+    # on Linux, then the package and the installer of the application from the JAR just built (by JDK 21, with a Java 25 runtime). On Linux with
+    # JDK 21, in both builds, the SonarCloud analysis when the token is available (not for pull requests from forks nor
+    # for tags): the scanner of the profile "sonar" (b3dgs-parent) runs in the verify phase of the same build and reads
+    # the JaCoCo reports, and a failed quality gate fails this job.
+    needs: [plan, engine]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tier != 'none' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.desktop) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          # The whole history where Sonar runs, for its new-code detection and the blame of each line.
+          fetch-depth: ${{ matrix.java == 21 && runner.os == 'Linux' && '0' || '1' }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          java: ${{ matrix.java }}
+          distribution: ${{ runner.os == 'macOS' && 'liberica' || 'temurin' }}
+      # Tests and checks of the scripts: they read the repository files only. The checks that read the documents
+      # (check-docs.py, the rename test) are in docs-check.yml, which every pull request runs, a documents one too.
+      - if: matrix.java == 21 && runner.os == 'Linux'
+        name: Script checks
+        run: |
+          python3 -I scripts/test_build_tier.py
+          python3 -I scripts/test_dispatch_check.py
+          python3 -I scripts/test_check_assets.py
+          python3 -I scripts/test_check_apk.py
+          # With Pillow, without -I: pip may install it in the user folder, which -I leaves out.
+          python3 -m pip install --only-binary :all: --require-hashes -r .github/check-android-requirements.txt
+          python3 scripts/test_check_android.py
+          python3 scripts/test_check_web.py
+          python3 scripts/test_check_ios.py
+          python3 -I scripts/test_check_sonar.py
+          python3 -I scripts/test_package_desktop.py
+          python3 -I scripts/build-tier.py --check
+          python3 -I scripts/engine-pack.py --check --engine .engine
+      # The token is given to this step only, in the variable SONAR_TOKEN that the scanner reads (never on the command
+      # line). A pull request is analysed as such: the scanner reads it from the event.
+      - name: Compile, checkstyle and tests (the screen test in the long build on Linux), Sonar on Linux with JDK 21
+        shell: bash
+        env:
+          SCREEN_TEST: ${{ runner.os == 'Linux' && needs.plan.outputs.tier == 'long' }}
+          SONAR_TOKEN: ${{ matrix.java == 21 && runner.os == 'Linux' && github.ref_type != 'tag' && secrets.SONAR_TOKEN || '' }}
+        run: |
+          display=()
+          options=()
+          if [ "$SCREEN_TEST" = true ]; then
+            display=(xvfb-run -a)
+            options=(-DscreenTest=true)
+          fi
+          if [ -n "$SONAR_TOKEN" ]; then
+            options+=(-Psonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs
+                      -Dsonar.projectKey=b3dgs_sample-project -Dsonar.qualitygate.wait=true)
+          fi
+          "${display[@]}" mvn -B -ntp verify "${options[@]}"
+      # Data checks, once the launcher of the editor is built: every asset with its provenance, every data file
+      # validated by the editor.
+      - if: matrix.java == 21 && runner.os == 'Linux'
+        name: Data checks
+        run: python3 -I scripts/check-assets.py --require-editor
+      # The JDK of the Java runtime of the packages, the latest long-term version: the build above stays on JDK 21, the
+      # minimum of the game. jpackage, jdeps and jlink come from the JDK of the PATH.
+      - if: needs.plan.outputs.tier == 'long' && matrix.java == 21
+        name: JDK 25 of the packages
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: ${{ runner.os == 'macOS' && 'liberica' || 'temurin' }}
+          java-version: '25'
+      # Long only, JDK 21: the application with its own Java runtime (jpackage app image), archived, and its installer,
+      # from the JAR the step above built and tested. The installer is then installed, started and uninstalled.
+      - if: needs.plan.outputs.tier == 'long' && matrix.java == 21
+        name: Package of the application
+        shell: bash
+        run: |
+          python=python3
+          if [ "$RUNNER_OS" = Windows ]; then python=python; fi
+          # The application image with its own Java runtime, name and version (scripts/package-desktop.py), and no
+          # development file of the data in the JAR it holds.
+          "$python" -I scripts/package-desktop.py --name Sample --jar desktop/target/sample.jar --dest dist --vendor "Byron 3D Games Studio" --installer
+          "$python" -I scripts/check-apk.py desktop/target/sample.jar
+      - if: needs.plan.outputs.tier == 'long' && matrix.java == 21
+        name: Install the package and start the game
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) xvfb-run -a python3 -I scripts/check-installer.py --name Sample ;;
+            Windows) python -I scripts/check-installer.py --name Sample ;;
+            *) python3 -I scripts/check-installer.py --name Sample ;;
+          esac
+      - if: needs.plan.outputs.tier == 'long' && matrix.java == 21
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Sample-${{ runner.os }}
+          path: Sample-${{ runner.os }}.*
+          if-no-files-found: error
+          retention-days: 7
+  android:
+    # Short: compilation and checkstyle without emulator. Long: lint, the packages (the debug APK for testing and the
+    # unsigned release bundle) and the emulator check too.
+    needs: [plan, engine]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tier != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/build.gradle.kts', 'android/settings.gradle.kts', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - run: >-
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37.2' 'build-tools;36.0.0'
+      - if: needs.plan.outputs.tier != 'long'
+        run: ./android/gradlew -p android -PengineDir="$PWD/.engine" assembleDebug
+      - if: needs.plan.outputs.tier == 'long'
+        run: ./android/gradlew -p android -PengineDir="$PWD/.engine" assembleDebug lintDebug bundleRelease
+      # No development file of the data in the packages.
+      - if: needs.plan.outputs.tier == 'long'
+        run: python3 -I scripts/check-apk.py android/build/outputs/apk/debug/*.apk android/build/outputs/bundle/release/*.aab
+      - if: needs.plan.outputs.tier == 'long'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Sample-Android
+          path: |
+            android/build/outputs/apk/debug/*.apk
+            android/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 7
+      - if: needs.plan.outputs.tier == 'long'
+        name: Allow the runner to use KVM
+        run: |
+          echo "KERNEL==\"kvm\", GROUP=\"kvm\", MODE=\"0666\"" | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - if: needs.plan.outputs.tier == 'long'
+        run: >-
+          python3 -m pip install --only-binary :all: --require-hashes -r .github/check-android-requirements.txt
+      - if: needs.plan.outputs.tier == 'long'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 26
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: python3 scripts/check-android.py
+  web:
+    # The page of the game, WebAssembly and JavaScript, run in the Chrome of the runner (scripts/check-web.py): it must
+    # start, draw its first scene and raise no error. The long build keeps it as an artifact.
+    needs: [plan, engine]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tier != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: web-gradle-${{ runner.os }}-${{ hashFiles('web/build.gradle.kts', 'web/settings.gradle.kts', 'web/gradle.properties', 'web/gradle/wrapper/gradle-wrapper.properties', 'scripts/engine.env') }}
+          restore-keys: web-gradle-${{ runner.os }}-
+      - run: ./web/gradlew -p web -PengineDir="$PWD/.engine" webPage
+      - run: >-
+          python3 -m pip install --only-binary :all: --require-hashes -r .github/check-android-requirements.txt
+      - run: python3 scripts/check-web.py --save web/build/pictures
+      - if: needs.plan.outputs.tier == 'long'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Sample-Web
+          path: web/build/web
+          if-no-files-found: error
+          retention-days: 7
+  ios:
+    # The sources of the iOS application, compiled, then checked against the class library of RoboVM, which has only a
+    # part of the JDK: the link and the run need a Mac (ios.yml).
+    needs: [plan, engine]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.tier != 'none' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ios-gradle-${{ runner.os }}-${{ hashFiles('ios/build.gradle.kts', 'ios/settings.gradle.kts', 'ios/gradle.properties', 'ios/gradle/wrapper/gradle-wrapper.properties', 'scripts/engine.env') }}
+          restore-keys: ios-gradle-${{ runner.os }}-
+      - run: ./ios/gradlew -p ios -PengineDir="$PWD/.engine" iosCheck iosResources
+      # No development file of the data in what the application holds.
+      - run: python3 -I scripts/check-apk.py ios/build/ios/resources.jar
+  generators:
+    # The generators of the assets write again what is committed (scripts/test_generate_*.py, Python with the Pillow of
+    # the lock file, no JDK nor engine): in the long build, and in a short one that changes a generator or its test.
+    # A game without generator never runs this job.
+    needs: plan
+    if: needs.plan.outputs.generators == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: >-
+          python3 -m pip install --only-binary :all: --require-hashes -r .github/check-android-requirements.txt
+      # Without -I: pip may install Pillow in the user folder, which -I leaves out. One process per processor.
+      - run: ls scripts/test_generate_*.py | xargs -n 1 -P "$(nproc)" python3
+  required:
+    # The one check that tells this build passed: every job of the planned tier succeeded and every other job was
+    # skipped. Runs after a failed or cancelled job too, to fail.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs: [plan, engine, desktop, android, web, ios, generators]
+    env:
+      TIER: ${{ needs.plan.outputs.tier }}
+      GENERATORS: ${{ needs.plan.outputs.generators }}
+      GENERATED: ${{ needs.generators.result }}
+      PLAN: ${{ needs.plan.result }}
+      ENGINE: ${{ needs.engine.result }}
+      DESKTOP: ${{ needs.desktop.result }}
+      ANDROID: ${{ needs.android.result }}
+      WEB: ${{ needs.web.result }}
+      IOS: ${{ needs.ios.result }}
+    steps:
+      - run: |
+          status=0
+          check() {
+            local job="$1"
+            local result="$2"
+            local expected="$3"
+            if [ "$result" != "$expected" ]; then
+              echo "::error::$job ended with $result, the $TIER tier needs $expected"
+              status=1
+            fi
+          }
+          check plan "$PLAN" success
+          case "$TIER" in
+            none) wanted=skipped ;;
+            short|long) wanted=success ;;
+            *) echo "::error::Not a tier: '$TIER'"; exit 1 ;;
+          esac
+          check engine "$ENGINE" "$wanted"
+          check desktop "$DESKTOP" "$wanted"
+          check android "$ANDROID" "$wanted"
+          check web "$WEB" "$wanted"
+          check ios "$IOS" "$wanted"
+          wanted=skipped
+          if [ "$GENERATORS" = true ]; then wanted=success; fi
+          check generators "$GENERATED" "$wanted"
+          exit $status

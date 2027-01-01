@@ -1,0 +1,131 @@
+# lionengine-level: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.level
+
+enum GridShape
+  SQUARE, ISOMETRIC, HEXAGONAL
+record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references, LevelGrid grid, TileHeights heights)
+  Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references)
+  Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references, LevelGrid grid)
+  List<TileLayer> getTileLayers()
+  List<ObjectLayer> getObjectLayers()
+  TileLayer getTileLayer(String name)
+  ObjectLayer getObjectLayer(String name)
+  List<LevelObject> getObjects()
+  List<LevelEntry> getEntries()
+  LevelEntry findEntry(String name)
+  List<LevelCheckpoint> getCheckpoints()
+  List<LevelExit> getExits()
+  boolean equals(Object object)
+  int hashCode()
+record LevelArea(double x, double y, double width, double height)
+final class LevelCells
+  static final int NONE
+  static final int MAX_OUTLINE
+  LevelCells(Level level)
+  TileLayout getLayout()
+  double getWidth()
+  double getHeight()
+  int getCellAt(double x, double y)
+  int getColumn(int cell)
+  int getRow(int cell)
+  double getCenterX(int tx, int ty)
+  double getCenterY(int tx, int ty)
+  int getOutline(int tx, int ty, double[] xs, double[] ys)
+record LevelCheckpoint(String name, LevelArea area, double restartX, double restartY, int order)
+record LevelEmitter(ResourceKey file, double x, double y)
+record LevelEntry(String name, double x, double y)
+  static final int MAX_NAME_LENGTH
+record LevelExit(String name, LevelArea area, ResourceKey level, String entry, Transition transition)
+record LevelGrid(GridShape shape, int cellWidth, int cellHeight, int sideLength, TileStagger stagger)
+  static final LevelGrid SQUARE
+  static LevelGrid isometric(int cellWidth, int cellHeight)
+  static LevelGrid hexagonal(int cellWidth, int cellHeight, int sideLength, TileStagger stagger)
+  static LevelGrid of(TileLayout layout)
+  boolean isSquare()
+  TileLayout createLayout(int width, int height)
+sealed interface LevelLayer permits TileLayer, ObjectLayer
+  String name()
+final class LevelLoader
+  LevelLoader(Resources resources)
+  LevelLoader(Resources resources, JsonReader reader)
+  LevelLoader withProperties(Schema schema)
+  LevelLoader withCheck(ValuesCheck values)
+  Level load(ResourceKey key)
+final class LevelMaps
+  static LevelMaps create(Level level, SheetGroup group, Resources resources)
+  MapLayers getLayers()
+  List<TileLayoutView> getViews()
+  TileLayoutView getView(String name)
+  void setHeights(TileHeights heights)
+  TileMarks getMarks(String name)
+record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
+  boolean equals(Object object)
+  int hashCode()
+final class LevelPreload
+  static LevelPreload start(LevelLoader loader, ResourceKey key, ImageCache cache, SheetGroup group, WorkerPool workers, Inbox inbox)
+  void update()
+  boolean cancel()
+  AsyncState getState()
+  double getProgress()
+  RuntimeException getFailure()
+  Level getLevel()
+  LevelMaps getMaps()
+final class LevelReader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  static Level read(JsonValue root, Schema properties, ValuesCheck check)
+  static Level read(JsonValue root, Schema properties, ValuesCheck check, TilesetLoader tilesets)
+record LevelReferences(List<LevelEmitter> particles, List<ResourceKey> backgrounds, ResourceKey music)
+  static final LevelReferences NONE
+record LevelShape(String name, LevelShape.Kind kind, List<Double> coordinates)
+  int getPointCount()
+  double getX(int index)
+  double getY(int index)
+  LevelArea getArea()
+  enum Kind
+    POINT, RECTANGLE, POLYGON, POLYLINE
+final class LevelWriter
+  LevelWriter()
+  byte[] write(Level level)
+record ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes, List<LevelEntry> entries, List<LevelCheckpoint> checkpoints, List<LevelExit> exits)implements LevelLayer
+  ObjectLayer(String name, List<LevelObject> objects, List<LevelShape> shapes)
+final class TileBlocks
+  TileBlocks(ResourceKey tileset)
+  ResourceKey getTileset()
+  void add(TileBlock block)
+  int size()
+  TileBlock get(int index)
+  TileBlock find(String name)
+final class TileBlocksLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  TileBlocksLoader(Resources resources)
+  TileBlocksLoader(Resources resources, JsonReader reader)
+  TileBlocks load(ResourceKey key)
+final class TileBlocksWriter
+  TileBlocksWriter()
+  byte[] write(TileBlocks blocks)
+final class TileLayer implements LevelLayer
+  TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations)
+  TileLayer(String name, ResourceKey tileset, int width, int height, int[] tiles, int[] orientations, int[] marks)
+  static TileLayer of(String name, ResourceKey tileset, TileMap map)
+  static TileLayer ofMarks(String name, ResourceKey tileset, TileMarks marks)
+  ResourceKey tileset()
+  int width()
+  int height()
+  int getTile(int tx, int ty)
+  int getOrientation(int tx, int ty)
+  int getMarks(int tx, int ty)
+  boolean hasMarks()
+  String name()
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+enum Transition
+  CUT, FADE, SEAMLESS
+interface ValuesCheck
+  void check(LevelObject object, JsonObject source)

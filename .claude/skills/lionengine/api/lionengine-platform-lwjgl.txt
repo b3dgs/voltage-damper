@@ -1,0 +1,24 @@
+# lionengine-platform-lwjgl: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.platform.lwjgl
+
+interface LwjglInputListener
+  void onKey(int key, boolean pressed)
+  default void onKeyRepeated(int key)
+  void onCharacter(int codePoint)
+  void onErase()
+  void onComposition(String text, int caret)
+  void onMouseButton(int button, boolean pressed)
+  void onCursorMoved(double x, double y)
+  void onCursorExited()
+  void onFocusChanged(boolean focused)
+  default void onScroll(double xOffset, double yOffset)
+final class LwjglPlatform extends AbstractPlatform
+  static boolean isAvailable(LogSink logSink)
+  LwjglPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  <T> T getCapability(Class<T> type)
+  void start(LoopDriver driver, Inbox inbox)
+  WorkerPool getWorkerPool()
+  void addInputListener(LwjglInputListener listener)
+  void removeInputListener(LwjglInputListener listener)

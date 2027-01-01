@@ -1,0 +1,66 @@
+# lionengine-inventory-ui: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.inventory.ui
+
+record GridArea(String id, int x, int y, int cellWidth, int cellHeight, ResourceKey cell)
+  boolean hasCell()
+final class InventoryPanel implements AutoCloseable
+  InventoryPanel(PanelLayout layout, InventoryStyle style, List<ItemDefinition> definitions, ImageCache cache)
+  PanelLayout getLayout()
+  InventoryStyle getStyle()
+  int getX()
+  int getY()
+  void setPosition(int x, int y)
+  boolean isVisible()
+  void setVisible(boolean visible)
+  void bind(String gridId, Inventory inventory)
+  Inventory getInventory(String gridId)
+  void bind(Equipment equipment)
+  Equipment getEquipment()
+  void render(CommandBuffer commands, int layer)
+  void close()
+final class InventoryStyle
+  static final int DEFAULT_ACCEPT_COLOR
+  static final int DEFAULT_REFUSE_COLOR
+  InventoryStyle(UiTheme theme)
+  UiTheme getTheme()
+  int getAcceptColor()
+  InventoryStyle withAcceptColor(int argb)
+  int getRefuseColor()
+  InventoryStyle withRefuseColor(int argb)
+final class InventoryUi implements AutoCloseable
+  static final int TOOLTIP_GAP
+  InventoryUi(InventoryStyle style, ItemCatalog catalog, InventoryUiListener listener, ImageCache cache, TextureStore textures)
+  void add(InventoryPanel panel)
+  void remove(InventoryPanel panel)
+  List<InventoryPanel> getPanels()
+  InventoryStyle getStyle()
+  ItemDescriber getDescriber()
+  void setDescriber(ItemDescriber describer)
+  boolean isInspect()
+  void setMirror(int frameWidth)
+  void removeMirror()
+  boolean isMirrored()
+  void setInspect(boolean inspect)
+  Item getTooltipItem()
+  Item getHeld()
+  boolean update(UiInput input, boolean splitHeld)
+  boolean cancel()
+  void render(CommandBuffer commands, int width, int height, int layer)
+  void close()
+interface InventoryUiListener
+  default void onButtonPressed(InventoryPanel panel, String button)
+  default void onItemUsed(InventoryPanel panel, Item item)
+  default boolean onItemOffered(Item item)
+record PanelArea(String id, int x, int y, int width, int height)
+record PanelLayout(int width, int height, ResourceKey background, List<GridArea> grids, List<PanelArea> slots, List<PanelArea> buttons)
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  static PanelLayout read(JsonValue root)
+  boolean hasBackground()
+final class PanelLayoutLoader
+  PanelLayoutLoader(Resources resources)
+  PanelLayoutLoader(Resources resources, JsonReader reader)
+  PanelLayout load(ResourceKey key)

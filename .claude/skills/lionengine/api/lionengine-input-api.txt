@@ -1,0 +1,487 @@
+# lionengine-input-api: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.input
+
+record Action(int id, String name, ActionKind kind)
+  static final int MAX_ID
+  static Action digital(int id, String name)
+  static Action analog(int id, String name)
+final class ActionFrame
+  ActionFrame(List<Action> actions)
+  List<Action> getActions()
+  boolean isDown(Action action)
+  boolean wasPressed(Action action)
+  boolean wasReleased(Action action)
+  double getValue(Action action)
+  void setDigital(Action action, boolean down, boolean pressed, boolean released)
+  void setValue(Action action, double value)
+  void copy(ActionFrame other)
+  void clear()
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
+enum ActionKind
+  DIGITAL, ANALOG
+final class ActionSet
+  ActionSet()
+  Action digital(String name)
+  Action analog(String name)
+  List<Action> getActions()
+abstract class AdapterDevice implements InputDevice
+  protected AdapterDevice(DeviceEvents events)
+  long getDroppedCount()
+  void attach(InputState state)
+  void share(InputState state)
+  void detach()
+  void detach(InputState state)
+  boolean isAttached()
+  boolean isAttachedTo(InputState state)
+  int getIndex()
+  boolean isConnected()
+final class Bindings
+  static final String FORMAT
+  static final int VERSION
+  static final String ACTIONS
+  static final String CODE
+  static final String DEAD_ZONE
+  static final String THRESHOLD
+  static final double DEFAULT_DEAD_ZONE
+  static final double DEFAULT_THRESHOLD
+  static final String NEGATIVE
+  static Schema getSchema()
+  static Bindings read(JsonValue root, List<Action> actions)
+  static Bindings read(JsonValue root, Bindings defaults)
+  List<Action> getActions()
+  boolean contains(Action action)
+  int[] getCodes(Action action)
+  int getSign(Action action, int code)
+  List<Action> getActions(int code)
+  void write(JsonWriter writer)
+final class BindingsBuilder
+  BindingsBuilder()
+  BindingsBuilder(Bindings source)
+  BindingsBuilder declare(Action action)
+  BindingsBuilder bind(Action action, int... codes)
+  BindingsBuilder bindNegative(Action action, int... codes)
+  BindingsBuilder bindAxis(Action action, int axis, int sign, double deadZone)
+  BindingsBuilder bindThreshold(Action action, int axis, int sign, double threshold)
+  BindingsBuilder unbind(Action action, int code)
+  BindingsBuilder clear(Action action)
+  Bindings build()
+final class BindingsLoader
+  BindingsLoader(Resources resources)
+  BindingsLoader(Resources resources, JsonReader reader)
+  Bindings load(ResourceKey key, List<Action> actions)
+final class Composition
+  boolean isActive()
+  String getText()
+  int getCaret()
+final class DeviceEvents implements InputDevice
+  static final int DEFAULT_CAPACITY
+  DeviceEvents(Inbox inbox)
+  DeviceEvents(Inbox inbox, PointerConversion conversion)
+  DeviceEvents(Inbox inbox, int index, boolean connected)
+  DeviceEvents(Inbox inbox, int capacity, PointerConversion conversion, int index, boolean connected)
+  void setTextSource(TextSource source)
+  boolean press(int code)
+  boolean repeat(int code)
+  boolean paste(String text)
+  boolean release(int code)
+  boolean wheel(double notches)
+  boolean axis(int axis, double value)
+  boolean erase(int characters)
+  boolean compose(String text, int caret)
+  boolean type(int codePoint)
+  boolean move(int pointer, double deviceX, double deviceY)
+  boolean exit(int pointer)
+  boolean releaseAll()
+  boolean connect()
+  boolean disconnect()
+  long getDroppedCount()
+  void attach(InputState state)
+  void share(InputState state)
+  void detach()
+  void detach(InputState state)
+  boolean isAttached()
+  boolean isAttachedTo(InputState state)
+  int getIndex()
+  boolean isConnected()
+final class GamepadAxis
+  static final int LEFT_X
+  static final int LEFT_Y
+  static final int RIGHT_X
+  static final int RIGHT_Y
+  static final int LEFT_TRIGGER
+  static final int RIGHT_TRIGGER
+final class GamepadButton
+  static final int A
+  static final int B
+  static final int X
+  static final int Y
+  static final int LEFT_SHOULDER
+  static final int RIGHT_SHOULDER
+  static final int LEFT_STICK
+  static final int RIGHT_STICK
+  static final int DPAD_UP
+  static final int DPAD_DOWN
+  static final int DPAD_LEFT
+  static final int DPAD_RIGHT
+  static final int START
+  static final int BACK
+interface Gamepads
+  int getGamepadCount()
+  InputDevice getGamepad(int slot)
+final class InputCodes
+  static final String KEY_PREFIX
+  static final String POINTER_PREFIX
+  static final String GAMEPAD_PREFIX
+  static final String GAMEPAD_AXIS_PREFIX
+  static boolean isCode(int code)
+  static boolean isKey(int code)
+  static boolean isPointer(int code)
+  static boolean isGamepad(int code)
+  static boolean isAxis(int code)
+  static boolean isName(String name)
+  static int getCode(String name)
+  static String getName(int code)
+  static String getShortName(int code)
+  static String getLabel(int code)
+interface InputDevice
+  double MAX_RUMBLE_SECONDS
+  void attach(InputState state)
+  void share(InputState state)
+  void detach()
+  void detach(InputState state)
+  boolean isAttached()
+  boolean isAttachedTo(InputState state)
+  int getIndex()
+  boolean isConnected()
+  default String getKeyCharacter(int code)
+  default boolean canRumble()
+  default void rumble(double low, double high, double seconds)
+  default void stopRumble()
+final class InputState
+  static final int POINTERS
+  static final int DEVICES
+  static final int NO_CODE
+  InputState(Bindings bindings)
+  Bindings getBindings()
+  void setBindings(Bindings bindings)
+  TouchAreas getTouchAreas()
+  void setHeld(Action action, boolean down)
+  void setValue(Action action, double value)
+  void press(int code)
+  void repeat(int code)
+  void edit(TextEdit command)
+  void paste(String pasted)
+  void release(int code)
+  void type(int codePoint)
+  void erase(int characters)
+  void compose(String composed, int caret)
+  void setAxis(int axis, double value)
+  void setPointer(int pointer, double x, double y, boolean inside)
+  void connect(int index)
+  void disconnect(int index)
+  void advance()
+  void advance(ActionFrame frame)
+  void capture(ActionFrame frame)
+  TypedText getTypedText()
+  Composition getComposition()
+  TextEdits getTextEdits()
+  boolean wasConnected(int index)
+  boolean wasDisconnected(int index)
+  int getPressedCode()
+  int getPushedAxis()
+  int getPushedSign()
+  boolean isDown(Action action)
+  boolean wasPressed(Action action)
+  boolean wasReleased(Action action)
+  double getValue(Action action)
+  double getPointerX(int pointer)
+  double getPointerY(int pointer)
+  boolean isPointerInside(int pointer)
+final class Key
+  static final int A
+  static final int B
+  static final int C
+  static final int D
+  static final int E
+  static final int F
+  static final int G
+  static final int H
+  static final int I
+  static final int J
+  static final int K
+  static final int L
+  static final int M
+  static final int N
+  static final int O
+  static final int P
+  static final int Q
+  static final int R
+  static final int S
+  static final int T
+  static final int U
+  static final int V
+  static final int W
+  static final int X
+  static final int Y
+  static final int Z
+  static final int DIGIT_0
+  static final int DIGIT_1
+  static final int DIGIT_2
+  static final int DIGIT_3
+  static final int DIGIT_4
+  static final int DIGIT_5
+  static final int DIGIT_6
+  static final int DIGIT_7
+  static final int DIGIT_8
+  static final int DIGIT_9
+  static final int F1
+  static final int F2
+  static final int F3
+  static final int F4
+  static final int F5
+  static final int F6
+  static final int F7
+  static final int F8
+  static final int F9
+  static final int F10
+  static final int F11
+  static final int F12
+  static final int UP
+  static final int DOWN
+  static final int LEFT
+  static final int RIGHT
+  static final int SPACE
+  static final int ENTER
+  static final int ESCAPE
+  static final int TAB
+  static final int BACKSPACE
+  static final int INSERT
+  static final int DELETE
+  static final int HOME
+  static final int END
+  static final int PAGE_UP
+  static final int PAGE_DOWN
+  static final int SHIFT_LEFT
+  static final int SHIFT_RIGHT
+  static final int CONTROL_LEFT
+  static final int CONTROL_RIGHT
+  static final int ALT_LEFT
+  static final int ALT_RIGHT
+  static final int BACK
+  static final int MINUS
+  static final int EQUAL
+  static final int NUMPAD_ADD
+  static final int NUMPAD_SUBTRACT
+  static final int NUMPAD_0
+  static final int NUMPAD_1
+  static final int NUMPAD_2
+  static final int NUMPAD_3
+  static final int NUMPAD_4
+  static final int NUMPAD_5
+  static final int NUMPAD_6
+  static final int NUMPAD_7
+  static final int NUMPAD_8
+  static final int NUMPAD_9
+  static final int NUMPAD_DECIMAL
+  static final int NUMPAD_DIVIDE
+  static final int NUMPAD_MULTIPLY
+  static final int NUMPAD_ENTER
+  static final int COMMA
+  static final int PERIOD
+  static final int SLASH
+  static final int SEMICOLON
+  static final int APOSTROPHE
+  static final int BRACKET_LEFT
+  static final int BRACKET_RIGHT
+  static final int BACKSLASH
+  static final int GRAVE
+  static final int CAPS_LOCK
+  static final int PRINT_SCREEN
+  static final int PAUSE
+  static final int MENU
+  static final int SUPER_LEFT
+  static final int SUPER_RIGHT
+  static final int F13
+  static final int F14
+  static final int F15
+  static final int F16
+  static final int F17
+  static final int F18
+  static final int F19
+  static final int F20
+  static final int F21
+  static final int F22
+  static final int F23
+  static final int F24
+final class PinchGesture
+  static final double DEFAULT_DEAD_ZONE
+  static final double MIN_DISTANCE
+  static final int NONE
+  PinchGesture()
+  PinchGesture(double deadZone)
+  void update(InputState state)
+  void update(InputState state, PointerFilter eligible)
+  void reset()
+  boolean isActive()
+  boolean wasStarted()
+  boolean wasEnded()
+  double getScale()
+  double getRotation()
+  double getMoveX()
+  double getMoveY()
+  double getCenterX()
+  double getCenterY()
+  int getFirst()
+  int getSecond()
+  double getDeadZone()
+final class Player
+  Player(Bindings bindings)
+  InputState getState()
+  void assign(InputDevice device)
+  void share(InputDevice device)
+  boolean unassign(InputDevice device)
+  boolean isAssigned(InputDevice device)
+  List<InputDevice> getDevices()
+  boolean isGamepadConnected()
+  void rumble(double low, double high, double seconds)
+  void stopRumble()
+  void setRumble(boolean enabled)
+  boolean isRumbleEnabled()
+final class PointerButton
+  static final int LEFT
+  static final int RIGHT
+  static final int MIDDLE
+  static final int WHEEL_UP
+  static final int WHEEL_DOWN
+interface PointerConversion
+  boolean contains(double deviceX, double deviceY)
+  double toLogicalX(double deviceX)
+  double toLogicalY(double deviceY)
+interface PointerFilter
+  boolean accept(int pointer)
+enum SwipeDirection
+  NONE, LEFT, RIGHT, UP, DOWN
+enum TextEdit
+  TYPE, PASTE, ERASE, DELETE, LEFT, RIGHT, WORD_LEFT, WORD_RIGHT, START, END, SELECT_ALL, COPY, CUT, ACCEPT, CANCEL
+final class TextEdits
+  static final int CAPACITY
+  int getCount()
+  TextEdit getKind(int index)
+  int getValue(int index)
+  String getText(int index)
+  boolean isSelecting(int index)
+interface TextSource
+  String getKeyCharacter(int code)
+  String getClipboardText()
+final class TouchAreas
+  static final int NONE
+  int add(Action action, double x, double y, double width, double height)
+  int addNegative(Action action, double x, double y, double width, double height)
+  TouchStick addStick(Action horizontal, Action vertical, double x, double y, double width, double height)
+  void setBounds(int area, double x, double y, double width, double height)
+  void setEnabled(boolean enabled)
+  void setEnabled(int area, boolean visible)
+  boolean isEnabled()
+  boolean isEnabled(int area)
+  boolean isHeld(int area)
+  int find(double x, double y)
+  boolean isFree(int pointer)
+  int getCount()
+  int getStickCount()
+  TouchStick getStick(int index)
+  double getX(int area)
+  double getY(int area)
+  double getWidth(int area)
+  double getHeight(int area)
+final class TouchGesture
+  static final double DEFAULT_SLOP
+  static final double DEFAULT_LONG_PRESS
+  static final double DEFAULT_SWIPE_SPEED
+  static final double TAP_DELAY
+  static final int NONE
+  TouchGesture()
+  TouchGesture(double slop, double longPress, double swipeSpeed)
+  void update(InputState state, double stepSeconds)
+  void update(InputState state, PointerFilter eligible, double stepSeconds)
+  void reset()
+  boolean isActive()
+  int getPointer()
+  boolean wasStarted()
+  boolean wasEnded()
+  boolean wasTapped()
+  int getTapCount()
+  boolean wasLongPressed()
+  boolean isDragging()
+  double getMoveX()
+  double getMoveY()
+  SwipeDirection getSwipe()
+  double getVelocityX()
+  double getVelocityY()
+  double getX()
+  double getY()
+  double getStartX()
+  double getStartY()
+final class TouchStick
+  static final double DEFAULT_DEAD_ZONE
+  void setBounds(double x, double y, double zoneWidth, double zoneHeight)
+  void setRadius(double pixels)
+  void setDeadZone(double part)
+  void setFloating(boolean floats)
+  void setEnabled(boolean visible)
+  boolean isEnabled()
+  boolean isFloating()
+  boolean isHeld()
+  double getCenterX()
+  double getCenterY()
+  double getKnobX()
+  double getKnobY()
+  double getRadius()
+final class TypedText
+  static final int CAPACITY
+  static boolean isTypable(int codePoint)
+  int getCount()
+  int get(int index)
+  StringBuilder appendTo(StringBuilder builder)
+  int getErasedCount()
+  StringBuilder applyTo(StringBuilder builder)
+  long getDroppedCount()
+
+package com.b3dgs.lionengine.input.replay
+
+final class Replay
+  static Replay decode(byte[] data)
+  ReplayInfo getInfo()
+  int getSteps()
+  byte[] encode()
+record ReplayInfo(String game, String version, String setup, long seed, double stepSeconds, int players, List<Action> actions)
+  static final int MAX_PLAYERS
+final class ReplayPlayback
+  static final int NO_STEP
+  ReplayPlayback(Replay replay)
+  boolean hasNext()
+  void next()
+  int getStep()
+  void advance(int player, InputState state)
+  ActionFrame getFrame(int player)
+  int getCommandCount()
+  int getCommandPlayer(int index)
+  byte[] getCommand(int index)
+  boolean hasHash()
+  boolean check(long current)
+  int getDivergence()
+final class ReplayRecorder
+  static final int MAX_BYTES
+  static final int MAX_COMMAND_BYTES
+  ReplayRecorder(ReplayInfo info)
+  void capture(int player, InputState state)
+  void capture(int player, ActionFrame frame)
+  void addCommand(int player, byte[] data, int offset, int length)
+  void endStep()
+  void endStep(long hash)
+  int getSteps()
+  boolean isFull()
+  Replay toReplay()

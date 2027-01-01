@@ -1,0 +1,23 @@
+# lionengine-render-awt: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.render.awt
+
+final class AwtRenderBackend implements RenderBackend
+  AwtRenderBackend(Platform platform)
+  TextureStore getTextureStore()
+  boolean isSupported(OutputFilter filter)
+  void register(CustomFilter filter)
+  void registerHqx(HqxRules rules)
+  boolean prepare(OutputFilter filter)
+  List<FilterParameter> getParameters(OutputFilter filter)
+  void setParameter(OutputFilter filter, String name, float value)
+  float getParameter(OutputFilter filter, String name)
+  void registerShader(CustomShader shader)
+  boolean prepareShader(CustomShader shader)
+  void draw(int target, CommandBuffer commands)
+  void drawOver(int target, CommandBuffer commands)
+  boolean isDrawn(int target)
+  void present(CommandBuffer commands)
+  void capture(FrameSource source, int[] target)
+  int getDrawCalls()
