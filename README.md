@@ -17,7 +17,7 @@ the build below is still the one of the starter, a black first scene.
 [![Coverage](https://img.shields.io/sonar/coverage/b3dgs_voltage-damper?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_voltage-damper&metric=coverage)
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_voltage-damper?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_voltage-damper&metric=tests)
 
-One Java 21 game, four launchers: desktop, Android, iOS and web browser. The initial scene is a **black screen**
+One Java 21 game, four launchers: desktop, Android, iOS and web browser. The initial scene is a **circuit board under a zooming view**, lit, with its current running,
 at the current display resolution. Desktop opens a borderless window on
 the primary monitor, drawn with OpenGL, or by AWT where OpenGL cannot start
 (the log says why) or with the argument `--awt`. Use the system close shortcut to quit. Android uses

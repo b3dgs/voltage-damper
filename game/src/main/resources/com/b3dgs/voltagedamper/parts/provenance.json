@@ -1,0 +1,36 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "parts-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "parts.json": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "parts.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    }
+  }
+}

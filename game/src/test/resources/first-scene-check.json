@@ -1,18 +1,40 @@
 {
   "format": "game.first-scene-check",
   "version": 2,
-  "name": "black-screen",
-  "description": "The first frame covers the display with opaque black.",
+  "name": "board-view",
+  "description": "The first frame shows the lit board under its view, green of solder mask over most of the display, and the map of the interface at the bottom left.",
   "regions": [
     {
-      "name": "display",
+      "name": "not-black",
       "x": 0.0,
       "y": 0.0,
       "width": 1.0,
       "height": 1.0,
       "color": "#000000",
-      "tolerance": 0,
-      "coverage": 1.0,
+      "tolerance": 8,
+      "coverage": 0.0,
+      "most": 0.1
+    },
+    {
+      "name": "board",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 1.0,
+      "height": 1.0,
+      "color": "#0e5a3c",
+      "tolerance": 45,
+      "coverage": 0.35,
+      "most": 1.0
+    },
+    {
+      "name": "map",
+      "x": 0.03,
+      "y": 0.82,
+      "width": 0.08,
+      "height": 0.13,
+      "color": "#0d5238",
+      "tolerance": 40,
+      "coverage": 0.6,
       "most": 1.0
     }
   ]

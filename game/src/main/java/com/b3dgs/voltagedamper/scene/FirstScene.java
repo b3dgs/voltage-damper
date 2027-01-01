@@ -19,43 +19,85 @@ package com.b3dgs.voltagedamper.scene;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
+import com.b3dgs.voltagedamper.board.Board;
+import com.b3dgs.voltagedamper.board.BoardLoader;
+import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.input.Controls;
+import com.b3dgs.voltagedamper.view.BoardScreen;
+import com.b3dgs.voltagedamper.view.BoardView;
 
 /**
- * The initial scene: its state changes only in {@link #update(double)}, at the fixed rate of the game, and
- * {@link #render(double, double)} reads it. Replace its content with the first scene of the game.
+ * The initial scene: the board {@value #BOARD_NAME} under its zooming view and its interface, with the pulses of
+ * current on its traces. Its state changes only in {@link #update(double)}, at the fixed rate of the game, and
+ * {@link #render(double, double)} reads it.
  */
 public final class FirstScene implements Scene
 {
+    /** The name of the board. */
+    public static final String BOARD_NAME = "radio";
+
     /** The platform, whose surface gives the size of the frame. */
     private final Platform platform;
+    /** The commands of the frame. */
+    private final CommandBuffer commands;
+    /** The store of the renderer. */
+    private final TextureStore store;
+    /** The game resources. */
+    private final Resources resources;
+    /** The board. */
+    private final Board board;
+    /** The pulses of current. */
+    private final Pulses pulses;
+    /** The view. */
+    private final BoardView view;
+    /** The controls. */
+    private final Controls controls;
+    /** What the board shows, from {@link #enter()} to {@link #exit()}. */
+    private BoardScreen screen;
     /** Number of update steps since the start. */
     private long steps;
     /** Simulated time since the start, in seconds. */
     private double time;
 
     /**
-     * Create the scene in its initial state.
+     * Create the scene in its initial state, and give its controls to the launcher.
      * 
-     * @param context What the launcher gives the game.
+     * @param context What the launcher gives the game, its options holding the game resources.
+     * @throws com.b3dgs.lionengine.DefinitionException If the board or the bindings are invalid.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the board or the bindings cannot be read.
      */
     public FirstScene(GameContext context)
     {
         super();
         platform = context.getPlatform();
+        commands = context.getWiring().getCommands();
+        store = context.getRenderer().getTextureStore();
+        resources = context.getOptions().shaders();
+        board = BoardLoader.load(resources, BOARD_NAME);
+        pulses = new Pulses(board);
+        view = new BoardView(board.width(), board.height());
+        controls = new Controls(resources);
+        context.addInput(controls.getInput());
     }
 
     /**
-     * Enter the scene: the frame takes the size of the surface, one pixel of the frame per pixel of the display.
+     * Enter the scene: the frame takes the size of the surface, one pixel of the frame per pixel of the display, and
+     * the pictures of the board are loaded.
      */
     @Override
     public void enter()
     {
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
+        screen = new BoardScreen(resources, store, board);
+        fitFrame();
     }
 
     /**
-     * Advance the state by one fixed step.
+     * Advance the state by one fixed step: the controls move the view, the current runs.
      * 
      * @param stepSeconds The duration of the step, in seconds.
      */
@@ -64,11 +106,16 @@ public final class FirstScene implements Scene
     {
         steps++;
         time += stepSeconds;
+        pulses.update(stepSeconds);
+        if (screen != null)
+        {
+            fitFrame();
+            controls.update(view, screen.getHud(), stepSeconds);
+        }
     }
 
     /**
-     * Draw the current state: nothing, every renderer clears an empty frame to opaque black. To draw, add commands to
-     * those of the context ({@code context.getWiring().getCommands()}), cleared before this call and presented after.
+     * Draw the current state: the board under its view, then the interface.
      * 
      * @param alpha The share of a step elapsed since the last update, from 0 to 1.
      * @param unscaledDeltaSeconds The real time since the previous frame, in seconds.
@@ -76,16 +123,24 @@ public final class FirstScene implements Scene
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        // The initial scene is a black screen.
+        if (screen != null)
+        {
+            fitFrame();
+            screen.render(commands, view, pulses, time);
+        }
     }
 
     /**
-     * Leave the scene: release here what {@link #enter()} loads.
+     * Leave the scene: release what {@link #enter()} loaded.
      */
     @Override
     public void exit()
     {
-        // The initial scene holds no resource.
+        if (screen != null)
+        {
+            screen.close();
+            screen = null;
+        }
     }
 
     /**
@@ -106,5 +161,39 @@ public final class FirstScene implements Scene
     public double getTime()
     {
         return time;
+    }
+
+    /**
+     * Get the view of the board.
+     * 
+     * @return The view.
+     */
+    public BoardView getView()
+    {
+        return view;
+    }
+
+    /**
+     * Get the pulses of current.
+     * 
+     * @return The pulses.
+     */
+    public Pulses getPulses()
+    {
+        return pulses;
+    }
+
+    /**
+     * Give the view and the interface the size of the frame when it changed.
+     */
+    private void fitFrame()
+    {
+        final int width = platform.getLogicalWidth();
+        final int height = platform.getLogicalHeight();
+        if (width != view.getFrameWidth() || height != view.getFrameHeight())
+        {
+            view.resize(width, height);
+            screen.getHud().resize(height);
+        }
     }
 }

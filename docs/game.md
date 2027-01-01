@@ -2,15 +2,17 @@
 
 ## REQ-01 Initial scene
 
-The first playable frame is entirely opaque black. There is no HUD, audio,
-input binding or simulation yet. The operating system controls exit.
+The first playable frame shows the board `radio` under its zooming view, lit, with pulses of current running on its
+traces, and the interface over it: the map of the board with the frame of the view, and the gauge of the zoom.
+There is no rule of the game, no text and no sound yet. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android fills the
 activity window, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
 [FirstScene](../game/src/main/java/com/b3dgs/voltagedamper/scene/FirstScene.java): it counts
-the update steps and the simulated seconds, and draws an empty frame.
+the update steps and the simulated seconds, advances the pulses and the view, and draws them. It is the rendering
+proof of REQ-36 and REQ-37 of [design.md](design.md): see [Board view](#board-view).
 
 ## Launch
 
@@ -47,10 +49,13 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
+| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | `board`, `view`, `input`, the engine |
+| `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `Board`, `Footprint`, `Trace`, `Placement`) and the current that runs in it (`Pulses`). No drawing | The engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`), the drawing with its lights (`BoardPainter`), the interface (`Hud`), all held by `BoardScreen` | `board`, the engine |
+| `com.b3dgs.voltagedamper.input` | The actions of the player and what they do to the view: `Controls` | `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
-Add a package for each new subject (for example `world`, `view`, `input`,
+Add a package for each new subject (for example `world`,
 `audio`, `save`) with its row here; no package calls the root one. The resources
 are in the folder of the root package (`Game.RESOURCES`), the strings files in
 its folder `strings/`.
@@ -70,16 +75,17 @@ at `Game.RATE` and at 50. The playtest hook gives the editor the same rate
 ## First scene check
 
 [first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
-the one acceptance check of the first frame, version 2, named `black-screen`:
+the one acceptance check of the first frame, version 2, named `board-view`:
 
 - `aspect` (optional): the `width` and `height` ratio of the logical frame. The
   readers look for the largest centered rectangle of that aspect in the capture.
-  The black screen gives none: its frame is the whole display.
+  The board view gives none: its frame is the whole display.
 - `regions`: one or several, each with a `name`; its place `x`, `y`, `width` and
   `height` in fractions of the frame, from the top left; and the share of its
   pixels within `tolerance` of `color` on each channel, which must be between
-  `coverage` and `most` (both 1.0 for the one region of the black screen; a
-  scene that must not stay black lowers `most`).
+  `coverage` and `most`. The board view has three: `not-black` (at most a tenth of the display is black), `board`
+  (the green of the solder mask on a third of the display at least, whatever the lamp does to it) and `map` (the
+  same green in the part of the map of the interface that every display from 4:3 to 21:9 has at the same place).
 
 The desktop screen test (`-DscreenTest=true`) and
 [check-android.py](../scripts/check-android.py) read it, and
@@ -90,6 +96,34 @@ give the new scene a name, a description, its aspect when it has one, and the
 regions that tell it from a wrong frame. A check these fields cannot express
 changes the two readers, and their tests: `DesktopTest` and
 [test_check_android.py](../scripts/test_check_android.py).
+
+## Board view
+
+`BoardView` holds the cell at the center of the frame and the zoom, counted in pixels per cell of a frame 720 pixels
+high: 32 by default, up to 64, down to what shows the whole board. A display of another height shows the same part of
+the board with more or fewer pixels (`getPixelsPerCell`), never a 720p picture enlarged: the frame has the size of the
+display, and the board is drawn under a viewport of the engine whose zoom is the pixels per cell over the 64 of the
+pictures. The view stops two cells past the edges of the board. The interface is drawn after it without viewport,
+its sizes multiplied by the height of the frame over 720.
+
+The pictures are exact where a cell takes 64 pixels of the display (the default view of a display 1440 high, the
+closest view of one 720 high) and at whole ratios of it. Elsewhere the engine samples them with the nearest pixel,
+so thin lines shimmer while the zoom moves and look rough at ratios such as 0.75: the smooth sampling asked in
+[lionengine issue 1534](https://github.com/b3dgs/lionengine/issues/1534) is what REQ-36 waits for, and nothing in
+the game works around it.
+
+The board is drawn in two layers, its squares then its components, each with a normal map, lit by an ambient color,
+a lamp that drifts over the view and the lights of the diodes and of the large components. The pulses glow over the
+lights, added to the frame. `Pulses` moves one pulse per trace in the update step, from the steps played only.
+
+The controls are the actions of `Controls`, bound in `input/controls.json`:
+
+| Action | Keys | Mouse | Gamepad | Touch |
+|---|---|---|---|---|
+| Move the view | arrows, W A S D | drag with a button held | left stick, D-pad | drag with one finger |
+| Zoom | `+` and `-` (main row or numeric pad), Page Up, Page Down | wheel, on the pointer | triggers | pinch, which also moves |
+| Put the view on a place | | press or drag on the map | | press or drag on the map |
+| Default view | Home, Space | | Y | |
 
 ## Strings
 
@@ -113,7 +147,17 @@ folder-wide `lionengine.provenance`, entries are per file (format
 `game.provenance`), so a missing or unused entry is visible.
 [check-assets.py](../scripts/check-assets.py) checks the entries, lowercase
 hyphenated names and size limits per type, then validates the data files with
-the editor; build it first with `mvn -q -DskipTests package`. The icons of the
+the editor; build it first with `mvn -q -DskipTests package`.
+The pictures of the boards, of the components and of the glow are written by
+[generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the board files
+`boards/<name>.json`, format `game.board`, the one file of a board written by hand: its size in cells, its
+footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, and the components
+in place. It draws each board at 64 pixels per cell in squares of 16 cells with their normal maps, its small map at 4
+pixels per cell, and the sheet of the components with its normal map and `parts/parts.json` (format `game.parts`),
+the place of each one. Run it after a change of a board file or of a drawing; `--check` compares with the committed
+files, `--preview <folder>` writes each board whole with its components, and
+[test_generate_board.py](../scripts/test_generate_board.py) checks it against the committed files and the sizes the
+game reads. The icons of the
 desktop application, once the game has its own, live in
 `desktop/src/main/package` under the same rules.
 Provenance files and playtest scripts are development data: they are left out
@@ -131,7 +175,8 @@ runs a command (`validate`, `serve`, `playtest`, `render`; `help` lists them). T
 The playtest hook runs the initial scene, named `first-scene` in a script, and
 reads the probes `steps` and `time`. Scripts live in `playtests/` beside the
 game data, each with its provenance; `EditorTest` validates every data file
-and runs the script `first-scene.json`; a new script gets its own test.
+and runs the script `first-scene.json`; a new script gets its own test. The editor learns the actions of the game
+from `Controls.getActions()`, to validate the file of the bindings.
 
 ## Starting a new game
 
@@ -143,5 +188,11 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 ## TO BE DEFINED
 
 - The bitmap font, and where the player chooses the language.
+- The zoom between whole ratios of the pictures: it waits for the smooth sampling of lionengine issue 1534. Until
+  then, whether the wheel should stop on exact ratios only is open.
+- The values of the view are those of the proof, not decided: closest zoom 64 pixels per cell of the 720 frame,
+  margin of two cells past the board, speed of 22 cells per second, a notch of the wheel of 1.25.
+- The editor has no schema, preview or reader for the formats `game.board` and `game.parts`: it checks them as JSON
+  only.
 - The level format, and the playtest hook on a level instead of the initial
   scene.
