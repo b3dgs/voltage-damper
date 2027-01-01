@@ -16,6 +16,7 @@
  */
 package com.b3dgs.voltagedamper.power;
 
+import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.voltagedamper.board.Board;
@@ -23,57 +24,64 @@ import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Source;
 import com.b3dgs.voltagedamper.board.Trace;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
 
 /**
- * The grid of the player over the components of a board. A Transformer joined to a source by a trace is powered, and
- * the power goes on along the traces through every component in place. A powered Transformer and a powered relay diode
- * give a field, a disc around them where the units of the player obey: no power, no control. A component is known by
- * its rank among the placements of the board. The state changes only in {@link #toggle(int)}.
+ * The grid of the player over the footprints of a board. A Transformer of the player joined to a source by a trace is
+ * powered, and the power goes on along the traces through every component in place, the player's or the device's. The
+ * powered components of the player give a field, a disc around them where its units obey: no power, no control. A
+ * footprint is known by its rank on the board. The state changes only in {@link #place(int, ComponentKind)} and
+ * {@link #remove(int)}.
  */
 public final class PowerGrid
 {
-    /** The name of the component that diverts a source. */
-    public static final String TRANSFORMER = "transformer";
-    /** The name of the component that extends the field. */
-    public static final String RELAY = "diode";
-    /** Radius of the field of a Transformer, in cells. */
-    public static final double TRANSFORMER_RADIUS = 15.0;
-    /** Radius of the field of a relay diode, in cells. */
-    public static final double RELAY_RADIUS = 5.0;
-    /** No component. */
+    /** No footprint. */
     public static final int NONE = -1;
+    /** The name of the component on an empty footprint. */
+    public static final String EMPTY = "";
     /** The end of a trace that is on a source. */
     private static final int SOURCE = -2;
     /** How far the end of a trace can be from a source it joins, in cells. */
     private static final double JOINED = 0.1;
 
-    /** The components in place. */
-    private final List<Placement> placements;
-    /** The component at the first end of each trace, or {@link #NONE} or {@link #SOURCE}. */
+    /** The footprints. */
+    private final List<Footprint> footprints;
+    /** The footprint at the first end of each trace, or {@link #NONE} or {@link #SOURCE}. */
     private final int[] starts;
-    /** The component at the last end of each trace, or {@link #NONE} or {@link #SOURCE}. */
+    /** The footprint at the last end of each trace, or {@link #NONE} or {@link #SOURCE}. */
     private final int[] ends;
-    /** What is joined to a source and diverts it. */
-    private final boolean[] fed;
-    /** What is switched off. */
-    private final boolean[] off;
+    /** The name of the component on each footprint, {@link #EMPTY} for none. */
+    private final String[] parts;
+    /** The component of the player on each footprint, <code>null</code> for none. */
+    private final ComponentKind[] kinds;
+    /** What is joined to a source. */
+    private final boolean[] sourced;
     /** What is powered. */
     private final boolean[] powered;
     /** The number of changes since the start. */
     private int changes;
 
     /**
-     * Create the grid of a board, every component switched on.
+     * Create the grid of a board with the components in place at the start.
      * 
      * @param board The board.
+     * @throws IllegalArgumentException If a component of the player is not one it builds.
      */
     public PowerGrid(Board board)
     {
         super();
-        placements = board.placements();
-        fed = new boolean[placements.size()];
-        off = new boolean[placements.size()];
-        powered = new boolean[placements.size()];
+        footprints = board.footprints();
+        parts = new String[footprints.size()];
+        Arrays.fill(parts, EMPTY);
+        kinds = new ComponentKind[parts.length];
+        sourced = new boolean[parts.length];
+        powered = new boolean[parts.length];
+        for (final Placement placement : board.placements())
+        {
+            final int footprint = footprints.indexOf(placement.footprint());
+            parts[footprint] = placement.part();
+            kinds[footprint] = placement.owned() ? ComponentKind.of(placement.part()) : null;
+        }
         final List<Trace> traces = board.traces();
         starts = new int[traces.size()];
         ends = new int[traces.size()];
@@ -83,26 +91,44 @@ public final class PowerGrid
             final double length = trace.getLength();
             starts[i] = findEnd(board.sources(), trace.getX(0.0), trace.getY(0.0));
             ends[i] = findEnd(board.sources(), trace.getX(length), trace.getY(length));
-            feed(starts[i], ends[i]);
-            feed(ends[i], starts[i]);
+            join(starts[i], ends[i]);
+            join(ends[i], starts[i]);
         }
         compute();
     }
 
     /**
-     * Switch a relay diode off, or on again. A relay switched off is as one destroyed: it gives no field, and what it
-     * fed is fed no more.
+     * Put a component of the player on an empty footprint.
      * 
-     * @param component The component.
-     * @throws IllegalArgumentException If the component is not a relay diode.
+     * @param footprint The footprint.
+     * @param kind The component.
+     * @throws IllegalArgumentException If the footprint is taken, or not of the size of the component.
      */
-    public void toggle(int component)
+    public void place(int footprint, ComponentKind kind)
     {
-        if (!isRelay(component))
+        if (!isEmpty(footprint) || kind.getSize() != footprints.get(footprint).size())
         {
-            throw new IllegalArgumentException("Not a relay: " + placements.get(component));
+            throw new IllegalArgumentException("No place for " + kind + " on " + footprints.get(footprint));
         }
-        off[component] = !off[component];
+        parts[footprint] = kind.getPart();
+        kinds[footprint] = kind;
+        compute();
+    }
+
+    /**
+     * Take a component of the player away from its footprint.
+     * 
+     * @param footprint The footprint.
+     * @throws IllegalArgumentException If the player has no component there.
+     */
+    public void remove(int footprint)
+    {
+        if (kinds[footprint] == null)
+        {
+            throw new IllegalArgumentException("Nothing of the player on " + footprints.get(footprint));
+        }
+        parts[footprint] = EMPTY;
+        kinds[footprint] = null;
         compute();
     }
 
@@ -127,20 +153,25 @@ public final class PowerGrid
     }
 
     /**
-     * Find the relay diode at a place.
+     * Find the footprint at a place, the one whose center is the nearest when several are within the margin.
      * 
      * @param x The place, horizontally, in cells.
      * @param y The place, vertically, in cells.
-     * @param margin How far around its footprint a relay is still found, in cells.
-     * @return The component, {@link #NONE} if none.
+     * @param margin How far around it a footprint is still found, in cells.
+     * @return The footprint, {@link #NONE} if none.
      */
-    public int findRelay(double x, double y, double margin)
+    public int find(double x, double y, double margin)
     {
         int found = NONE;
-        for (int i = 0; i < powered.length && found == NONE; i++)
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < powered.length; i++)
         {
-            if (isRelay(i) && contains(placements.get(i).footprint(), x, y, margin))
+            final double dx = x - getX(i);
+            final double dy = y - getY(i);
+            final double distance = dx * dx + dy * dy;
+            if (distance < best && footprints.get(i).contains(x, y, margin))
             {
+                best = distance;
                 found = i;
             }
         }
@@ -148,7 +179,7 @@ public final class PowerGrid
     }
 
     /**
-     * Get the number of components.
+     * Get the number of footprints.
      * 
      * @return The count.
      */
@@ -158,36 +189,85 @@ public final class PowerGrid
     }
 
     /**
-     * Check if a component is a relay diode.
+     * Get a footprint.
      * 
-     * @param component The component.
-     * @return <code>true</code> if it is one.
+     * @param footprint Its rank.
+     * @return The footprint.
      */
-    public boolean isRelay(int component)
+    public Footprint getFootprint(int footprint)
     {
-        return RELAY.equals(placements.get(component).part());
+        return footprints.get(footprint);
+    }
+
+    /**
+     * Check if a footprint has no component.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if it has none.
+     */
+    public boolean isEmpty(int footprint)
+    {
+        return parts[footprint].isEmpty();
+    }
+
+    /**
+     * Get the name of the component on a footprint.
+     * 
+     * @param footprint The footprint.
+     * @return The name, {@link #EMPTY} if none.
+     */
+    public String getPart(int footprint)
+    {
+        return parts[footprint];
+    }
+
+    /**
+     * Get the component of the player on a footprint.
+     * 
+     * @param footprint The footprint.
+     * @return The component, <code>null</code> if the footprint is empty or holds a part of the device.
+     */
+    public ComponentKind getKind(int footprint)
+    {
+        return kinds[footprint];
     }
 
     /**
      * Check if a component is powered.
      * 
-     * @param component The component.
+     * @param footprint Its footprint.
      * @return <code>true</code> if it is.
      */
-    public boolean isPowered(int component)
+    public boolean isPowered(int footprint)
     {
-        return powered[component];
+        return powered[footprint];
     }
 
     /**
-     * Check if a component is switched off.
+     * Check if a trace joins a footprint to a source, which a Transformer diverts there.
      * 
-     * @param component The component.
-     * @return <code>true</code> if it is.
+     * @param footprint The footprint.
+     * @return <code>true</code> if one does.
      */
-    public boolean isOff(int component)
+    public boolean isSourced(int footprint)
     {
-        return off[component];
+        return sourced[footprint];
+    }
+
+    /**
+     * Check if a trace joins a footprint to a powered component: what stands there is powered too.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if one does.
+     */
+    public boolean isLinked(int footprint)
+    {
+        boolean linked = false;
+        for (int i = 0; i < starts.length && !linked; i++)
+        {
+            linked = starts[i] == footprint && isOn(ends[i]) || ends[i] == footprint && isOn(starts[i]);
+        }
+        return linked;
     }
 
     /**
@@ -206,46 +286,34 @@ public final class PowerGrid
     /**
      * Get the radius of the field a component gives now.
      * 
-     * @param component The component.
+     * @param footprint Its footprint.
      * @return The radius in cells, 0 if it gives none.
      */
-    public double getRadius(int component)
+    public double getRadius(int footprint)
     {
-        double radius = 0.0;
-        if (powered[component])
-        {
-            if (isRelay(component))
-            {
-                radius = RELAY_RADIUS;
-            }
-            else if (TRANSFORMER.equals(placements.get(component).part()))
-            {
-                radius = TRANSFORMER_RADIUS;
-            }
-        }
-        return radius;
+        return powered[footprint] && kinds[footprint] != null ? kinds[footprint].getRadius() : 0.0;
     }
 
     /**
-     * Get the center of a component, horizontally.
+     * Get the center of a footprint, horizontally.
      * 
-     * @param component The component.
+     * @param footprint The footprint.
      * @return The place in cells.
      */
-    public double getX(int component)
+    public double getX(int footprint)
     {
-        return placements.get(component).footprint().getCenterX();
+        return footprints.get(footprint).getCenterX();
     }
 
     /**
-     * Get the center of a component, vertically.
+     * Get the center of a footprint, vertically.
      * 
-     * @param component The component.
+     * @param footprint The footprint.
      * @return The place in cells.
      */
-    public double getY(int component)
+    public double getY(int footprint)
     {
-        return placements.get(component).footprint().getCenterY();
+        return footprints.get(footprint).getCenterY();
     }
 
     /**
@@ -264,7 +332,7 @@ public final class PowerGrid
      * @param sources The sources of the board.
      * @param x The end, horizontally, in cells.
      * @param y The end, vertically, in cells.
-     * @return The component, {@link #SOURCE} or {@link #NONE}.
+     * @return The footprint, {@link #SOURCE} or {@link #NONE}.
      */
     private int findEnd(List<Source> sources, double x, double y)
     {
@@ -276,9 +344,9 @@ public final class PowerGrid
                 found = SOURCE;
             }
         }
-        for (int i = 0; i < placements.size() && found == NONE; i++)
+        for (int i = 0; i < parts.length && found == NONE; i++)
         {
-            if (contains(placements.get(i).footprint(), x, y, 0.0))
+            if (footprints.get(i).contains(x, y, 0.0))
             {
                 found = i;
             }
@@ -287,27 +355,27 @@ public final class PowerGrid
     }
 
     /**
-     * Feed a Transformer joined to a source.
+     * Note a footprint joined to a source.
      * 
      * @param source An end of a trace.
-     * @param component The other end.
+     * @param footprint The other end.
      */
-    private void feed(int source, int component)
+    private void join(int source, int footprint)
     {
-        if (source == SOURCE && component >= 0 && TRANSFORMER.equals(placements.get(component).part()))
+        if (source == SOURCE && footprint >= 0)
         {
-            fed[component] = true;
+            sourced[footprint] = true;
         }
     }
 
     /**
-     * Find what is powered: the Transformers on a source, then all they reach along the traces.
+     * Find what is powered: the Transformers of the player on a source, then all they reach along the traces.
      */
     private void compute()
     {
         for (int i = 0; i < powered.length; i++)
         {
-            powered[i] = fed[i] && !off[i];
+            powered[i] = sourced[i] && kinds[i] == ComponentKind.TRANSFORMER;
         }
         boolean spreads = true;
         while (spreads)
@@ -333,7 +401,7 @@ public final class PowerGrid
      */
     private boolean spread(int from, int to)
     {
-        final boolean spreads = isOn(from) && to >= 0 && !powered[to] && !off[to];
+        final boolean spreads = isOn(from) && to >= 0 && !powered[to] && !isEmpty(to);
         if (spreads)
         {
             powered[to] = true;
@@ -344,7 +412,7 @@ public final class PowerGrid
     /**
      * Check if the end of a trace is a powered component.
      * 
-     * @param end A component, a source or nothing.
+     * @param end A footprint, a source or nothing.
      * @return <code>true</code> if it is.
      */
     private boolean isOn(int end)
@@ -355,27 +423,12 @@ public final class PowerGrid
     /**
      * Check if the current runs from an end of a trace to the other.
      * 
-     * @param from A component or a source.
+     * @param from A footprint or a source.
      * @param to The other end.
      * @return <code>true</code> if it does.
      */
     private boolean isLive(int from, int to)
     {
         return isOn(to) && (from == SOURCE || isOn(from));
-    }
-
-    /**
-     * Check if a footprint holds a place.
-     * 
-     * @param footprint The footprint.
-     * @param x The place, horizontally, in cells.
-     * @param y The place, vertically, in cells.
-     * @param margin What is added around the footprint, in cells.
-     * @return <code>true</code> if it does.
-     */
-    private static boolean contains(Footprint footprint, double x, double y, double margin)
-    {
-        return Math.abs(x - footprint.getCenterX()) <= footprint.width() / 2.0 + margin
-               && Math.abs(y - footprint.getCenterY()) <= footprint.height() / 2.0 + margin;
     }
 }

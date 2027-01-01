@@ -112,7 +112,7 @@ final class BoardTest
         assertEquals(116, board.traces().size());
         assertFalse(board.placements().isEmpty());
         assertEquals(List.of("BT1", "J1"), board.sources().stream().map(Source::id).toList());
-        assertEquals(2, board.units().size());
+        assertEquals(3, board.units().size());
         for (final Placement placement : board.placements())
         {
             assertTrue(board.footprints().contains(placement.footprint()), placement.part());
@@ -136,15 +136,17 @@ final class BoardTest
                                  + "{\"id\":\"B\",\"size\":\"small\",\"x\":4,\"y\":2,\"turned\":true},"
                                  + "{\"id\":\"C\",\"size\":\"medium\",\"x\":6,\"y\":2,\"turned\":false},"
                                  + "{\"id\":\"D\",\"size\":\"large\",\"x\":8,\"y\":8}],"
-                                 + "\"traces\":[],\"parts\":[{\"footprint\":\"B\",\"part\":\"led\"}]");
+                                 + "\"traces\":[],\"parts\":[{\"footprint\":\"B\",\"part\":\"led\"},"
+                                 + "{\"footprint\":\"D\",\"part\":\"microprocessor\",\"owned\":true,\"copper\":50}]");
 
-        assertEquals(new Footprint("A", 1, 2, 2, 1, false), board.footprints().get(0));
-        assertEquals(new Footprint("B", 4, 2, 1, 2, true), board.footprints().get(1));
-        assertEquals(new Footprint("C", 6, 2, 2, 2, false), board.footprints().get(2));
-        assertEquals(new Footprint("D", 8, 8, 4, 4, false), board.footprints().get(3));
+        assertEquals(new Footprint("A", 1, 2, FootprintSize.SMALL, false), board.footprints().get(0));
+        assertEquals(new Footprint("B", 4, 2, FootprintSize.SMALL, true), board.footprints().get(1));
+        assertEquals(new Footprint("C", 6, 2, FootprintSize.MEDIUM, false), board.footprints().get(2));
+        assertEquals(new Footprint("D", 8, 8, FootprintSize.LARGE, false), board.footprints().get(3));
         assertEquals(4.5, board.footprints().get(1).getCenterX(), PRECISION);
         assertEquals(3.0, board.footprints().get(1).getCenterY(), PRECISION);
-        assertEquals(List.of(new Placement(board.footprints().get(1), "led")), board.placements());
+        assertEquals(List.of(new Placement(board.footprints().get(1), "led", false, 0),
+                             new Placement(board.footprints().get(3), "microprocessor", true, 50)), board.placements());
     }
 
     /**
@@ -199,6 +201,8 @@ final class BoardTest
             final List<UnitStart> units = List.of(out);
             assertThrows(IllegalArgumentException.class, () -> createEmpty(1, 1, units));
         }
+        final Footprint alone = new Footprint("A", 1, 2, FootprintSize.SMALL, false);
+        assertThrows(IllegalArgumentException.class, () -> new Placement(alone, "led", false, -1));
         assertThrows(IllegalArgumentException.class, () -> new Trace(1.0, new double[] {1.0, 2.0}));
     }
 

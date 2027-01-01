@@ -28,11 +28,13 @@ import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Footprint;
+import com.b3dgs.voltagedamper.board.FootprintSize;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Source;
 import com.b3dgs.voltagedamper.board.Trace;
 import com.b3dgs.voltagedamper.board.UnitStart;
-import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
+import com.b3dgs.voltagedamper.roster.UnitKind;
 
 /**
  * Test {@link World} and {@link Unit}: no power, no control.
@@ -59,16 +61,16 @@ final class WorldTest
      */
     private static Board createBoard(UnitStart... units)
     {
-        final Footprint transformer = new Footprint("T", 2, 8, 4, 4, false);
-        final Footprint relay = new Footprint("D", 24, 9, 2, 1, false);
+        final Footprint transformer = new Footprint("T", 2, 8, FootprintSize.LARGE, false);
+        final Footprint relay = new Footprint("D", 24, 9, FootprintSize.SMALL, false);
         return new Board("test",
                          48,
                          20,
                          List.of(transformer, relay),
                          List.of(new Trace(0.3, new double[] {1.0, 10.0, 2.5, 10.0}),
                                  new Trace(0.3, new double[] {5.5, 9.5, 24.5, 9.5})),
-                         List.of(new Placement(transformer, PowerGrid.TRANSFORMER),
-                                 new Placement(relay, PowerGrid.RELAY)),
+                         List.of(new Placement(transformer, "transformer", true, 0),
+                                 new Placement(relay, "diode", true, 0)),
                          List.of(new Source("S", 1.0, 10.0)),
                          List.of(units));
     }
@@ -103,7 +105,7 @@ final class WorldTest
     {
         assertTrue(unit.isControlled());
         assertFalse(unit.isMoving());
-        assertEquals("solderer", unit.getKind());
+        assertEquals(UnitKind.SOLDERER, unit.getKind());
         assertTrue(world.order(0, 15.2, 9.9));
         assertTrue(unit.isMoving());
 
@@ -154,7 +156,7 @@ final class WorldTest
 
         assertTrue(unit.isControlled());
 
-        world.getGrid().toggle(RELAY);
+        world.getGrid().remove(RELAY);
         play(10.0);
 
         assertFalse(unit.isControlled());
@@ -167,7 +169,7 @@ final class WorldTest
         assertEquals(0.0, unit.getCharge(), PRECISION);
         assertFalse(world.order(0, 15.5, 9.5));
 
-        world.getGrid().toggle(RELAY);
+        world.getGrid().place(RELAY, ComponentKind.RELAY);
 
         assertTrue(world.order(0, 15.5, 9.5));
 
@@ -192,18 +194,18 @@ final class WorldTest
     {
         assertTrue(world.order(0, 27.5, 7.5));
         play(2.5);
-        world.getGrid().toggle(RELAY);
+        world.getGrid().remove(RELAY);
         play(3.0);
 
         assertFalse(unit.isControlled());
         assertEquals(27.5, unit.getX(), PRECISION);
 
         play(Unit.FULL_CHARGE - 3.5);
-        world.getGrid().toggle(RELAY);
+        world.getGrid().place(RELAY, ComponentKind.RELAY);
 
         assertTrue(world.order(0, 45.5, 1.5));
 
-        world.getGrid().toggle(RELAY);
+        world.getGrid().remove(RELAY);
         play(3.0);
 
         assertTrue(unit.isDormant());
@@ -296,6 +298,8 @@ final class WorldTest
     void testSameEveryRun()
     {
         final Board radio = BoardLoader.load(Game.createResources(), "radio");
+        final int relay = radio.footprints().stream().map(Footprint::id).toList().indexOf("R8");
+        final int chip = radio.footprints().stream().map(Footprint::id).toList().indexOf("U1");
         final World first = new World(radio);
         final World second = new World(radio);
         for (final World played : List.of(first, second))
@@ -305,13 +309,19 @@ final class WorldTest
             {
                 played.update(STEP);
             }
-            assertTrue(played.order(1, 30.0, 20.0));
-            for (int i = 0; i < 3 * Game.RATE; i++)
+            assertTrue(played.build(1, relay, ComponentKind.RELAY));
+            assertTrue(played.work(2, chip));
+            for (int i = 0; i < 12 * Game.RATE; i++)
             {
                 played.update(STEP);
             }
         }
 
+        assertTrue(first.getGrid().isPowered(relay));
+        assertTrue(first.getCopper() > World.START_COPPER - ComponentKind.RELAY.getCost());
+        assertEquals(first.getCopper(), second.getCopper());
+        assertEquals(first.getDeposit(chip), second.getDeposit(chip));
+        assertEquals(first.getLoad(), second.getLoad());
         for (int i = 0; i < first.getUnitCount(); i++)
         {
             final Unit one = first.getUnit(i);

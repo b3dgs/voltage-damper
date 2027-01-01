@@ -17,11 +17,25 @@
 package com.b3dgs.voltagedamper.board;
 
 /**
- * A component standing on a footprint.
+ * A component standing on a footprint at the start of a match.
  * 
  * @param footprint The footprint.
  * @param part The name of the component.
+ * @param owned <code>true</code> if it is the player's, <code>false</code> if it is a part of the device itself.
+ * @param copper The copper a Smelter can extract from it, 0 for none.
  */
-public record Placement(Footprint footprint, String part)
+public record Placement(Footprint footprint, String part, boolean owned, int copper)
 {
+    /**
+     * Create the placement.
+     * 
+     * @throws IllegalArgumentException If the copper is below 0.
+     */
+    public Placement
+    {
+        if (copper < 0)
+        {
+            throw new IllegalArgumentException("Copper below 0: " + copper);
+        }
+    }
 }

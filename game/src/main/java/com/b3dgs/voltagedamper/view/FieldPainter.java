@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
 
 /**
  * Draws the field of power of the player: the board is darker out of it, and a line of current runs along its edge.
@@ -98,7 +99,7 @@ final class FieldPainter implements AutoCloseable
         this.store = store;
         this.shapes = shapes;
         pixels = new int[board.width() * SCALE * board.height() * SCALE];
-        pieces = new double[grid.size() * getPieces(PowerGrid.TRANSFORMER_RADIUS) * VALUES];
+        pieces = new double[grid.size() * getPieces(ComponentKind.TRANSFORMER.getRadius()) * VALUES];
     }
 
     /**

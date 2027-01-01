@@ -1,0 +1,298 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.voltagedamper.view;
+
+import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.render.BlendMode;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.voltagedamper.board.Footprint;
+import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.world.Site;
+import com.b3dgs.voltagedamper.world.Unit;
+import com.b3dgs.voltagedamper.world.Workshop;
+import com.b3dgs.voltagedamper.world.World;
+
+/**
+ * Draws what the player builds and extracts: the corners of the footprints that can take a component, the components
+ * being soldered, the copper left in the chips, the units being made, and the sparks of the units at work.
+ */
+final class SitePainter
+{
+    /** Color of a footprint that can take a component. */
+    private static final int FREE = 0xFF60F0FF;
+    /** Color of the work done. */
+    private static final int DONE = 0xFFFFE070;
+    /** Color behind the work done. */
+    private static final int BACK = 0xC0101418;
+    /** Color of the sparks of a Solderer. */
+    private static final int SPARK = 0xFFFFF0B0;
+    /** Color of the melt of a Smelter. */
+    private static final int MELT = 0xFFFF8020;
+    /** Opacity of a component no work was done on. */
+    private static final double FAINT = 0.3;
+    /** Opacity of the corners of a footprint while no Solderer is selected. */
+    private static final double CALM = 0.35;
+    /** Beat of the corners while a Solderer is selected, in degrees per second. */
+    private static final double BEAT = 220.0;
+    /** Beat of the sparks, in degrees per second. */
+    private static final double FLICKER = 1_500.0;
+    /** What each unit adds to the start of its beat, in degrees. */
+    private static final double SHIFT = 97.0;
+    /** Width of the lines, in pixels of the pictures. */
+    private static final float LINE = 5.0F;
+    /** Length of a side of a corner, in cells. */
+    private static final double CORNER = 0.35;
+    /** Distance from a footprint to its corners, in cells. */
+    private static final double AROUND = 0.08;
+    /** Height of a gauge, in cells. */
+    private static final double GAUGE = 0.16;
+    /** Distance from a footprint up to its gauge, in cells. */
+    private static final double GAUGE_UP = 0.3;
+    /** Height of the letters of the copper left, in cells. */
+    private static final double LETTERS = 0.55;
+    /** Distance from the bottom of a chip up to its number, in cells. */
+    private static final double COPPER_UP = 1.1;
+    /** Distance from a unit to its sparks, in cells. */
+    private static final double TIP = 0.75;
+    /** Width of the sparks of a Solderer, in cells. */
+    private static final double SPARK_SIZE = 1.3;
+    /** Width of the melt of a Smelter, in cells. */
+    private static final double MELT_SIZE = 1.7;
+    /** The opacity in a color. */
+    private static final int ALPHA_SHIFT = 24;
+    /** The color without its opacity. */
+    private static final int COLOR = 0xFFFFFF;
+    /** A quarter turn, in degrees. */
+    private static final float QUARTER = 90.0F;
+    /** Center of the glow, in pixels. */
+    private static final float GLOW_CENTER = (float) (BoardTextures.GLOW_SIZE / 2.0);
+
+    /** The match. */
+    private final World world;
+    /** The textures. */
+    private final BoardTextures textures;
+    /** The shapes. */
+    private final Shapes shapes;
+    /** The font. */
+    private final StrokeFont font;
+    /** The number being written. */
+    private final StringBuilder number = new StringBuilder();
+
+    /**
+     * Create the painter.
+     * 
+     * @param world The match.
+     * @param textures The textures, with the shapes and the font.
+     */
+    SitePainter(World world, BoardTextures textures)
+    {
+        super();
+        this.world = world;
+        this.textures = textures;
+        font = textures.getFont();
+        shapes = textures.getShapes();
+    }
+
+    /**
+     * Add the sites to the commands, whose viewport is the one of the view.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param marks What the player points at.
+     * @param time The simulated time, in seconds.
+     */
+    void render(CommandBuffer commands, BoardView view, Marks marks, double time)
+    {
+        final boolean builds = marks.getSelected() != World.NONE
+                               && world.getUnit(marks.getSelected()).getKind() == UnitKind.SOLDERER;
+        final double wave = (1.0 + Angles.sin(time * BEAT)) / 2.0;
+        final double opacity = builds ? CALM + (1.0 - CALM) * wave : CALM;
+        final PowerGrid grid = world.getGrid();
+        for (int i = 0; i < grid.size(); i++)
+        {
+            if (world.isBuildable(i))
+            {
+                renderCorners(commands, view, grid.getFootprint(i), opacity);
+            }
+            else
+            {
+                renderComponent(commands, view, i);
+            }
+        }
+        for (int i = 0; i < world.getUnitCount(); i++)
+        {
+            if (world.getUnit(i).isWorking())
+            {
+                renderWork(commands, view, world.getUnit(i), (1.0 + Angles.sin(time * FLICKER + i * SHIFT)) / 2.0);
+            }
+        }
+    }
+
+    /**
+     * Add what goes on with a component: its soldering, the unit it makes, or the copper left in it.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param rank The rank of its footprint.
+     */
+    private void renderComponent(CommandBuffer commands, BoardView view, int rank)
+    {
+        final Footprint footprint = world.getGrid().getFootprint(rank);
+        final Site site = world.getSite(rank);
+        final Workshop workshop = world.getWorkshop(rank);
+        if (site != null)
+        {
+            renderSite(commands, view, footprint, site);
+        }
+        else if (workshop != null && workshop.getCount() > 0)
+        {
+            renderGauge(commands, view, footprint, workshop.getProgress());
+        }
+        else if (world.getDeposit(rank) > 0)
+        {
+            renderCopper(commands, view, footprint, world.getDeposit(rank));
+        }
+    }
+
+    /**
+     * Add a component being soldered, clearer as the work goes on, and its gauge.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param footprint Its footprint.
+     * @param site The site.
+     */
+    private void renderSite(CommandBuffer commands, BoardView view, Footprint footprint, Site site)
+    {
+        final PartPicture picture = textures.getPart(site.getKind().getPart());
+        commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
+                .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
+                .position(view.toViewX(footprint.getCenterX()), view.toViewY(footprint.getCenterY()))
+                .rotation(footprint.turned() ? QUARTER : 0.0F)
+                .normalMap(textures.getSheetRelief())
+                .layer(BoardPainter.LAYER_PARTS)
+                .alpha((float) (FAINT + (1.0 - FAINT) * site.getProgress()));
+        renderGauge(commands, view, footprint, site.getProgress());
+    }
+
+    /**
+     * Add the gauge of the work done over a footprint.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param footprint The footprint.
+     * @param share The share of the work done.
+     */
+    private void renderGauge(CommandBuffer commands, BoardView view, Footprint footprint, double share)
+    {
+        final float x = view.toViewX(footprint.x());
+        final float y = view.toViewY(footprint.y() + footprint.height() + GAUGE_UP);
+        final double width = (double) footprint.width() * BoardView.ART;
+        final float height = (float) (GAUGE * BoardView.ART);
+        shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL);
+        shapes.color(BACK).fillRectangle(commands, x, y, (float) width, height);
+        shapes.color(DONE).fillRectangle(commands, x, y, (float) (width * share), height);
+    }
+
+    /**
+     * Add the corners of a footprint that can take a component.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param footprint The footprint.
+     * @param opacity The opacity of the corners.
+     */
+    private void renderCorners(CommandBuffer commands, BoardView view, Footprint footprint, double opacity)
+    {
+        final double left = footprint.x() - AROUND;
+        final double right = footprint.x() + footprint.width() + AROUND;
+        final double bottom = footprint.y() - AROUND;
+        final double top = footprint.y() + footprint.height() + AROUND;
+        final int alpha = (int) Math.round(opacity * (FREE >>> ALPHA_SHIFT));
+        shapes.layer(BoardPainter.LAYER_MARKS)
+              .blend(BlendMode.NORMAL)
+              .width(LINE)
+              .color(alpha << ALPHA_SHIFT | FREE & COLOR);
+        renderCorner(commands, view, left, bottom, CORNER, CORNER);
+        renderCorner(commands, view, right, bottom, -CORNER, CORNER);
+        renderCorner(commands, view, left, top, CORNER, -CORNER);
+        renderCorner(commands, view, right, top, -CORNER, -CORNER);
+    }
+
+    /**
+     * Add a corner.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param x Its place, horizontally, in cells.
+     * @param y Its place, vertically, in cells.
+     * @param wide Its side to the right, or to the left below zero, in cells.
+     * @param high Its side up, or down below zero, in cells.
+     */
+    private void renderCorner(CommandBuffer commands, BoardView view, double x, double y, double wide, double high)
+    {
+        shapes.line(commands, view.toViewX(x), view.toViewY(y), view.toViewX(x + wide), view.toViewY(y));
+        shapes.line(commands, view.toViewX(x), view.toViewY(y), view.toViewX(x), view.toViewY(y + high));
+    }
+
+    /**
+     * Write the copper left in a chip on it.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param footprint Its footprint.
+     * @param copper The copper left.
+     */
+    private void renderCopper(CommandBuffer commands, BoardView view, Footprint footprint, int copper)
+    {
+        final double size = LETTERS * BoardView.ART;
+        number.setLength(0);
+        number.append(copper);
+        shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL).color(Counters.COPPER);
+        font.draw(commands,
+                  shapes,
+                  number,
+                  view.toViewX(footprint.getCenterX()) - font.getWidth(number, size) / 2.0,
+                  view.toViewY(footprint.y() + COPPER_UP) - size / 2.0,
+                  size);
+    }
+
+    /**
+     * Add the light of a unit at work, in front of it.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param unit The unit.
+     * @param flicker The strength of the light, from 0 to 1.
+     */
+    private void renderWork(CommandBuffer commands, BoardView view, Unit unit, double flicker)
+    {
+        final boolean solders = unit.getKind() == UnitKind.SOLDERER;
+        final double size = (solders ? SPARK_SIZE : MELT_SIZE) * (FAINT + (1.0 - FAINT) * flicker);
+        final float scale = (float) (size * BoardView.ART / BoardTextures.GLOW_SIZE);
+        commands.add(textures.getGlow(), 0, 0, BoardTextures.GLOW_SIZE, BoardTextures.GLOW_SIZE)
+                .pivot(GLOW_CENTER, GLOW_CENTER)
+                .position(view.toViewX(unit.getX() + TIP * unit.getFacingX()),
+                          view.toViewY(unit.getY() + TIP * unit.getFacingY()))
+                .scale(scale, scale)
+                .tint(solders ? SPARK : MELT)
+                .blend(BlendMode.ADDITIVE)
+                .layer(BoardPainter.LAYER_GLOW);
+    }
+}

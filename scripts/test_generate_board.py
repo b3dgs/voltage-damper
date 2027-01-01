@@ -53,7 +53,7 @@ class GenerateBoardTest(unittest.TestCase):
             GENERATOR.main(["--output", folder])
             written = {path.relative_to(folder).as_posix() for path in Path(folder).rglob("*") if path.is_file()}
         self.assertEqual(set(self.files), written)
-        for folder in ("boards", "parts", "effects"):
+        for folder in ("boards", "parts", "effects", "fonts"):
             committed = {f"{folder}/{path.name}" for path in (GENERATOR.RESOURCES / folder).iterdir()}
             self.assertEqual({name for name in self.files if name.startswith(folder + "/")}, committed)
 
@@ -152,6 +152,19 @@ class GenerateBoardTest(unittest.TestCase):
             right += place["width"]
         self.assertEqual(sheet.size[0], right)
 
+    def test_font(self):
+        """The font has the capitals, the digits and the accents, each one as lines of points inside its box."""
+        font = json.loads(self.files["fonts/silk.json"])
+        self.assertEqual("game.font", font["format"])
+        for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,/+-ÉÇÑÜ":
+            self.assertIn(letter, font["glyphs"])
+        for letter, lines in font["glyphs"].items():
+            for line in lines:
+                self.assertGreaterEqual(len(line), 4, letter)
+                self.assertEqual(0, len(line) % 2, letter)
+                self.assertTrue(all(0 <= value <= font["width"] for value in line[::2]), letter)
+                self.assertTrue(all(-2 <= value <= font["height"] + 2 for value in line[1::2]), letter)
+
     def test_glow(self):
         """The glow is white, full at its center and gone at its edges: added to the frame, its square never shows."""
         glow = self.picture("effects/glow.png").convert("RGBA")
@@ -165,7 +178,7 @@ class GenerateBoardTest(unittest.TestCase):
 
     def test_provenance(self):
         """Every generated file has its entry, the board file of the game too: its source is written by hand."""
-        for folder in ("boards", "parts", "effects"):
+        for folder in ("boards", "parts", "effects", "fonts"):
             entries = json.loads(self.files[f"{folder}/provenance.json"])["files"]
             names = {Path(name).name for name in self.files if name.startswith(folder + "/")} - {"provenance.json"}
             self.assertEqual(names, set(entries), folder)

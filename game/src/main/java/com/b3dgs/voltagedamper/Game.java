@@ -45,7 +45,7 @@ public final class Game
                                                      .substring(0, Game.class.getName().lastIndexOf('.'))
                                                      .replace('.', '/');
     /** The most commands of a frame: the board, its components, the fields, the glows and the interface. */
-    private static final int COMMANDS = 4096;
+    private static final int COMMANDS = 8192;
     /** Width of the frame until {@link FirstScene} gives it the size of the display, in pixels. */
     private static final int WIDTH = 320;
     /** Height of the frame until {@link FirstScene} gives it the size of the display, in pixels. */

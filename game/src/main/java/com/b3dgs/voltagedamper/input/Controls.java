@@ -56,12 +56,14 @@ public final class Controls
     public static final Action CURSOR_X = ACTIONS.analog("cursor_x");
     /** Move the cursor of the gamepad up, or down below zero. */
     public static final Action CURSOR_Y = ACTIONS.analog("cursor_y");
-    /** Select the unit, or switch the relay, under the cursor of the gamepad. */
+    /** Select the unit, or open the ring of the footprint, under the cursor of the gamepad. */
     public static final Action CURSOR_SELECT = ACTIONS.digital("cursor_select");
     /** Order the selected unit to go where the cursor of the gamepad is. */
     public static final Action CURSOR_ORDER = ACTIONS.digital("cursor_order");
     /** Change the theme of the colors. */
     public static final Action THEME = ACTIONS.digital("theme");
+    /** Close what is open, or select nothing. */
+    public static final Action CANCEL = ACTIONS.digital("cancel");
     /** Go back to the default view. */
     public static final Action HOME = ACTIONS.digital("home");
     /** The file of the bindings. */

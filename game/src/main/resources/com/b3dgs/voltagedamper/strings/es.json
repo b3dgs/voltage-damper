@@ -3,6 +3,12 @@
   "version": 1,
   "language": "es",
   "strings": {
-    "game.title": "Voltage Damper"
+    "game.title": "Voltage Damper",
+    "hud.current": "{0},{1} / {2} A",
+    "part.transformer": "Transformador",
+    "part.diode": "Diodo relé",
+    "part.microprocessor": "Microprocesador",
+    "part.solderer": "Soldador",
+    "part.smelter": "Fundidor"
   }
 }

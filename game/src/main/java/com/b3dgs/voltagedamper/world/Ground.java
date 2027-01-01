@@ -19,10 +19,10 @@ package com.b3dgs.voltagedamper.world;
 import com.b3dgs.lionengine.pathfinding.CostGrid;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
-import com.b3dgs.voltagedamper.board.Placement;
 
 /**
- * The ground the units move on: every cell of the board but those under a component.
+ * The ground the units move on: every cell of the board but those of the footprints, empty or not, so that no unit is
+ * ever in the way of a component.
  */
 final class Ground implements CostGrid
 {
@@ -30,7 +30,7 @@ final class Ground implements CostGrid
     private final int width;
     /** The height in cells. */
     private final int height;
-    /** The cells under a component, row after row. */
+    /** The cells of the footprints, row after row. */
     private final boolean[] blocked;
 
     /**
@@ -44,9 +44,8 @@ final class Ground implements CostGrid
         width = board.width();
         height = board.height();
         blocked = new boolean[width * height];
-        for (final Placement placement : board.placements())
+        for (final Footprint footprint : board.footprints())
         {
-            final Footprint footprint = placement.footprint();
             for (int i = 0; i < footprint.width() * footprint.height(); i++)
             {
                 final int x = footprint.x() + i % footprint.width();
@@ -71,6 +70,7 @@ final class Ground implements CostGrid
     @Override
     public boolean isPassable(int x, int y)
     {
-        return !blocked[y * width + x];
+        final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
+        return inside && !blocked[y * width + x];
     }
 }

@@ -20,12 +20,14 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
+import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Draws the units and what the player points at: the path of the selected unit, the charge of a unit out of the
- * field, the state of the relay diodes, the refused order and the cursor of the gamepad.
+ * field, the light of the relay diodes, the refused order and the cursor of the gamepad.
  */
 final class UnitPainter
 {
@@ -33,7 +35,7 @@ final class UnitPainter
     private static final int OBEYS = 0xFF60F0FF;
     /** Color of what is out of the field. */
     private static final int OUT = 0xFFFFB030;
-    /** Color of what is off: a dormant unit, a relay switched off, a refused order. */
+    /** Color of what is off: a dormant unit, a refused order. */
     private static final int OFF = 0xFFFF4030;
     /** Color of the cursor. */
     private static final int CURSOR = 0xFFFFFFFF;
@@ -63,8 +65,6 @@ final class UnitPainter
     private static final double CURSOR_TICK = 1.0;
     /** Width of the light of a relay that gives its field, in cells. */
     private static final double RELAY_ON = 1.6;
-    /** Width of the light of a relay switched off, in cells. */
-    private static final double RELAY_OFF = 0.9;
 
     /** The match. */
     private final World world;
@@ -72,7 +72,7 @@ final class UnitPainter
     private final BoardTextures textures;
     /** The shapes. */
     private final Shapes shapes;
-    /** The pictures of the units, in their order. */
+    /** The picture of each kind of unit. */
     private final PartPicture[] pictures;
 
     /**
@@ -89,10 +89,11 @@ final class UnitPainter
         this.world = world;
         this.textures = textures;
         this.shapes = shapes;
-        pictures = new PartPicture[world.getUnitCount()];
+        final UnitKind[] kinds = UnitKind.values();
+        pictures = new PartPicture[kinds.length];
         for (int i = 0; i < pictures.length; i++)
         {
-            pictures[i] = textures.getPart(world.getUnit(i).getKind());
+            pictures[i] = textures.getPart(kinds[i].getPart());
         }
     }
 
@@ -111,9 +112,10 @@ final class UnitPainter
         {
             renderSelected(commands, view, world.getUnit(marks.getSelected()));
         }
-        for (int i = 0; i < pictures.length; i++)
+        for (int i = 0; i < world.getUnitCount(); i++)
         {
-            renderUnit(commands, view, world.getUnit(i), pictures[i]);
+            final Unit unit = world.getUnit(i);
+            renderUnit(commands, view, unit, pictures[unit.getKind().ordinal()]);
         }
         if (marks.getRefusal() > 0.0)
         {
@@ -138,7 +140,7 @@ final class UnitPainter
     }
 
     /**
-     * Add the lights of the relay diodes: those that give their field, and those switched off.
+     * Add the lights of the relay diodes: those that give their field.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
@@ -148,16 +150,15 @@ final class UnitPainter
         final PowerGrid grid = world.getGrid();
         for (int i = 0; i < grid.size(); i++)
         {
-            if (grid.isRelay(i) && (grid.isPowered(i) || grid.isOff(i)))
+            if (grid.getKind(i) == ComponentKind.RELAY && grid.isPowered(i))
             {
-                final double width = grid.isOff(i) ? RELAY_OFF : RELAY_ON;
-                final float scale = (float) (width * BoardView.ART / BoardTextures.GLOW_SIZE);
+                final float scale = (float) (RELAY_ON * BoardView.ART / BoardTextures.GLOW_SIZE);
                 final float center = (float) (BoardTextures.GLOW_SIZE / 2.0);
                 commands.add(textures.getGlow(), 0, 0, BoardTextures.GLOW_SIZE, BoardTextures.GLOW_SIZE)
                         .pivot(center, center)
                         .position(view.toViewX(grid.getX(i)), view.toViewY(grid.getY(i)))
                         .scale(scale, scale)
-                        .tint(grid.isOff(i) ? OFF : OBEYS)
+                        .tint(OBEYS)
                         .blend(BlendMode.ADDITIVE)
                         .layer(BoardPainter.LAYER_GLOW);
             }
