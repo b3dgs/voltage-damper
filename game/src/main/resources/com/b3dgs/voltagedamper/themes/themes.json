@@ -40,32 +40,6 @@
       "power": "#ffe070",
       "signal": "#60e8ff",
       "accent": "#e8c878"
-    },
-    {
-      "name": "black",
-      "mask": "#181a1f",
-      "copper": "#2f343d",
-      "silk": "#dadee2",
-      "finish": "gold",
-      "bench": "#2b2723",
-      "ambient": "#8c9098",
-      "lamp": "#fff4e0",
-      "power": "#ffb040",
-      "signal": "#50e0ff",
-      "accent": "#d6ac4a"
-    },
-    {
-      "name": "purple",
-      "mask": "#3b1b5e",
-      "copper": "#6b36a6",
-      "silk": "#f1edf5",
-      "finish": "gold",
-      "bench": "#19181d",
-      "ambient": "#7a7688",
-      "lamp": "#fff2e4",
-      "power": "#ffc850",
-      "signal": "#7af0d8",
-      "accent": "#e0c070"
     }
   ]
 }
