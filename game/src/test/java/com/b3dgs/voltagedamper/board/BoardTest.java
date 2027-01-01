@@ -77,6 +77,19 @@ final class BoardTest
     }
 
     /**
+     * Create a board with nothing but units.
+     * 
+     * @param width The width in cells.
+     * @param height The height in cells.
+     * @param units The units.
+     * @return The board.
+     */
+    private static Board createEmpty(int width, int height, List<UnitStart> units)
+    {
+        return new Board("none", width, height, List.of(), List.of(), List.of(), List.of(), units);
+    }
+
+    /**
      * Create the test.
      */
     BoardTest()
@@ -98,6 +111,8 @@ final class BoardTest
         assertEquals(33, board.footprints().size());
         assertEquals(60, board.traces().size());
         assertFalse(board.placements().isEmpty());
+        assertEquals(List.of("BT1", "J1"), board.sources().stream().map(Source::id).toList());
+        assertEquals(2, board.units().size());
         for (final Placement placement : board.placements())
         {
             assertTrue(board.footprints().contains(placement.footprint()), placement.part());
@@ -133,6 +148,27 @@ final class BoardTest
     }
 
     /**
+     * Test that the sources and the units are read, and that a file without them has none.
+     * 
+     * @throws IOException If the file cannot be written.
+     */
+    @Test
+    void testSourcesAndUnits() throws IOException
+    {
+        final String empty = "\"footprints\":[],\"traces\":[],\"parts\":[]";
+        final Board board = load(empty + ",\"sources\":[{\"id\":\"S\",\"x\":2.5,\"y\":3}],"
+                                 + "\"units\":[{\"kind\":\"solderer\",\"x\":4,\"y\":5}]");
+
+        assertEquals(List.of(new Source("S", 2.5, 3.0)), board.sources());
+        assertEquals(List.of(new UnitStart("solderer", 4, 5)), board.units());
+
+        final Board without = load(empty);
+
+        assertTrue(without.sources().isEmpty());
+        assertTrue(without.units().isEmpty());
+    }
+
+    /**
      * Test that an invalid board file is refused.
      */
     @Test
@@ -153,8 +189,16 @@ final class BoardTest
                      () -> load("\"footprints\":[],\"traces\":[],\"parts\":[{\"footprint\":\"A\",\"part\":\"led\"}]"));
         assertThrows(DefinitionException.class,
                      () -> load("\"footprints\":[],\"traces\":[{\"width\":0.2,\"points\":[1,2,3]}],\"parts\":[]"));
-        assertThrows(IllegalArgumentException.class, () -> new Board("none", 0, 1, List.of(), List.of(), List.of()));
-        assertThrows(IllegalArgumentException.class, () -> new Board("none", 1, 0, List.of(), List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> createEmpty(0, 1, List.of()));
+        assertThrows(IllegalArgumentException.class, () -> createEmpty(1, 0, List.of()));
+        for (final UnitStart out : List.of(new UnitStart("a", -1, 0),
+                                           new UnitStart("a", 1, 0),
+                                           new UnitStart("a", 0, -1),
+                                           new UnitStart("a", 0, 1)))
+        {
+            final List<UnitStart> units = List.of(out);
+            assertThrows(IllegalArgumentException.class, () -> createEmpty(1, 1, units));
+        }
         assertThrows(IllegalArgumentException.class, () -> new Trace(1.0, new double[] {1.0, 2.0}));
     }
 

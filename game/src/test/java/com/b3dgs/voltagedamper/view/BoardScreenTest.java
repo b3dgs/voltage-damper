@@ -37,9 +37,13 @@ import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.board.UnitStart;
+import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
- * Test {@link BoardScreen}, {@link BoardTextures}, {@link BoardPainter} and {@link Hud}.
+ * Test {@link BoardScreen}, {@link BoardTextures}, {@link BoardPainter}, {@link FieldPainter}, {@link UnitPainter} and
+ * {@link Hud}.
  */
 final class BoardScreenTest
 {
@@ -52,6 +56,10 @@ final class BoardScreenTest
     private final Resources resources = Game.createResources();
     /** The board of the game. */
     private final Board board = BoardLoader.load(resources, "radio");
+    /** The match. */
+    private final World world = new World(board);
+    /** What the player points at. */
+    private final Marks marks = new Marks();
     /** The store. */
     private final CountingStore store = new CountingStore();
 
@@ -98,13 +106,13 @@ final class BoardScreenTest
 
         store.failAt(4 + 1 + 3);
 
-        assertThrows(IllegalStateException.class, () -> new BoardScreen(resources, store, board));
+        assertThrows(IllegalStateException.class, () -> new BoardScreen(resources, store, board, world));
         assertEquals(0, store.getAlive());
 
-        final Board unknown = new Board("unknown", 16, 16, List.of(), List.of(), List.of());
+        final Board unknown = new Board("unknown", 16, 16, List.of(), List.of(), List.of(), List.of(), List.of());
         store.failAt(0);
 
-        assertThrows(ResourceException.class, () -> new BoardScreen(resources, store, unknown));
+        assertThrows(ResourceException.class, () -> new BoardScreen(resources, store, unknown, world));
         assertEquals(0, store.getAlive());
 
         final Footprint footprint = new Footprint("A", 1, 1, 2, 1, false);
@@ -113,9 +121,24 @@ final class BoardScreenTest
                                       32,
                                       List.of(footprint),
                                       List.of(),
-                                      List.of(new Placement(footprint, "valve")));
+                                      List.of(new Placement(footprint, "valve")),
+                                      List.of(),
+                                      List.of());
 
-        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, valve));
+        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, valve, new World(valve)));
+        assertEquals(0, store.getAlive());
+
+        final Board stranger = new Board("radio",
+                                         48,
+                                         32,
+                                         List.of(),
+                                         List.of(),
+                                         List.of(),
+                                         List.of(),
+                                         List.of(new UnitStart("stranger", 1, 1)));
+
+        assertThrows(DefinitionException.class,
+                     () -> new BoardScreen(resources, store, stranger, new World(stranger)));
         assertEquals(0, store.getAlive());
     }
 
@@ -129,11 +152,11 @@ final class BoardScreenTest
         final BoardView view = new BoardView(board.width(), board.height());
         view.resize(1280, 720);
         final Pulses pulses = new Pulses(board);
-        final CommandBuffer commands = new CommandBuffer(1280, 720, 2048);
+        final CommandBuffer commands = new CommandBuffer(1280, 720, 4096);
         final RenderCommand command = new RenderCommand();
-        try (BoardScreen screen = new BoardScreen(resources, store, board))
+        try (BoardScreen screen = new BoardScreen(resources, store, board, world))
         {
-            screen.render(commands, view, pulses, 1.0);
+            screen.render(commands, view, pulses, marks, 1.0);
 
             int squares = 0;
             int parts = 0;
@@ -187,5 +210,115 @@ final class BoardScreenTest
         }
         assertEquals(0, store.getAlive());
         assertEquals(new Viewport(0, 0, 1280, 720, 0.5F), view.getViewport());
+    }
+
+    /**
+     * Count the commands of a layer in a frame.
+     * 
+     * @param screen The screen.
+     * @param layer The layer.
+     * @return The count.
+     */
+    private int count(BoardScreen screen, int layer)
+    {
+        final BoardView view = new BoardView(board.width(), board.height());
+        view.resize(1280, 720);
+        final CommandBuffer commands = new CommandBuffer(1280, 720, 4096);
+        final RenderCommand command = new RenderCommand();
+        screen.render(commands, view, new Pulses(board), marks, 1.0);
+        int count = 0;
+        for (int i = 0; i < commands.size(); i++)
+        {
+            commands.read(i, command);
+            if (command.getLayer() == layer)
+            {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /**
+     * Test that the picture of the dark is made again only when the grid changes, the one before released, and that
+     * a smaller field has less current to show.
+     */
+    @Test
+    void testField()
+    {
+        try (BoardScreen screen = new BoardScreen(resources, store, board, world))
+        {
+            final int glows = count(screen, BoardPainter.LAYER_GLOW);
+            count(screen, BoardPainter.LAYER_GLOW);
+
+            assertEquals(1, count(screen, BoardPainter.LAYER_FIELD));
+            assertEquals(TEXTURES + 1, store.getCreated());
+
+            final PowerGrid grid = world.getGrid();
+            for (int i = 0; i < grid.size(); i++)
+            {
+                if (grid.isRelay(i))
+                {
+                    grid.toggle(i);
+                }
+            }
+
+            assertTrue(count(screen, BoardPainter.LAYER_GLOW) < glows);
+            assertEquals(TEXTURES + 2, store.getCreated());
+            assertEquals(TEXTURES + 1, store.getAlive());
+        }
+        assertEquals(0, store.getAlive());
+    }
+
+    /**
+     * Test that the units are drawn, and what the player points at only while there is something to show: the
+     * selection, the path, the charge of a unit out of the field, the refused order and the cursor.
+     */
+    @Test
+    void testMarks()
+    {
+        try (BoardScreen screen = new BoardScreen(resources, store, board, world))
+        {
+            assertEquals(2, count(screen, BoardPainter.LAYER_UNITS));
+            assertEquals(0, count(screen, BoardPainter.LAYER_MARKS));
+
+            marks.select(0);
+            final int selected = count(screen, BoardPainter.LAYER_MARKS);
+
+            assertTrue(selected > 0);
+            assertTrue(world.order(0, 14.5, 29.5));
+            assertTrue(count(screen, BoardPainter.LAYER_MARKS) > selected);
+
+            marks.select(World.NONE);
+            for (int i = 0; i < 10 * Game.RATE; i++)
+            {
+                world.update(1.0 / Game.RATE);
+            }
+
+            assertEquals(2, count(screen, BoardPainter.LAYER_MARKS));
+
+            for (int i = 0; i < 20 * Game.RATE; i++)
+            {
+                world.update(1.0 / Game.RATE);
+            }
+
+            assertTrue(world.getUnit(0).isDormant());
+            assertEquals(2, count(screen, BoardPainter.LAYER_MARKS));
+
+            marks.refuse(10.0, 10.0);
+
+            assertEquals(4, count(screen, BoardPainter.LAYER_MARKS));
+
+            marks.update(Marks.REFUSAL);
+
+            assertEquals(2, count(screen, BoardPainter.LAYER_MARKS));
+
+            marks.showCursor(10.0, 10.0);
+
+            assertTrue(count(screen, BoardPainter.LAYER_MARKS) > 2);
+
+            marks.hideCursor();
+
+            assertEquals(2, count(screen, BoardPainter.LAYER_MARKS));
+        }
     }
 }

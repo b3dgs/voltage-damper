@@ -1,0 +1,176 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.voltagedamper.view;
+
+import com.b3dgs.voltagedamper.world.World;
+
+/**
+ * What the player points at on the board: the selected unit, the cursor of the gamepad, and the last order refused.
+ * The controls change it, the painters read it.
+ */
+public final class Marks
+{
+    /** Time a refused order shows, in seconds. */
+    public static final double REFUSAL = 0.6;
+
+    /** The rank of the selected unit. */
+    private int selected = World.NONE;
+    /** <code>true</code> while the gamepad is used. */
+    private boolean cursorShown;
+    /** The cursor of the gamepad, horizontally, in cells. */
+    private double cursorX;
+    /** The cursor of the gamepad, vertically, in cells. */
+    private double cursorY;
+    /** What is left of the time of the refused order, in seconds. */
+    private double refusal;
+    /** The place of the refused order, horizontally, in cells. */
+    private double refusedX;
+    /** The place of the refused order, vertically, in cells. */
+    private double refusedY;
+
+    /**
+     * Create the marks: no unit selected, no cursor.
+     */
+    public Marks()
+    {
+        super();
+    }
+
+    /**
+     * Advance by one fixed step.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    public void update(double stepSeconds)
+    {
+        refusal = Math.max(0.0, refusal - stepSeconds);
+    }
+
+    /**
+     * Select a unit.
+     * 
+     * @param unit The rank of the unit, {@link World#NONE} for none.
+     */
+    public void select(int unit)
+    {
+        selected = unit;
+    }
+
+    /**
+     * Show that an order is refused.
+     * 
+     * @param x Its place, horizontally, in cells.
+     * @param y Its place, vertically, in cells.
+     */
+    public void refuse(double x, double y)
+    {
+        refusal = REFUSAL;
+        refusedX = x;
+        refusedY = y;
+    }
+
+    /**
+     * Show the cursor of the gamepad at a place.
+     * 
+     * @param x The place, horizontally, in cells.
+     * @param y The place, vertically, in cells.
+     */
+    public void showCursor(double x, double y)
+    {
+        cursorShown = true;
+        cursorX = x;
+        cursorY = y;
+    }
+
+    /**
+     * Hide the cursor of the gamepad.
+     */
+    public void hideCursor()
+    {
+        cursorShown = false;
+    }
+
+    /**
+     * Get the selected unit.
+     * 
+     * @return The rank of the unit, {@link World#NONE} if none.
+     */
+    public int getSelected()
+    {
+        return selected;
+    }
+
+    /**
+     * Check if the cursor of the gamepad shows.
+     * 
+     * @return <code>true</code> if it does.
+     */
+    public boolean isCursorShown()
+    {
+        return cursorShown;
+    }
+
+    /**
+     * Get the horizontal place of the cursor.
+     * 
+     * @return The place in cells.
+     */
+    public double getCursorX()
+    {
+        return cursorX;
+    }
+
+    /**
+     * Get the vertical place of the cursor.
+     * 
+     * @return The place in cells.
+     */
+    public double getCursorY()
+    {
+        return cursorY;
+    }
+
+    /**
+     * Get how much of the refused order still shows.
+     * 
+     * @return The share of its time left, from 1 to 0 for none.
+     */
+    public double getRefusal()
+    {
+        return refusal / REFUSAL;
+    }
+
+    /**
+     * Get the horizontal place of the refused order.
+     * 
+     * @return The place in cells.
+     */
+    public double getRefusedX()
+    {
+        return refusedX;
+    }
+
+    /**
+     * Get the vertical place of the refused order.
+     * 
+     * @return The place in cells.
+     */
+    public double getRefusedY()
+    {
+        return refusedY;
+    }
+}

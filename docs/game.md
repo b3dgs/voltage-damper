@@ -3,16 +3,17 @@
 ## REQ-01 Initial scene
 
 The first playable frame shows the board `radio` under its zooming view, lit, with pulses of current running on its
-traces, and the interface over it: the map of the board with the frame of the view, and the gauge of the zoom.
-There is no rule of the game, no text and no sound yet. The operating system controls exit.
-Desktop covers the primary display at its current mode. Android fills the
+traces, the field of power of the player and two Solderers, and the interface over it: the map of the board with the
+units and the frame of the view, and the gauge of the zoom. The player selects a Solderer, orders it, and switches the
+relay diodes: see [No power, no control](#no-power-no-control). There is no goal, no text and no sound yet. The operating system controls exit.
+Desktop covers the primary display at its current mode. Android, in landscape, fills the
 activity window, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
 [FirstScene](../game/src/main/java/com/b3dgs/voltagedamper/scene/FirstScene.java): it counts
-the update steps and the simulated seconds, advances the pulses and the view, and draws them. It is the rendering
-proof of REQ-36 and REQ-37 of [design.md](design.md): see [Board view](#board-view).
+the update steps and the simulated seconds, advances the pulses, the view and the match, and draws them. It is the
+rendering proof of REQ-36 and REQ-37 of [design.md](design.md): see [Board view](#board-view).
 
 ## Launch
 
@@ -49,10 +50,12 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | `board`, `view`, `input`, the engine |
-| `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `Board`, `Footprint`, `Trace`, `Placement`) and the current that runs in it (`Pulses`). No drawing | The engine |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`), the drawing with its lights (`BoardPainter`), the interface (`Hud`), all held by `BoardScreen` | `board`, the engine |
-| `com.b3dgs.voltagedamper.input` | The actions of the player and what they do to the view: `Controls` | `view`, the engine |
+| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | `board`, `world`, `view`, `input`, the engine |
+| `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`) and the current that runs in it (`Pulses`). No drawing | The engine |
+| `com.b3dgs.voltagedamper.power` | What is powered on a board and the fields where the units obey: `PowerGrid`. No drawing | `board` |
+| `com.b3dgs.voltagedamper.world` | The match on a board: its units, their orders and their charge (`World`, `Unit`), the ground they move on (`Ground`). No drawing | `board`, `power`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`), the drawing with its lights (`BoardPainter`), the field of power (`FieldPainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), all held by `BoardScreen` | `board`, `power`, `world`, the engine |
+| `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`,
@@ -112,18 +115,47 @@ so thin lines shimmer while the zoom moves and look rough at ratios such as 0.75
 [lionengine issue 1534](https://github.com/b3dgs/lionengine/issues/1534) is what REQ-36 waits for, and nothing in
 the game works around it.
 
-The board is drawn in two layers, its squares then its components, each with a normal map, lit by an ambient color,
-a lamp that drifts over the view and the lights of the diodes and of the large components. The pulses glow over the
-lights, added to the frame. `Pulses` moves one pulse per trace in the update step, from the steps played only.
+The board is drawn in two layers, its squares then its components, each with a normal map, then the dark out of the
+field of power and the units over it. They are lit by an ambient color, a lamp that drifts over the view and the
+lights of the powered light-emitting diodes and large components. The pulses glow over the
+lights, added to the frame. `Pulses` moves one pulse per trace in the update step, from the steps played only; a pulse
+shows only on a trace where the current runs, between two powered components or from a source to one.
 
 The controls are the actions of `Controls`, bound in `input/controls.json`:
 
 | Action | Keys | Mouse | Gamepad | Touch |
 |---|---|---|---|---|
-| Move the view | arrows, W A S D | drag with a button held | left stick, D-pad | drag with one finger |
+| Move the view | arrows, W A S D | drag with the left or the middle button | right stick, D-pad, or the cursor pushed to an edge | drag with one finger |
 | Zoom | `+` and `-` (main row or numeric pad), Page Up, Page Down | wheel, on the pointer | triggers | pinch, which also moves |
 | Put the view on a place | | press or drag on the map | | press or drag on the map |
 | Default view | Home, Space | | Y | |
+| Point | | pointer | left stick moves a cursor | finger |
+| Select a unit | | left click | A | tap |
+| Order the selected unit | | right click, on the board or on the map | X | tap the bare board |
+| Switch a relay diode | | left click | A | tap |
+| Select nothing | | left click on the bare board | A on the bare board | |
+
+A finger and the cursor reach wider than the mouse. The cursor appears in the middle of the view at the first use of
+the gamepad, goes by itself to the unit or the relay next to it once its stick is released, follows that unit, and
+hides when the pointer moves.
+
+## No power, no control
+
+The rule of REQ-20 to REQ-22 of [design.md](design.md), in `PowerGrid`, `World` and `Unit`, which change only in the
+update step and by the orders of the player. There is one player, who owns everything on the board.
+
+- **Power.** A Transformer joined to a source by a trace is powered. The power goes on along the traces, whatever their
+  way, through every component in place, and stops at an empty footprint.
+- **Field.** A powered Transformer gives a field of 15 cells around it, a powered relay diode one of 5. The field of the
+  player is all of them together: a line of current runs along its edge, and the board is darker out of it.
+- **Relay.** The player switches a relay diode off and on. Off, it is as one destroyed: it gives no field, and what was
+  fed through it alone is fed no more. Its light is blue when it gives its field, red when it is off.
+- **Order.** A unit obeys only in the field. It goes at 5 cells per second by the shortest way along 8 directions, around
+  the components, to the free cell nearest to the place, where no other unit stands or goes. The place can be out of
+  the field: its mark is then amber. An order the unit does not obey shows a red cross.
+- **Out of the field.** A unit ends its order, then holds for what is left of its charge, 20 seconds when full, its gauge
+  over it. At the end of the charge it goes dormant where it is, its order lost.
+- **Covered again.** In a field again, the unit obeys at once, dormant or not, and wins 4 seconds of charge each second.
 
 ## Strings
 
@@ -151,9 +183,9 @@ the editor; build it first with `mvn -q -DskipTests package`.
 The pictures of the boards, of the components and of the glow are written by
 [generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the board files
 `boards/<name>.json`, format `game.board`, the one file of a board written by hand: its size in cells, its
-footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, and the components
-in place. It draws each board at 64 pixels per cell in squares of 16 cells with their normal maps, its small map at 4
-pixels per cell, and the sheet of the components with its normal map and `parts/parts.json` (format `game.parts`),
+footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, the components
+in place, and, when it has some, its sources of power and the units in place. It draws each board at 64 pixels per cell in squares of 16 cells with their normal maps, its small map at 4
+pixels per cell, and the sheet of the components and of the units with its normal map and `parts/parts.json` (format `game.parts`),
 the place of each one. Run it after a change of a board file or of a drawing; `--check` compares with the committed
 files, `--preview <folder>` writes each board whole with its components, and
 [test_generate_board.py](../scripts/test_generate_board.py) checks it against the committed files and the sizes the
@@ -192,6 +224,15 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
   then, whether the wheel should stop on exact ratios only is open.
 - The values of the view are those of the proof, not decided: closest zoom 64 pixels per cell of the 720 frame,
   margin of two cells past the board, speed of 22 cells per second, a notch of the wheel of 1.25.
+- The switch of a relay diode stands for its soldering and its destruction, until the player builds and fights: whether
+  a relay can still be switched by hand then is open.
+- Whether the power needs the traces, as it does here, or only the field of another powered component; and whether a
+  diode lets the power through one way only.
+- The values of a unit are not decided: speed of 5 cells per second, 4 seconds of charge won per second in a field. The
+  traces are not faster roads yet (P-04), and a unit draws no current yet (REQ-12).
+- The dormant units cannot be salvaged yet (REQ-22), and the units do not defend themselves: there is no fight.
+- The button that orders by touch is the one that selects, so a unit cannot be sent closer than 1.4 cells to another
+  unit, or within half a cell of a relay, with a finger.
 - The editor has no schema, preview or reader for the formats `game.board` and `game.parts`: it checks them as JSON
   only.
 - The level format, and the playtest hook on a level instead of the initial

@@ -26,14 +26,17 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.input.Commander;
 import com.b3dgs.voltagedamper.input.Controls;
 import com.b3dgs.voltagedamper.view.BoardScreen;
 import com.b3dgs.voltagedamper.view.BoardView;
+import com.b3dgs.voltagedamper.view.Marks;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
- * The initial scene: the board {@value #BOARD_NAME} under its zooming view and its interface, with the pulses of
- * current on its traces. Its state changes only in {@link #update(double)}, at the fixed rate of the game, and
- * {@link #render(double, double)} reads it.
+ * The initial scene: the board {@value #BOARD_NAME} under its zooming view and its interface, with the fields of power
+ * and the units that obey in them, and the pulses of current on its traces. Its state changes only in {@link
+ * #update(double)}, at the fixed rate of the game, and {@link #render(double, double)} reads it.
  */
 public final class FirstScene implements Scene
 {
@@ -54,8 +57,12 @@ public final class FirstScene implements Scene
     private final Pulses pulses;
     /** The view. */
     private final BoardView view;
-    /** The controls. */
+    /** The match played on the board. */
+    private final World world;
+    /** The controls of the view. */
     private final Controls controls;
+    /** The orders of the player. */
+    private final Commander commander;
     /** What the board shows, from {@link #enter()} to {@link #exit()}. */
     private BoardScreen screen;
     /** Number of update steps since the start. */
@@ -80,7 +87,9 @@ public final class FirstScene implements Scene
         board = BoardLoader.load(resources, BOARD_NAME);
         pulses = new Pulses(board);
         view = new BoardView(board.width(), board.height());
+        world = new World(board);
         controls = new Controls(resources);
+        commander = new Commander(controls.getInput(), world);
         context.addInput(controls.getInput());
     }
 
@@ -92,12 +101,12 @@ public final class FirstScene implements Scene
     public void enter()
     {
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
-        screen = new BoardScreen(resources, store, board);
+        screen = new BoardScreen(resources, store, board, world);
         fitFrame();
     }
 
     /**
-     * Advance the state by one fixed step: the controls move the view, the current runs.
+     * Advance the state by one fixed step: the controls move the view and give the orders, then the match goes on.
      * 
      * @param stepSeconds The duration of the step, in seconds.
      */
@@ -111,7 +120,9 @@ public final class FirstScene implements Scene
         {
             fitFrame();
             controls.update(view, screen.getHud(), stepSeconds);
+            commander.update(view, screen.getHud(), stepSeconds);
         }
+        world.update(stepSeconds);
     }
 
     /**
@@ -126,7 +137,7 @@ public final class FirstScene implements Scene
         if (screen != null)
         {
             fitFrame();
-            screen.render(commands, view, pulses, time);
+            screen.render(commands, view, pulses, commander.getMarks(), time);
         }
     }
 
@@ -171,6 +182,26 @@ public final class FirstScene implements Scene
     public BoardView getView()
     {
         return view;
+    }
+
+    /**
+     * Get the match played on the board.
+     * 
+     * @return The match.
+     */
+    public World getWorld()
+    {
+        return world;
+    }
+
+    /**
+     * Get what the player points at.
+     * 
+     * @return The marks.
+     */
+    public Marks getMarks()
+    {
+        return commander.getMarks();
     }
 
     /**

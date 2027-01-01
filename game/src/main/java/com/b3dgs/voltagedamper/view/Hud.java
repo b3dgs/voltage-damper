@@ -20,16 +20,18 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Board;
+import com.b3dgs.voltagedamper.world.Unit;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
- * The interface over the board, at the same size on the frame whatever the zoom: the small map of the board with the
- * frame of the view, which a pointer moves, and the gauge of the zoom. Its sizes are those of a frame
+ * The interface over the board, at the same size on the frame whatever the zoom: the small map of the board with its
+ * units and the frame of the view, which a pointer moves, and the gauge of the zoom. Its sizes are those of a frame
  * {@value BoardView#REFERENCE_HEIGHT} pixels high, and grow with the frame.
  */
 public final class Hud
 {
     /** Layer of the interface, over everything of the board. */
-    public static final int LAYER = 3;
+    public static final int LAYER = 6;
     /** Distance from the edges of the frame, in reference pixels. */
     private static final double EDGE = 14.0;
     /** Space between a panel and what it holds, in reference pixels. */
@@ -46,11 +48,19 @@ public final class Hud
     private static final int FRAME = 0xFFFFFFFF;
     /** Color of the gauge. */
     private static final int GAUGE = 0xFF50E0FF;
+    /** Color of a unit that obeys on the map. */
+    private static final int OBEYS = 0xFF60F0FF;
+    /** Color of a unit out of the field of power on the map. */
+    private static final int OUT = 0xFFFFB030;
+    /** Side of a unit on the map, in reference pixels. */
+    private static final double UNIT = 5.0;
     /** Color of the mark of the default zoom on the gauge. */
     private static final int MARK = 0xFFFFB040;
 
     /** The board. */
     private final Board board;
+    /** The match played on the board. */
+    private final World world;
     /** The textures. */
     private final BoardTextures textures;
     /** The shapes. */
@@ -70,13 +80,15 @@ public final class Hud
      * Create the interface, laid out for the reference frame.
      * 
      * @param board The board.
+     * @param world The match played on it.
      * @param textures Its textures.
      * @param shapes The shapes, closed by their owner.
      */
-    public Hud(Board board, BoardTextures textures, Shapes shapes)
+    public Hud(Board board, World world, BoardTextures textures, Shapes shapes)
     {
         super();
         this.board = board;
+        this.world = world;
         this.textures = textures;
         this.shapes = shapes;
         resize(BoardView.REFERENCE_HEIGHT);
@@ -151,6 +163,17 @@ public final class Hud
                 .scale((float) unit, (float) unit)
                 .layer(LAYER);
         final double cell = mapWidth / board.width();
+        final double side = UNIT * unit;
+        for (int i = 0; i < world.getUnitCount(); i++)
+        {
+            final Unit placed = world.getUnit(i);
+            shapes.color(placed.isControlled() ? OBEYS : OUT)
+                  .fillRectangle(commands,
+                                 (float) (mapX + placed.getX() * cell - side / 2.0),
+                                 (float) (mapY + (board.height() - placed.getY()) * cell - side / 2.0),
+                                 (float) side,
+                                 (float) side);
+        }
         final double left = Math.max(mapX, mapX + (view.getCenterX() - view.getCellsWide() / 2.0) * cell);
         final double right = Math.min(mapX + mapWidth, mapX + (view.getCenterX() + view.getCellsWide() / 2.0) * cell);
         final double top = Math.max(mapY,

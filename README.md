@@ -5,7 +5,8 @@
 A fast real-time strategy game on a printed circuit board seen in macro, made with LionEngine. The player solders a
 colony of electronic components onto a live board, diverts its power sources and fights for control of the circuit:
 units obey only inside the field of a powered component. [What the game is](docs/design.md) gives the design;
-the build below is still the one of the starter, a black first scene.
+the current build plays one rule of it, [no power, no control](docs/game.md#no-power-no-control), with two units on
+one board.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/voltage-damper/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/voltage-damper/actions/workflows/build.yml?query=branch%3Amain)
 [![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Fvoltage-damper%2Fmain%2Fpom.xml&query=%2F*%5Blocal-name%28%29%3D%27project%27%5D%2F*%5Blocal-name%28%29%3D%27version%27%5D&label=version&color=yellow)](https://github.com/b3dgs/voltage-damper/releases)

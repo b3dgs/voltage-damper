@@ -17,8 +17,8 @@ The board files, boards/<name>.json (game.board), are written by hand and read h
     boards/<name>-<column>-<row>-normal.png  the relief of the same chunk, as a normal map (red right, green up)
     boards/<name>-map.png                    the whole board, MAP pixels for a cell, for the map of the interface
 
-The components, the same for every board:
-    parts/parts.png         the components seen from above with their shadow, ART pixels for a cell
+The components and the units, the same for every board:
+    parts/parts.png         the components and the units seen from above with their shadow, ART pixels for a cell
     parts/parts-normal.png  their relief
     parts/parts.json        the place of each one in the two pictures (game.parts)
     effects/glow.png        a round white glow, drawn added to the frame and tinted
@@ -341,9 +341,12 @@ def board_files(path):
 
 
 class Part:
-    """A component seen from above, on its footprint of cells, with a margin for its shadow."""
+    """A component or a unit seen from above, on its cells, with a margin for its shadow.
 
-    def __init__(self, cells_x, cells_y):
+    The shadow of what turns is under it, since it turns with its picture."""
+
+    def __init__(self, cells_x, cells_y, turns=False):
+        self.turns = turns
         self.cells = (cells_x, cells_y)
         self.size = (cells_x * ART + 2 * MARGIN, cells_y * ART + 2 * MARGIN)
         self.picture = Image.new("RGB", self.size, (0, 0, 0))
@@ -371,12 +374,13 @@ class Part:
 
     def get(self):
         """Return the picture with its shadow and its relief."""
-        shadow = ImageChops.offset(self.cover, 5, 7).filter(ImageFilter.GaussianBlur(5))
+        aside, under = (0, 0) if self.turns else (5, 7)
+        shadow = ImageChops.offset(self.cover, aside, under).filter(ImageFilter.GaussianBlur(5))
         shadow = Image.eval(shadow, lambda value: value * 150 // 255)
         lit = shade(self.picture, self.heights, 2.0)
-        under = Image.merge("RGBA", (*Image.new("RGB", self.size, (0, 0, 0)).split(), shadow))
+        dark = Image.merge("RGBA", (*Image.new("RGB", self.size, (0, 0, 0)).split(), shadow))
         over = Image.merge("RGBA", (*lit.split(), self.cover))
-        return Image.alpha_composite(under, over), normal_map(self.heights, self.cover)
+        return Image.alpha_composite(dark, over), normal_map(self.heights, self.cover)
 
 
 def gradient(size, top, bottom):
@@ -539,8 +543,39 @@ def transformer():
     return part
 
 
+def solderer():
+    """Draw the Solderer, a unit facing right: a dark body on four legs of tin, with a core that lights and the iron."""
+    part = Part(1, 1, turns=True)
+    middle = MARGIN + 0.5 * ART
+    unit = 1.3 * ART
+    legs_of_unit = part.layer()
+    for across in (-1, 1):
+        for along in (-0.2, 0.12):
+            legs_of_unit.line([(middle + along * unit, middle), (middle + (along - 0.05) * unit,
+                                                                middle + across * 0.36 * unit)], 0.09 * unit)
+    part.add(legs_of_unit, TIN, 170, soft=1.5)
+    iron = part.layer()
+    iron.polygon([(middle + 0.2 * unit, middle - 0.1 * unit), (middle + 0.2 * unit, middle + 0.1 * unit),
+                  (middle + 0.56 * unit, middle + 0.02 * unit), (middle + 0.56 * unit, middle - 0.02 * unit)])
+    part.add(iron, (206, 122, 66), 190, soft=1.5)
+    tip = part.layer()
+    tip.circle(middle + 0.54 * unit, middle, 0.06 * unit)
+    part.add(tip, (255, 214, 120), 200)
+    body = part.layer()
+    body.box(middle - 0.36 * unit, middle - 0.24 * unit, 0.6 * unit, 0.48 * unit, radius=0.1 * unit)
+    part.add(body, (48, 52, 62), 225, soft=2.0)
+    stripe = part.layer()
+    stripe.box(middle - 0.28 * unit, middle - 0.24 * unit, 0.07 * unit, 0.48 * unit)
+    part.add(stripe, GOLD, 226)
+    core = part.layer()
+    core.circle(middle + 0.03 * unit, middle, 0.13 * unit)
+    part.add(core, (150, 236, 255), 245, soft=2.0)
+    return part
+
+
 PARTS = (("resistor", resistor), ("diode", diode), ("led", led), ("capacitor", capacitor), ("coil", coil),
-         ("microprocessor", microprocessor), ("transformer", transformer))
+         ("microprocessor", microprocessor), ("transformer", transformer),
+         ("solderer", solderer))
 
 
 def part_files():

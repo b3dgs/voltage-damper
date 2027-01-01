@@ -29,9 +29,10 @@ import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
 
 /**
- * The controls of the view, bound in the file {@code input/controls.json} of the game resources: the keys, the
- * sticks and the triggers of a gamepad move and zoom it, the wheel zooms on the pointer, a held pointer drags the
- * board or moves the view on the map, two fingers move and zoom at once.
+ * The actions of the player, bound in the file {@code input/controls.json} of the game resources, and what they do to
+ * the view ({@link Commander} gives the orders): the keys, the right stick and the triggers of a gamepad move and zoom
+ * it, the wheel zooms on the pointer, a held pointer drags the board or moves the view on the map, two fingers move
+ * and zoom at once.
  */
 public final class Controls
 {
@@ -49,6 +50,16 @@ public final class Controls
     public static final Action ZOOM_OUT = ACTIONS.digital("zoom_out");
     /** Drag the board, or move the view on the map, with the pointer. */
     public static final Action DRAG = ACTIONS.digital("drag");
+    /** Order the selected unit to go where the pointer is. */
+    public static final Action ORDER = ACTIONS.digital("order");
+    /** Move the cursor of the gamepad to the right, or to the left below zero. */
+    public static final Action CURSOR_X = ACTIONS.analog("cursor_x");
+    /** Move the cursor of the gamepad up, or down below zero. */
+    public static final Action CURSOR_Y = ACTIONS.analog("cursor_y");
+    /** Select the unit, or switch the relay, under the cursor of the gamepad. */
+    public static final Action CURSOR_SELECT = ACTIONS.digital("cursor_select");
+    /** Order the selected unit to go where the cursor of the gamepad is. */
+    public static final Action CURSOR_ORDER = ACTIONS.digital("cursor_order");
     /** Go back to the default view. */
     public static final Action HOME = ACTIONS.digital("home");
     /** The file of the bindings. */
