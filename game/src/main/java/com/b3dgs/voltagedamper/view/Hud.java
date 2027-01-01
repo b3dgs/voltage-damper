@@ -25,7 +25,8 @@ import com.b3dgs.voltagedamper.world.World;
 
 /**
  * The interface over the board, at the same size on the frame whatever the zoom: the small map of the board with its
- * units and the frame of the view, which a pointer moves, and the gauge of the zoom. Its sizes are those of a frame
+ * units and the frame of the view, which a pointer moves, the gauge of the zoom, and the button that changes the
+ * theme, in the color of the next one. Its sizes are those of a frame
  * {@value BoardView#REFERENCE_HEIGHT} pixels high, and grow with the frame.
  */
 public final class Hud
@@ -42,20 +43,16 @@ public final class Hud
     private static final double LINE = 1.5;
     /** Color of a panel. */
     private static final int PANEL = 0xD0101418;
-    /** Color of the border of a panel. */
-    private static final int BORDER = 0xFFD6AC4A;
     /** Color of the frame of the view on the map. */
     private static final int FRAME = 0xFFFFFFFF;
-    /** Color of the gauge. */
-    private static final int GAUGE = 0xFF50E0FF;
+    /** Side of the button of the themes, in reference pixels: what a finger needs. */
+    private static final double BUTTON = 44.0;
     /** Color of a unit that obeys on the map. */
     private static final int OBEYS = 0xFF60F0FF;
     /** Color of a unit out of the field of power on the map. */
     private static final int OUT = 0xFFFFB030;
     /** Side of a unit on the map, in reference pixels. */
     private static final double DOT = 5.0;
-    /** Color of the mark of the default zoom on the gauge. */
-    private static final int MARK = 0xFFFFB040;
 
     /** The board. */
     private final Board board;
@@ -65,6 +62,14 @@ public final class Hud
     private final BoardTextures textures;
     /** The shapes. */
     private final Shapes shapes;
+    /** The theme of the colors. */
+    private final Theme theme;
+    /** The theme the button changes to. */
+    private final Theme next;
+    /** The left of the button of the themes on the frame, in pixels. */
+    private double buttonX;
+    /** The top of the button of the themes on the frame, in pixels. */
+    private double buttonY;
     /** Pixels of the frame per reference pixel. */
     private double unit = 1.0;
     /** The left of the map on the frame, in pixels. */
@@ -83,14 +88,18 @@ public final class Hud
      * @param world The match played on it.
      * @param textures Its textures.
      * @param shapes The shapes, closed by their owner.
+     * @param theme The theme of the colors.
+     * @param next The theme the button changes to.
      */
-    public Hud(Board board, World world, BoardTextures textures, Shapes shapes)
+    public Hud(Board board, World world, BoardTextures textures, Shapes shapes, Theme theme, Theme next)
     {
         super();
         this.board = board;
         this.world = world;
         this.textures = textures;
         this.shapes = shapes;
+        this.theme = theme;
+        this.next = next;
         resize(BoardView.REFERENCE_HEIGHT);
     }
 
@@ -106,6 +115,8 @@ public final class Hud
         mapHeight = board.height() * BoardTextures.MAP_SCALE * unit;
         mapX = (EDGE + PADDING) * unit;
         mapY = height - (EDGE + PADDING) * unit - mapHeight;
+        buttonX = mapX + mapWidth + (EDGE + EDGE + PADDING + GAUGE_WIDTH) * unit + 2.0 * PADDING * unit;
+        buttonY = height - EDGE * unit - BUTTON * unit;
     }
 
     /**
@@ -118,6 +129,19 @@ public final class Hud
     public boolean isOnMap(double frameX, double frameY)
     {
         return frameX >= mapX && frameX < mapX + mapWidth && frameY >= mapY && frameY < mapY + mapHeight;
+    }
+
+    /**
+     * Check if a point of the frame is on the button that changes the theme.
+     * 
+     * @param frameX The point, horizontally.
+     * @param frameY The point, vertically.
+     * @return <code>true</code> if it is on the button.
+     */
+    public boolean isOnThemeButton(double frameX, double frameY)
+    {
+        final double side = BUTTON * unit;
+        return frameX >= buttonX && frameX < buttonX + side && frameY >= buttonY && frameY < buttonY + side;
     }
 
     /**
@@ -190,14 +214,24 @@ public final class Hud
         final double level = Math.log(view.getZoom() / view.getMinimumZoom()) / range * mapHeight;
         final double marked = Math.log(BoardView.DEFAULT_ZOOM / view.getMinimumZoom()) / range;
         final double mark = mapY + mapHeight - marked * mapHeight;
-        shapes.color(GAUGE)
+        shapes.color(Theme.opaque(theme.signal()))
               .fillRectangle(commands,
                              (float) gaugeX,
                              (float) (mapY + mapHeight - level),
                              (float) gaugeWidth,
                              (float) level);
-        shapes.color(MARK)
+        shapes.color(Theme.opaque(theme.power()))
               .line(commands, (float) (gaugeX - pad), (float) mark, (float) (gaugeX + gaugeWidth + pad), (float) mark);
+
+        final double button = BUTTON * unit;
+        final double inner = button - 2.0 * (pad + pad);
+        panel(commands, buttonX, buttonY, button, button);
+        shapes.color(Theme.opaque(next.mask()))
+              .fillRectangle(commands,
+                             (float) (buttonX + pad + pad),
+                             (float) (buttonY + pad + pad),
+                             (float) inner,
+                             (float) inner);
     }
 
     /**
@@ -212,6 +246,7 @@ public final class Hud
     private void panel(CommandBuffer commands, double x, double y, double width, double height)
     {
         shapes.color(PANEL).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
-        shapes.color(BORDER).rectangle(commands, (float) x, (float) y, (float) width, (float) height);
+        shapes.color(Theme.opaque(theme.accent()))
+              .rectangle(commands, (float) x, (float) y, (float) width, (float) height);
     }
 }

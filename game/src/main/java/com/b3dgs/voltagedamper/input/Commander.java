@@ -140,7 +140,8 @@ public final class Commander
         }
         if (gesture.wasStarted())
         {
-            onMap = hud.isOnMap(gesture.getStartX(), gesture.getStartY());
+            onMap = hud.isOnMap(gesture.getStartX(), gesture.getStartY())
+                    || hud.isOnThemeButton(gesture.getStartX(), gesture.getStartY());
         }
         if (gesture.wasTapped() && !onMap)
         {

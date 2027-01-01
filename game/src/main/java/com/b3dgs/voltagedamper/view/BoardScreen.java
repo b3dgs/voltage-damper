@@ -48,17 +48,19 @@ public final class BoardScreen implements AutoCloseable
      * @param store The store of the renderer.
      * @param board The board.
      * @param world The match played on it.
+     * @param theme The theme of its colors.
+     * @param next The theme the interface offers to change to.
      * @throws com.b3dgs.lionengine.DefinitionException If a file is invalid.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a file cannot be read.
      */
-    public BoardScreen(Resources resources, TextureStore store, Board board, World world)
+    public BoardScreen(Resources resources, TextureStore store, Board board, World world, Theme theme, Theme next)
     {
         super();
-        textures = new BoardTextures(resources, store, board);
-        painter = new BoardPainter(board, world.getGrid(), textures, textures.getShapes());
+        textures = new BoardTextures(resources, store, board, theme.name());
+        painter = new BoardPainter(board, world.getGrid(), textures, textures.getShapes(), theme);
         field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
         units = new UnitPainter(world, textures, textures.getShapes());
-        hud = new Hud(board, world, textures, textures.getShapes());
+        hud = new Hud(board, world, textures, textures.getShapes(), theme, next);
     }
 
     /**

@@ -26,6 +26,8 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.composition.GameLaunch;
+import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
@@ -35,6 +37,8 @@ import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.view.BoardPainter;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
+import com.b3dgs.voltagedamper.view.Theme;
+import com.b3dgs.voltagedamper.view.Themes;
 
 /**
  * Test {@link FirstScene}.
@@ -162,6 +166,38 @@ final class FirstSceneTest
         assertTrue(commands.size() > 0);
 
         scene.exit();
+        launch.close();
+    }
+
+    /**
+     * Test that the scene starts in the first theme, and that the key of the themes shows the board in the next one, and
+     * in the first one again after the last.
+     */
+    @Test
+    void testTheme()
+    {
+        launch.start(context -> scene);
+        platform.iterate();
+        final List<Theme> themes = Themes.load(Game.createResources());
+        final InputState input = scene.getControls().getInput();
+
+        assertEquals(themes.get(0), scene.getTheme());
+
+        for (int i = 1; i <= themes.size(); i++)
+        {
+            input.press(Key.T);
+            input.advance();
+            scene.update(STEP);
+            input.release(Key.T);
+            input.advance();
+            scene.update(STEP);
+
+            assertEquals(themes.get(i % themes.size()), scene.getTheme());
+
+            platform.iterate();
+
+            assertTrue(renderer.getLastFrame().stream().anyMatch(command -> command.getLayer() == Hud.LAYER));
+        }
         launch.close();
     }
 }

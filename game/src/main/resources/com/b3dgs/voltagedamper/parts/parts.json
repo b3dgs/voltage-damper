@@ -34,17 +34,17 @@
         1
       ]
     },
-    "capacitor": {
+    "fuse": {
       "x": 480,
       "y": 0,
       "width": 160,
-      "height": 160,
+      "height": 96,
       "cells": [
         2,
-        2
+        1
       ]
     },
-    "coil": {
+    "capacitor": {
       "x": 640,
       "y": 0,
       "width": 160,
@@ -54,8 +54,28 @@
         2
       ]
     },
-    "microprocessor": {
+    "coil": {
       "x": 800,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ]
+    },
+    "transistor": {
+      "x": 960,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ]
+    },
+    "microprocessor": {
+      "x": 1120,
       "y": 0,
       "width": 288,
       "height": 288,
@@ -65,7 +85,7 @@
       ]
     },
     "transformer": {
-      "x": 1088,
+      "x": 1408,
       "y": 0,
       "width": 288,
       "height": 288,
@@ -75,7 +95,7 @@
       ]
     },
     "solderer": {
-      "x": 1376,
+      "x": 1696,
       "y": 0,
       "width": 96,
       "height": 96,

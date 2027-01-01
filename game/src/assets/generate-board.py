@@ -11,11 +11,17 @@ Everything is drawn here from the board files and from fixed seeds: no font file
 generative model, so the images share the license of the repository. A picture is drawn SUPER times larger and
 reduced, which smooths its edges.
 
-The board files, boards/<name>.json (game.board), are written by hand and read here and by the game. From each one:
-    boards/<name>-<column>-<row>.png         the board seen from above, ART pixels for a cell, cut in chunks of
-                                             CHUNK cells, the first row at the top
+The source of a board, game/src/assets/boards/<name>.json, is written by hand: its size, its footprints, its power
+sources, its traces and the components in place, as the game reads them, and three members for this script only:
+    nets   pairs of points joined here by a trace, routed around what is already there
+    decor  what is soldered or printed on the board and never played: pin headers, test points, labels
+    fill   the seed and the density of the small decor scattered over the free places
+From each one, with every theme of themes/themes.json (game.themes, written by hand, read here and by the game):
+    boards/<name>.json                       the board the game reads (game.board): the source with the routed nets
+    boards/<name>-<theme>-<column>-<row>.png the board seen from above, ART pixels for a cell, cut in chunks of
+                                             CHUNK cells, the first row at the top, in the colors of the theme
     boards/<name>-<column>-<row>-normal.png  the relief of the same chunk, as a normal map (red right, green up)
-    boards/<name>-map.png                    the whole board, MAP pixels for a cell, for the map of the interface
+    boards/<name>-<theme>-map.png            the whole board, MAP pixels for a cell, for the map of the interface
 
 The components and the units, the same for every board:
     parts/parts.png         the components and the units seen from above with their shadow, ART pixels for a cell
@@ -23,14 +29,16 @@ The components and the units, the same for every board:
     parts/parts.json        the place of each one in the two pictures (game.parts)
     effects/glow.png        a round white glow, drawn added to the frame and tinted
 
-A board is drawn in this order: the solder mask, the copper under it (traces and the rings of the vias), the bare
-pads, the holes, the silkscreen (outline and name of each footprint).
+A board is drawn in this order: the solder mask, the copper under it (traces, wires and the rings of the vias), the
+bare pads, the gold, the holes, the small soldered decor, the silkscreen (outline and name of each footprint).
 """
 import argparse
 import hashlib
+import heapq
 import io
 import json
 import math
+import random
 from pathlib import Path
 import sys
 
@@ -41,6 +49,7 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[3]
 RESOURCES = ROOT / "game/src/main/resources/com/b3dgs/voltagedamper"
+SOURCES = ROOT / "game/src/assets/boards"
 ART = 64
 SUPER = 2
 CHUNK = 16
@@ -48,19 +57,25 @@ MAP = 4
 MARGIN = 16
 GLOW = 128
 
-MASK = (13, 82, 56)
-MASK_COPPER = (38, 146, 98)
 TIN = (198, 203, 207)
 TIN_DARK = (128, 134, 140)
-HOLE = (8, 20, 15)
-SILK = (228, 233, 226)
 GOLD = (214, 172, 74)
+BODY_DARK = (30, 31, 35)
+BODY_TAN = (190, 156, 108)
+# Parts of a cell of the grid that says what is taken on a board, and steps of the router in a cell.
+GRID = 4
+STEPS = 2
+# Width of a routed net and of a wire of the decor, in cells.
+NET_WIDTH = 0.16
+WIRE_WIDTH = 0.09
 # Heights, 128 being the solder mask.
 LEVEL = 128
 H_COPPER = 150
 H_PAD = 112
 H_HOLE = 30
 H_SILK = 140
+H_BODY = 196
+H_LEG = 150
 # The slope of one level of height between two pixels, as a share of the normal.
 RELIEF = 6.0
 SIZES = {"small": (2, 1), "medium": (2, 2), "large": (4, 4)}
@@ -215,7 +230,7 @@ def shade(picture, heights, amount):
 
 
 def read_board(path):
-    """Read a board file and check what the drawing needs."""
+    """Read the source of a board and check what the drawing needs."""
     board = json.loads(path.read_text(encoding="utf-8"))
     if board.get("format") != "game.board" or board.get("version") != 1:
         fail(f"{path}: not a game.board of version 1")
@@ -225,6 +240,23 @@ def read_board(path):
         if footprint["size"] not in SIZES:
             fail(f"{path}: unknown size {footprint['size']}")
     return board
+
+
+def read_themes(resources):
+    """Read the themes: the colors of a board, of its lights and of its interface."""
+    path = resources / "themes/themes.json"
+    themes = json.loads(path.read_text(encoding="utf-8"))
+    if themes.get("format") != "game.themes" or themes.get("version") != 1 or not themes.get("themes"):
+        fail(f"{path}: not a game.themes of version 1 with a theme")
+    for theme in themes["themes"]:
+        if theme["finish"] not in ("tin", "gold"):
+            fail(f"{path}: unknown finish {theme['finish']}")
+    return themes["themes"]
+
+
+def rgb(color):
+    """Return the red, green and blue of a color written #rrggbb."""
+    return tuple(int(color[index:index + 2], 16) for index in (1, 3, 5))
 
 
 def footprint_cells(footprint):
@@ -253,19 +285,338 @@ def footprint_pads(footprint):
     return pads
 
 
-def draw_board(board):
-    """Return the picture of a board and the picture of its heights."""
+def pairs(points):
+    """Return the points of a flat list x, y, x, y."""
+    return [(points[index], points[index + 1]) for index in range(0, len(points), 2)]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Dressing: the nets routed and the free places filled
+
+
+class Space:
+    """What is taken on a board, on a grid of GRID parts per cell."""
+
+    def __init__(self, columns, rows):
+        self.width, self.height = columns * GRID, rows * GRID
+        self.taken = bytearray(self.width * self.height)
+
+    def area(self, left, bottom, right, top):
+        """Return the parts of the grid whose center is in a rectangle of cells, kept on the board."""
+        first_x, last_x = max(0, math.ceil(left * GRID - 0.5)), min(self.width - 1, math.floor(right * GRID - 0.5))
+        first_y, last_y = max(0, math.ceil(bottom * GRID - 0.5)), min(self.height - 1, math.floor(top * GRID - 0.5))
+        return [(x, y) for y in range(first_y, last_y + 1) for x in range(first_x, last_x + 1)]
+
+    def box(self, left, bottom, right, top):
+        """Take a rectangle."""
+        for x, y in self.area(left, bottom, right, top):
+            self.taken[y * self.width + x] = 1
+
+    def disc(self, x, y, radius):
+        """Take a disc."""
+        for grid_x, grid_y in self.area(x - radius, y - radius, x + radius, y + radius):
+            if math.hypot((grid_x + 0.5) / GRID - x, (grid_y + 0.5) / GRID - y) <= radius:
+                self.taken[grid_y * self.width + grid_x] = 1
+
+    def line(self, points, radius):
+        """Take a line and what is nearer than a distance from it."""
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            count = max(1, math.ceil(math.hypot(x2 - x1, y2 - y1) * GRID))
+            for rank in range(count + 1):
+                self.disc(x1 + (x2 - x1) * rank / count, y1 + (y2 - y1) * rank / count, radius)
+
+    def free(self, left, bottom, right, top):
+        """Tell if a rectangle is on the board and nothing of it is taken."""
+        if left < 0 or bottom < 0 or right > self.width / GRID or top > self.height / GRID:
+            return False
+        return not any(self.taken[y * self.width + x] for x, y in self.area(left, bottom, right, top))
+
+    def free_at(self, x, y, radius):
+        """Tell if the square around a point is free."""
+        return self.free(x - radius, y - radius, x + radius, y + radius)
+
+    def free_line(self, points, radius):
+        """Tell if a line is free."""
+        for (x1, y1), (x2, y2) in zip(points, points[1:]):
+            count = max(1, math.ceil(math.hypot(x2 - x1, y2 - y1) * GRID))
+            if not all(self.free_at(x1 + (x2 - x1) * rank / count, y1 + (y2 - y1) * rank / count, radius)
+                       for rank in range(count + 1)):
+                return False
+        return True
+
+
+def decor_points(item):
+    """Return the centers of the pins of a header, from its first one."""
+    step = (0.0, 1.0) if item.get("turned") else (1.0, 0.0)
+    return [(item["x"] + rank * step[0], item["y"] + rank * step[1]) for rank in range(item["count"])]
+
+
+def take_decor(space, item):
+    """Take the place of a piece of decor."""
+    kind = item["kind"]
+    if kind == "header":
+        points = decor_points(item)
+        space.box(points[0][0] - 0.75, points[0][1] - 0.75, points[-1][0] + 0.75, points[-1][1] + 0.75)
+    elif kind == "label":
+        size = item.get("size", 0.34)
+        half = text_width(item["text"], size) / 2
+        space.box(item["x"] - half - 0.15, item["y"] - size / 2 - 0.15, item["x"] + half + 0.15,
+                  item["y"] + size / 2 + 0.15)
+    elif kind == "wire":
+        space.line(pairs(item["points"]), 0.22)
+    else:
+        reach = {"chip": (0.62, 0.42), "sot": (0.62, 0.62), "crystal": (0.75, 0.45), "via": (0.36, 0.36),
+                 "testpoint": (0.5, 0.5)}[kind]
+        reach = reach[::-1] if item.get("turned") else reach
+        space.box(item["x"] - reach[0], item["y"] - reach[1], item["x"] + reach[0], item["y"] + reach[1])
+        if item.get("text"):
+            space.box(item["x"] - 0.7, item["y"] + 0.4, item["x"] + 0.7, item["y"] + 1.0)
+
+
+def take_board(board):
+    """Return what the source of a board takes: footprints with their names, sources, traces, holes, decor, edges."""
+    columns, rows = board["width"], board["height"]
+    space = Space(columns, rows)
+    for footprint in board["footprints"]:
+        width, height = footprint_cells(footprint)
+        space.box(footprint["x"] - 0.3, footprint["y"] - 0.3, footprint["x"] + width + 0.3,
+                  footprint["y"] + height + 0.3)
+        space.box(footprint["x"] - 0.2, footprint["y"] + height, footprint["x"] + 1.8, footprint["y"] + height + 0.75)
+    for source in board["sources"]:
+        space.disc(source["x"], source["y"], 1.25)
+        space.box(source["x"] - 1.0, source["y"] - 1.7, source["x"] + 1.0, source["y"] - 1.0)
+    for x, y in ((1.2, 1.2), (columns - 1.2, 1.2), (1.2, rows - 1.2), (columns - 1.2, rows - 1.2)):
+        space.disc(x, y, 1.1)
+    space.box(columns / 2 - 3.5, 0.5, columns / 2 + 3.5, 1.6)
+    for trace in board["traces"]:
+        space.line(pairs(trace["points"]), trace["width"] / 2 + 0.28)
+    for item in board.get("decor", []):
+        take_decor(space, item)
+    for left, bottom, right, top in ((0, 0, columns, 0.45), (0, rows - 0.45, columns, rows), (0, 0, 0.45, rows),
+                                     (columns - 0.45, 0, columns, rows)):
+        space.box(left, bottom, right, top)
+    return space
+
+
+def route(space, start, goal, columns, rows):
+    """Return the points of a trace from a point to another, around what is taken, in lines of 45 degrees."""
+    directions = ((1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1))
+
+    def node(point):
+        return round(point[0] * STEPS), round(point[1] * STEPS)
+
+    def near(place, point):
+        return math.hypot(place[0] / STEPS - point[0], place[1] / STEPS - point[1]) <= 0.8
+
+    first, last = node(start), node(goal)
+    best = {(first, None): 0.0}
+    came = {}
+    queue = [(0.0, 0, first, None)]
+    count = 0
+    found = None
+    while queue:
+        _, _, place, heading = heapq.heappop(queue)
+        if place == last:
+            found = (place, heading)
+            break
+        cost = best[(place, heading)]
+        for turn, (dx, dy) in enumerate(directions):
+            bend = 0 if heading is None else min((turn - heading) % 8, (heading - turn) % 8)
+            if bend > 1:
+                continue
+            target = (place[0] + dx, place[1] + dy)
+            if not (0 < target[0] < columns * STEPS and 0 < target[1] < rows * STEPS):
+                continue
+            x, y = target[0] / STEPS, target[1] / STEPS
+            if not (near(target, start) or near(target, goal) or space.free_at(x, y, 0.2)):
+                continue
+            if dx and dy and not (near(target, start) or near(target, goal)
+                                  or space.free_at(x - dx / (2 * STEPS), y - dy / (2 * STEPS), 0.2)):
+                continue
+            step = cost + math.hypot(dx, dy) + 0.6 * bend
+            if step < best.get((target, turn), math.inf):
+                best[(target, turn)] = step
+                came[(target, turn)] = (place, heading)
+                count += 1
+                ahead = math.hypot(target[0] - last[0], target[1] - last[1])
+                heapq.heappush(queue, (step + ahead, count, target, turn))
+    if found is None:
+        return None
+    path = []
+    state = found
+    while state is not None:
+        path.append((state[0][0] / STEPS, state[0][1] / STEPS))
+        state = came.get(state)
+    path.reverse()
+    points = [tuple(start)] + [point for point in path if point not in (tuple(start), tuple(goal))] + [tuple(goal)]
+    kept = [points[0]]
+    for before, point, after in zip(points, points[1:], points[2:]):
+        cross = (point[0] - before[0]) * (after[1] - point[1]) - (point[1] - before[1]) * (after[0] - point[0])
+        if abs(cross) > 1e-9:
+            kept.append(point)
+    kept.append(points[-1])
+    return kept
+
+
+def fill_decor(space, fill):
+    """Return the small decor scattered over the free places of a board, the same for the same seed."""
+    chance = random.Random(fill["seed"])
+    columns, rows = space.width // GRID, space.height // GRID
+    places = [(x + 0.5, y + 0.5) for y in range(rows) for x in range(columns)]
+    chance.shuffle(places)
+    decor = []
+    points = 0
+    for x, y in places:
+        if chance.random() >= fill["density"]:
+            continue
+        kind = chance.choice(("chip", "chip", "chip", "chip", "sot", "via", "via", "testpoint", "crystal"))
+        turned = chance.random() < 0.5
+        item = {"kind": kind, "x": x, "y": y}
+        if kind == "chip":
+            item["body"] = chance.choice(("tan", "tan", "dark"))
+        if kind in ("chip", "sot", "crystal") and turned:
+            item["turned"] = True
+        reach = {"chip": (0.72, 0.5), "sot": (0.72, 0.72), "crystal": (0.85, 0.55), "via": (0.45, 0.45),
+                 "testpoint": (0.6, 0.6)}[kind]
+        reach = reach[::-1] if item.get("turned") else reach
+        if not space.free(x - reach[0], y - reach[1], x + reach[0], y + reach[1]):
+            continue
+        if kind == "testpoint":
+            if not space.free(x - 0.7, y + 0.4, x + 0.7, y + 1.0):
+                continue
+            points += 1
+            item["text"] = f"TP{points}"
+        take_decor(space, item)
+        decor.append(item)
+        if kind in ("chip", "sot", "crystal"):
+            along = (0.0, 1.0) if item.get("turned") else (1.0, 0.0)
+            ends = [(-1, 0.3), (1, 0.3)] if kind != "sot" else [(1, 0.0)]
+            for side, _ in ends:
+                length = chance.choice((1.0, 1.5, 2.0, 2.5))
+                reach_out = 0.62 if kind != "crystal" else 0.75
+                begin = (x + side * along[0] * reach_out, y + side * along[1] * reach_out)
+                bend = (begin[0] + side * along[0] * 0.5, begin[1] + side * along[1] * 0.5)
+                slant = chance.choice((-1, 0, 1))
+                end = (bend[0] + side * along[0] * length + slant * along[1] * length,
+                       bend[1] + side * along[1] * length + slant * along[0] * length)
+                wire = [begin, bend, end]
+                if space.free_line([bend, end], 0.2) and space.free_at(end[0], end[1], 0.4):
+                    start = (x + side * along[0] * 0.3, y + side * along[1] * 0.3)
+                    flat = [round(value, 3) for point in [start] + wire for value in point]
+                    decor.append({"kind": "wire", "points": flat})
+                    decor.append({"kind": "via", "x": round(end[0], 3), "y": round(end[1], 3)})
+                    space.line(wire, 0.22)
+                    space.disc(end[0], end[1], 0.4)
+    return decor
+
+
+def dress(source):
+    """Return the board the game reads and the decor drawn on it, from the source of a board."""
+    space = take_board(source)
+    traces = [dict(trace) for trace in source["traces"]]
+    for net in source.get("nets", []):
+        points = route(space, net["from"], net["to"], source["width"], source["height"])
+        if points is None:
+            fail(f"{source['name']}: no way from {net['from']} to {net['to']}")
+        space.line(points, NET_WIDTH / 2 + 0.28)
+        traces.append({"width": net.get("width", NET_WIDTH),
+                       "points": [round(value, 3) for point in points for value in point]})
+    decor = list(source.get("decor", []))
+    for unit in source.get("units", []):
+        space.disc(unit["x"] + 0.5, unit["y"] + 0.5, 0.7)
+    if "fill" in source:
+        decor += fill_decor(space, source["fill"])
+    board = {key: source[key] for key in ("format", "version", "name", "width", "height", "footprints", "sources")}
+    board["traces"] = traces
+    board["parts"] = source["parts"]
+    if "units" in source:
+        board["units"] = source["units"]
+    return board, decor
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Boards
+
+
+def draw_decor(item, place, layers):
+    """Draw a piece of decor on the layers of a board."""
+    kind = item["kind"]
+    copper, pads, gold, holes, silk, dark, tan, legs = (layers[name] for name in (
+        "copper", "pads", "gold", "holes", "silk", "dark", "tan", "legs"))
+    if kind == "wire":
+        copper.line([place(x, y) for x, y in pairs(item["points"])], WIRE_WIDTH * ART)
+        return
+    if kind == "header":
+        points = [place(x, y) for x, y in decor_points(item)]
+        for rank, (px, py) in enumerate(points):
+            copper.circle(px, py, 0.36 * ART)
+            if rank == 0:
+                gold.box(px - 0.27 * ART, py - 0.27 * ART, 0.54 * ART, 0.54 * ART, radius=0.05 * ART)
+            else:
+                gold.circle(px, py, 0.28 * ART)
+            holes.circle(px, py, 0.12 * ART)
+        left, right = min(px for px, _ in points) - 0.5 * ART, max(px for px, _ in points) + 0.5 * ART
+        top, bottom = min(py for _, py in points) - 0.5 * ART, max(py for _, py in points) + 0.5 * ART
+        silk.line([(left, top), (right, top), (right, bottom), (left, bottom), (left, top)], 0.045 * ART)
+        if item.get("text"):
+            size = 0.34 * ART
+            silk.text(item["text"], left, top - size - 0.14 * ART, size, 0.05 * ART)
+        return
+    px, py = place(item["x"], item["y"])
+    if kind == "label":
+        size = item.get("size", 0.34) * ART
+        silk.text(item["text"], px - text_width(item["text"], size) / 2, py - size / 2, size, 0.14 * size)
+        return
+    if kind == "via":
+        copper.circle(px, py, 0.2 * ART)
+        pads.circle(px, py, 0.14 * ART)
+        holes.circle(px, py, 0.065 * ART)
+        return
+    if kind == "testpoint":
+        copper.circle(px, py, 0.32 * ART)
+        gold.circle(px, py, 0.24 * ART)
+        if item.get("text"):
+            size = 0.26 * ART
+            silk.text(item["text"], px - text_width(item["text"], size) / 2, py - 0.42 * ART - size, size, 0.04 * ART)
+        return
+
+    def box(layer, along, across, length, width, radius=0.0):
+        """Draw a rectangle from the center of the decor, along its length and across it."""
+        if item.get("turned"):
+            layer.box(px + (across - width / 2) * ART, py - (along + length / 2) * ART, width * ART, length * ART,
+                      radius * ART)
+        else:
+            layer.box(px + (along - length / 2) * ART, py + (across - width / 2) * ART, length * ART, width * ART,
+                      radius * ART)
+
+    if kind == "chip":
+        box(copper, 0.0, 0.0, 0.96, 0.5, 0.06)
+        box(legs, -0.3, 0.0, 0.22, 0.4, 0.03)
+        box(legs, 0.3, 0.0, 0.22, 0.4, 0.03)
+        box(tan if item.get("body") == "tan" else dark, 0.0, 0.0, 0.42, 0.4, 0.02)
+    elif kind == "crystal":
+        box(copper, 0.0, 0.0, 1.3, 0.62, 0.3)
+        box(legs, 0.0, 0.0, 1.16, 0.5, 0.25)
+    else:
+        for along in (-0.24, 0.24):
+            box(pads, along, -0.36, 0.2, 0.3, 0.03)
+            box(legs, along, -0.26, 0.16, 0.24)
+        box(pads, 0.0, 0.36, 0.2, 0.3, 0.03)
+        box(legs, 0.0, 0.26, 0.16, 0.24)
+        box(dark, 0.0, 0.0, 0.74, 0.4, 0.03)
+
+
+def draw_board(board, decor):
+    """Return the masks of the layers of a board, in the order they are painted, and its heights."""
     columns, rows = board["width"], board["height"]
     width, height = columns * ART, rows * ART
 
     def place(x, y):
         return x * ART, (rows - y) * ART
 
-    copper = Layer(width, height)
-    pads = Layer(width, height)
-    holes = Layer(width, height)
-    silk = Layer(width, height)
-    gold = Layer(width, height)
+    layers = {name: Layer(width, height) for name in ("copper", "pads", "gold", "holes", "legs", "dark", "tan",
+                                                      "silk")}
+    copper, pads, holes, silk, gold = (layers[name] for name in ("copper", "pads", "holes", "silk", "gold"))
     pad_boxes = []
     for footprint in board["footprints"]:
         cells_x, cells_y = footprint_cells(footprint)
@@ -284,12 +635,15 @@ def draw_board(board):
         name = footprint["id"]
         size = 0.34 * ART
         silk.text(name, left, top - edge - size - 0.1 * ART, size, 0.05 * ART)
+    ends = [(x, y) for item in decor if item["kind"] == "header" for x, y in decor_points(item)]
+    ends += [(item["x"], item["y"]) for item in decor if item["kind"] == "testpoint"]
     for trace in board["traces"]:
-        points = [place(trace["points"][i], trace["points"][i + 1]) for i in range(0, len(trace["points"]), 2)]
+        points = [place(x, y) for x, y in pairs(trace["points"])]
         copper.line(points, trace["width"] * ART)
         for rank in (0, -1):
             x, y = trace["points"][rank * 2], trace["points"][rank * 2 + 1]
-            if not any(box[0] <= x <= box[2] and box[1] <= y <= box[3] for box in pad_boxes):
+            on_pad = any(box[0] <= x <= box[2] and box[1] <= y <= box[3] for box in pad_boxes)
+            if not on_pad and not any(math.hypot(x - end[0], y - end[1]) < 0.3 for end in ends):
                 px, py = place(x, y)
                 copper.circle(px, py, 0.26 * ART)
                 pads.circle(px, py, 0.19 * ART)
@@ -307,33 +661,51 @@ def draw_board(board):
         holes.circle(px, py, 0.42 * ART)
     title = board["name"].upper() + "-1"
     size = 0.5 * ART
-    silk.text(title, width - text_width(title, size) - 2.4 * ART, height - 1.45 * ART, size, 0.07 * ART)
+    silk.text(title, (width - text_width(title, size)) / 2, height - 1.3 * ART, size, 0.07 * ART)
+    for item in decor:
+        draw_decor(item, place, layers)
 
-    picture = Image.new("RGB", (width, height), MASK)
+    masks = {name: layer.get() for name, layer in layers.items()}
     heights = Image.new("L", (width, height), LEVEL)
-    for layer, color, high in ((copper, MASK_COPPER, H_COPPER), (pads, TIN, H_PAD), (gold, GOLD, H_PAD),
-                               (holes, HOLE, H_HOLE), (silk, SILK, H_SILK)):
-        mask = layer.get()
-        paint(picture, mask, color)
-        level(heights, mask, high)
-    return shade(picture, heights, 3.0), heights
+    for name, high in (("copper", H_COPPER), ("pads", H_PAD), ("gold", H_PAD), ("holes", H_HOLE), ("legs", H_LEG),
+                       ("dark", H_BODY), ("tan", H_BODY), ("silk", H_SILK)):
+        level(heights, masks[name], high)
+    return masks, heights
 
 
-def board_files(path):
-    """Return the files of a board by their path in the resources: the chunks, their relief and the map."""
-    board = read_board(path)
-    picture, heights = draw_board(board)
+def paint_board(masks, heights, theme):
+    """Return the picture of a board in the colors of a theme."""
+    mask = rgb(theme["mask"])
+    finish = TIN if theme["finish"] == "tin" else GOLD
+    hole = tuple(value // 5 for value in mask)
+    picture = Image.new("RGB", heights.size, mask)
+    for name, color in (("copper", rgb(theme["copper"])), ("pads", finish), ("gold", GOLD), ("holes", hole),
+                        ("legs", TIN), ("dark", BODY_DARK), ("tan", BODY_TAN), ("silk", rgb(theme["silk"]))):
+        paint(picture, masks[name], color)
+    return shade(picture, heights, 3.0)
+
+
+def board_files(path, themes):
+    """Return the files of a board by their path in the resources, its board for the game and its first picture."""
+    board, decor = dress(read_board(path))
+    masks, heights = draw_board(board, decor)
     normals = normal_map(heights)
-    files = {}
+    name = board["name"]
+    files = {f"boards/{name}.json": (json.dumps(board, indent=1) + "\n").encode("utf-8")}
     size = CHUNK * ART
-    for row in range(board["height"] // CHUNK):
-        for column in range(board["width"] // CHUNK):
-            area = (column * size, row * size, (column + 1) * size, (row + 1) * size)
-            files[f"boards/{board['name']}-{column}-{row}.png"] = png(picture.crop(area))
-            files[f"boards/{board['name']}-{column}-{row}-normal.png"] = png(normals.crop(area))
-    small = picture.resize((board["width"] * MAP, board["height"] * MAP), Image.LANCZOS)
-    files[f"boards/{board['name']}-map.png"] = png(small)
-    return files, picture
+    areas = {(column, row): (column * size, row * size, (column + 1) * size, (row + 1) * size)
+             for row in range(board["height"] // CHUNK) for column in range(board["width"] // CHUNK)}
+    for (column, row), area in areas.items():
+        files[f"boards/{name}-{column}-{row}-normal.png"] = png(normals.crop(area))
+    first = None
+    for theme in themes:
+        picture = paint_board(masks, heights, theme)
+        first = picture if first is None else first
+        for (column, row), area in areas.items():
+            files[f"boards/{name}-{theme['name']}-{column}-{row}.png"] = png(picture.crop(area))
+        small = picture.resize((board["width"] * MAP, board["height"] * MAP), Image.LANCZOS)
+        files[f"boards/{name}-{theme['name']}-map.png"] = png(small)
+    return files, board, first
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -543,6 +915,43 @@ def transformer():
     return part
 
 
+def fuse():
+    """Draw a fuse: a pale ceramic body with its rating, between two ends of tin."""
+    part = Part(2, 1)
+
+    def rating(target):
+        text = target.layer()
+        size = 0.3 * ART
+        text.text("2A", MARGIN + ART - text_width("2A", size) / 2, MARGIN + 0.35 * ART, size, 2.2)
+        target.add(text, (60, 64, 70), 201)
+
+    two_ends(part, TIN, (226, 224, 214), 200, rating)
+    return part
+
+
+def transistor():
+    """Draw a power transistor: a dark package on its metal tab, with three legs."""
+    part = Part(2, 2)
+    tab = part.layer()
+    tab.box(MARGIN + 0.2 * ART, MARGIN + 0.1 * ART, 1.6 * ART, 1.1 * ART, radius=0.06 * ART)
+    part.add(tab, gradient(part.size, TIN, TIN_DARK), 110, soft=1.5)
+    legs_ = part.layer()
+    for rank in range(3):
+        legs_.box(MARGIN + (0.42 + rank * 0.5) * ART, MARGIN + 1.3 * ART, 0.16 * ART, 0.62 * ART)
+    part.add(legs_, gradient(part.size, TIN, TIN_DARK), 90, soft=1.0)
+    body = part.layer()
+    body.box(MARGIN + 0.3 * ART, MARGIN + 0.45 * ART, 1.4 * ART, 1.1 * ART, radius=0.06 * ART)
+    part.add(body, (30, 31, 35), 215, soft=3.0)
+    dot = part.layer()
+    dot.circle(MARGIN + 0.55 * ART, MARGIN + 1.3 * ART, 0.08 * ART)
+    part.add(dot, (22, 23, 26), 205, soft=1.0)
+    text = part.layer()
+    size = 0.26 * ART
+    text.text("VD40", MARGIN + ART - text_width("VD40", size) / 2, MARGIN + 0.75 * ART, size, 2.0)
+    part.add(text, (150, 154, 160), 216)
+    return part
+
+
 def solderer():
     """Draw the Solderer, a unit facing right: a dark body on four legs of tin, with a core that lights and the iron."""
     part = Part(1, 1, turns=True)
@@ -573,9 +982,9 @@ def solderer():
     return part
 
 
-PARTS = (("resistor", resistor), ("diode", diode), ("led", led), ("capacitor", capacitor), ("coil", coil),
-         ("microprocessor", microprocessor), ("transformer", transformer),
-         ("solderer", solderer))
+PARTS = (("resistor", resistor), ("diode", diode), ("led", led), ("fuse", fuse), ("capacitor", capacitor),
+         ("coil", coil), ("transistor", transistor), ("microprocessor", microprocessor),
+         ("transformer", transformer), ("solderer", solderer))
 
 
 def part_files():
@@ -634,28 +1043,20 @@ def generate(resources):
     parts, sheet = part_files()
     files.update(parts)
     files.update(effect_files())
-    boards = sorted((resources / "boards").glob("*.json"))
-    boards = [path for path in boards if path.name != "provenance.json"]
+    themes = read_themes(resources)
+    boards = sorted(SOURCES.glob("*.json"))
     if not boards:
-        fail(f"no board file in {resources / 'boards'}")
+        fail(f"no board file in {SOURCES}")
     written = []
     for path in boards:
-        board, picture = board_files(path)
-        files.update(board)
-        written += [Path(name).name for name in board]
-        previews[path.stem] = (json.loads(path.read_text(encoding="utf-8")), picture, sheet, json.loads(
-            parts["parts/parts.json"]))
-    hand = {"author": "Byron 3D Games Studio", "source": "hand-made", "license": "GPL-3.0-or-later",
-            "tools": ["Claude"], "comment": "The layout of a board, written by hand"}
-    boards_provenance = json.loads(provenance(written, "Written by game/src/assets/generate-board.py"))
-    for path in boards:
-        boards_provenance["files"][path.name] = hand
-    boards_provenance["files"] = dict(sorted(boards_provenance["files"].items()))
-    files["boards/provenance.json"] = (json.dumps(boards_provenance, indent=2) + "\n").encode("utf-8")
-    files["parts/provenance.json"] = provenance(["parts.png", "parts-normal.png", "parts.json"],
-                                                "Written by game/src/assets/generate-board.py")
-    files["effects/provenance.json"] = provenance(["glow.png"],
-                                                  "Written by game/src/assets/generate-board.py")
+        made, board, picture = board_files(path, themes)
+        files.update(made)
+        written += [Path(name).name for name in made]
+        previews[path.stem] = (board, picture, sheet, json.loads(parts["parts/parts.json"]))
+    comment = "Written by game/src/assets/generate-board.py"
+    files["boards/provenance.json"] = provenance(written, comment)
+    files["parts/provenance.json"] = provenance(["parts.png", "parts-normal.png", "parts.json"], comment)
+    files["effects/provenance.json"] = provenance(["glow.png"], comment)
     return files, previews
 
 

@@ -33,6 +33,7 @@ import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
+import com.b3dgs.voltagedamper.view.Theme;
 import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
@@ -42,6 +43,9 @@ import com.b3dgs.voltagedamper.world.World;
  */
 final class CommanderTest
 {
+    /** The theme of the tests, the default one of the game. */
+    private static final Theme THEME = new Theme("green", 0x0D5238, 0x1B1F26, 0x747C88, 0xFFF4E0, 0xFFB040, 0x50E0FF,
+                                                 0xD6AC4A);
     /** Precision of a place. */
     private static final double PRECISION = 1.0E-6;
     /** Duration of a step, in seconds. */
@@ -62,7 +66,7 @@ final class CommanderTest
     /** The view, on a frame of 1280 by 720. */
     private final BoardView view = new BoardView(board.width(), board.height());
     /** The interface, which needs no picture to place its map. */
-    private final Hud hud = new Hud(board, world, null, null);
+    private final Hud hud = new Hud(board, world, null, null, THEME, THEME);
     /** The controls of the view. */
     private final Controls controls = new Controls(resources);
     /** The state of the actions. */
@@ -182,7 +186,7 @@ final class CommanderTest
     @Test
     void testMouse()
     {
-        click(PointerButton.RIGHT, 18.5, 24.5);
+        click(PointerButton.RIGHT, 19.5, 24.5);
 
         assertFalse(unit.isMoving());
 
@@ -190,10 +194,10 @@ final class CommanderTest
 
         assertEquals(0, marks.getSelected());
 
-        click(PointerButton.RIGHT, 18.5, 24.5);
+        click(PointerButton.RIGHT, 19.5, 24.5);
 
         assertTrue(unit.isMoving());
-        assertEquals(18.5, unit.getPathX(unit.getPathLength() - 1), PRECISION);
+        assertEquals(19.5, unit.getPathX(unit.getPathLength() - 1), PRECISION);
         assertEquals(24.5, unit.getPathY(unit.getPathLength() - 1), PRECISION);
         assertEquals(0.0, marks.getRefusal(), PRECISION);
 
@@ -250,7 +254,7 @@ final class CommanderTest
     @Test
     void testTouch()
     {
-        tap(18.5, 24.5);
+        tap(19.5, 24.5);
 
         assertFalse(unit.isMoving());
 
@@ -258,11 +262,11 @@ final class CommanderTest
 
         assertEquals(0, marks.getSelected());
 
-        tap(18.5, 24.5);
+        tap(19.5, 24.5);
 
         assertEquals(0, marks.getSelected());
         assertTrue(unit.isMoving());
-        assertEquals(18.5, unit.getPathX(unit.getPathLength() - 1), PRECISION);
+        assertEquals(19.5, unit.getPathX(unit.getPathLength() - 1), PRECISION);
 
         tap(RELAY_X + 1.3, RELAY_Y);
 
@@ -372,5 +376,30 @@ final class CommanderTest
         step(Game.RATE);
 
         assertEquals(0.0, marks.getRefusal(), PRECISION);
+    }
+
+    /**
+     * Test that a tap on the button of the themes is no order for the selected unit.
+     */
+    @Test
+    void testThemeButton()
+    {
+        tap(unit.getX() + 0.2, unit.getY());
+
+        assertEquals(0, marks.getSelected());
+
+        input.setPointer(0, 286.0, 684.0, true, true);
+        input.press(PointerButton.LEFT);
+        step(3);
+        input.setPointer(0, 286.0, 684.0, false, false);
+        input.release(PointerButton.LEFT);
+        step(1);
+
+        assertFalse(unit.isMoving());
+        assertEquals(0, marks.getSelected());
+
+        tap(view.toCellX(386.0), view.toCellY(684.0));
+
+        assertTrue(unit.isMoving());
     }
 }

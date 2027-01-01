@@ -39,8 +39,9 @@ import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.UnitStart;
 
 /**
- * The textures of a board, written by {@code game/src/assets/generate-board.py}: the board in squares of
- * {@value #CHUNK} cells with their relief, the sheet of the components with its relief, the small picture of the
+ * The textures of a board in the colors of a theme, written by {@code game/src/assets/generate-board.py}: the board
+ * in squares of {@value #CHUNK} cells with their relief, the sheet of the components with its relief, the small
+ * picture of the
  * whole board and the glow of a pulse, with the shapes drawn beside them. Their owner closes them.
  */
 public final class BoardTextures implements AutoCloseable
@@ -103,10 +104,11 @@ public final class BoardTextures implements AutoCloseable
      * @param resources The game resources.
      * @param store The store of the renderer.
      * @param board The board.
+     * @param theme The name of the theme of its pictures.
      * @throws DefinitionException If a file is invalid, or a component or a unit in place has no picture.
      * @throws ResourceException If a file cannot be read.
      */
-    public BoardTextures(Resources resources, TextureStore store, Board board)
+    public BoardTextures(Resources resources, TextureStore store, Board board, String theme)
     {
         super();
         this.store = store;
@@ -115,6 +117,7 @@ public final class BoardTextures implements AutoCloseable
         chunks = new int[columns * rows];
         reliefs = new int[columns * rows];
         final String prefix = BoardLoader.FOLDER + "/" + board.name() + SEPARATOR;
+        final String colored = prefix + theme + SEPARATOR;
         shapes = new Shapes(store);
         boolean loaded = false;
         try
@@ -123,12 +126,13 @@ public final class BoardTextures implements AutoCloseable
             {
                 for (int column = 0; column < columns; column++)
                 {
-                    final String name = prefix + column + SEPARATOR + row;
-                    chunks[row * columns + column] = load(resources, new ResourceKey(name + ".png"));
-                    reliefs[row * columns + column] = load(resources, new ResourceKey(name + "-normal.png"));
+                    final String place = column + SEPARATOR + row;
+                    chunks[row * columns + column] = load(resources, new ResourceKey(colored + place + ".png"));
+                    final ResourceKey relief = new ResourceKey(prefix + place + "-normal.png");
+                    reliefs[row * columns + column] = load(resources, relief);
                 }
             }
-            map = load(resources, new ResourceKey(prefix + "map.png"));
+            map = load(resources, new ResourceKey(colored + "map.png"));
             sheet = load(resources, SHEET_PICTURE);
             sheetRelief = load(resources, SHEET_RELIEF);
             glow = load(resources, GLOW_PICTURE);

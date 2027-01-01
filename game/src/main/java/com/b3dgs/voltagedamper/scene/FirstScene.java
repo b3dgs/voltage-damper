@@ -16,6 +16,8 @@
  */
 package com.b3dgs.voltagedamper.scene;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
@@ -31,12 +33,15 @@ import com.b3dgs.voltagedamper.input.Controls;
 import com.b3dgs.voltagedamper.view.BoardScreen;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Marks;
+import com.b3dgs.voltagedamper.view.Theme;
+import com.b3dgs.voltagedamper.view.Themes;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
  * The initial scene: the board {@value #BOARD_NAME} under its zooming view and its interface, with the fields of power
- * and the units that obey in them, and the pulses of current on its traces. Its state changes only in {@link
- * #update(double)}, at the fixed rate of the game, and {@link #render(double, double)} reads it.
+ * and the units that obey in them, and the pulses of current on its traces, in a theme of colors the player changes.
+ * Its state changes only in {@link #update(double)}, at the fixed rate of the game, and
+ * {@link #render(double, double)} reads it.
  */
 public final class FirstScene implements Scene
 {
@@ -63,6 +68,10 @@ public final class FirstScene implements Scene
     private final Controls controls;
     /** The orders of the player. */
     private final Commander commander;
+    /** The themes of the colors. */
+    private final List<Theme> themes;
+    /** The rank of the current theme. */
+    private int themeRank;
     /** What the board shows, from {@link #enter()} to {@link #exit()}. */
     private BoardScreen screen;
     /** Number of update steps since the start. */
@@ -88,6 +97,7 @@ public final class FirstScene implements Scene
         pulses = new Pulses(board);
         view = new BoardView(board.width(), board.height());
         world = new World(board);
+        themes = Themes.load(resources);
         controls = new Controls(resources);
         commander = new Commander(controls.getInput(), world);
         context.addInput(controls.getInput());
@@ -101,7 +111,7 @@ public final class FirstScene implements Scene
     public void enter()
     {
         platform.setLogicalSize(new LogicalSize(platform.getSurfaceWidth(), platform.getSurfaceHeight()));
-        screen = new BoardScreen(resources, store, board, world);
+        screen = createScreen();
         fitFrame();
     }
 
@@ -121,6 +131,14 @@ public final class FirstScene implements Scene
             fitFrame();
             controls.update(view, screen.getHud(), stepSeconds);
             commander.update(view, screen.getHud(), stepSeconds);
+            if (controls.takeThemeChange())
+            {
+                themeRank = (themeRank + 1) % themes.size();
+                screen.close();
+                screen = null;
+                screen = createScreen();
+                fitFrame();
+            }
         }
         world.update(stepSeconds);
     }
@@ -185,6 +203,26 @@ public final class FirstScene implements Scene
     }
 
     /**
+     * Get the controls of the player.
+     * 
+     * @return The controls.
+     */
+    public Controls getControls()
+    {
+        return controls;
+    }
+
+    /**
+     * Get the current theme.
+     * 
+     * @return The theme.
+     */
+    public Theme getTheme()
+    {
+        return themes.get(themeRank);
+    }
+
+    /**
      * Get the match played on the board.
      * 
      * @return The match.
@@ -212,6 +250,23 @@ public final class FirstScene implements Scene
     public Pulses getPulses()
     {
         return pulses;
+    }
+
+    /**
+     * Load what the board shows in the current theme.
+     * 
+     * @return What the board shows.
+     */
+    private BoardScreen createScreen()
+    {
+        final BoardScreen created = new BoardScreen(resources,
+                                                    store,
+                                                    board,
+                                                    world,
+                                                    themes.get(themeRank),
+                                                    themes.get((themeRank + 1) % themes.size()));
+        created.getHud().resize(view.getFrameHeight());
+        return created;
     }
 
     /**

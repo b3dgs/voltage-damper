@@ -47,6 +47,9 @@ import com.b3dgs.voltagedamper.world.World;
  */
 final class BoardScreenTest
 {
+    /** The theme of the tests, the default one of the game. */
+    private static final Theme THEME = new Theme("green", 0x0D5238, 0x1B1F26, 0x747C88, 0xFFF4E0, 0xFFB040, 0x50E0FF,
+                                                 0xD6AC4A);
     /** Precision of a place. */
     private static final double PRECISION = 1.0E-6;
     /** The textures of the board of the game: 6 squares and their relief, the map, the sheet, its relief, the glow, and the one of the shapes. */
@@ -77,7 +80,7 @@ final class BoardScreenTest
     @Test
     void testTexturesReleased()
     {
-        final BoardTextures textures = new BoardTextures(resources, store, board);
+        final BoardTextures textures = new BoardTextures(resources, store, board, THEME.name());
 
         assertEquals(TEXTURES, store.getCreated());
         assertEquals(TEXTURES, store.getAlive());
@@ -100,19 +103,21 @@ final class BoardScreenTest
     {
         store.failAt(5);
 
-        assertThrows(IllegalStateException.class, () -> new BoardTextures(resources, store, board));
+        final String theme = THEME.name();
+
+        assertThrows(IllegalStateException.class, () -> new BoardTextures(resources, store, board, theme));
         assertEquals(4, store.getCreated());
         assertEquals(0, store.getAlive());
 
         store.failAt(4 + 1 + 3);
 
-        assertThrows(IllegalStateException.class, () -> new BoardScreen(resources, store, board, world));
+        assertThrows(IllegalStateException.class, () -> new BoardScreen(resources, store, board, world, THEME, THEME));
         assertEquals(0, store.getAlive());
 
         final Board unknown = new Board("unknown", 16, 16, List.of(), List.of(), List.of(), List.of(), List.of());
         store.failAt(0);
 
-        assertThrows(ResourceException.class, () -> new BoardScreen(resources, store, unknown, world));
+        assertThrows(ResourceException.class, () -> new BoardScreen(resources, store, unknown, world, THEME, THEME));
         assertEquals(0, store.getAlive());
 
         final Footprint footprint = new Footprint("A", 1, 1, 2, 1, false);
@@ -127,7 +132,7 @@ final class BoardScreenTest
 
         final World valves = new World(valve);
 
-        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, valve, valves));
+        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, valve, valves, THEME, THEME));
         assertEquals(0, store.getAlive());
 
         final Board stranger = new Board("radio",
@@ -141,7 +146,8 @@ final class BoardScreenTest
 
         final World strangers = new World(stranger);
 
-        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, stranger, strangers));
+        assertThrows(DefinitionException.class,
+                     () -> new BoardScreen(resources, store, stranger, strangers, THEME, THEME));
         assertEquals(0, store.getAlive());
     }
 
@@ -157,7 +163,7 @@ final class BoardScreenTest
         final Pulses pulses = new Pulses(board);
         final CommandBuffer commands = new CommandBuffer(1280, 720, 4096);
         final RenderCommand command = new RenderCommand();
-        try (BoardScreen screen = new BoardScreen(resources, store, board, world))
+        try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME))
         {
             screen.render(commands, view, pulses, marks, 1.0);
 
@@ -248,7 +254,7 @@ final class BoardScreenTest
     @Test
     void testField()
     {
-        try (BoardScreen screen = new BoardScreen(resources, store, board, world))
+        try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME))
         {
             final int glows = count(screen, BoardPainter.LAYER_GLOW);
             count(screen, BoardPainter.LAYER_GLOW);
@@ -279,7 +285,7 @@ final class BoardScreenTest
     @Test
     void testMarks()
     {
-        try (BoardScreen screen = new BoardScreen(resources, store, board, world))
+        try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME))
         {
             assertEquals(2, count(screen, BoardPainter.LAYER_UNITS));
             assertEquals(0, count(screen, BoardPainter.LAYER_MARKS));
@@ -322,6 +328,36 @@ final class BoardScreenTest
             marks.hideCursor();
 
             assertEquals(2, count(screen, BoardPainter.LAYER_MARKS));
+        }
+    }
+
+    /**
+     * Test that the board has its pictures in each theme of the game, and that the interface has the button of the
+     * themes next to its gauge, at the size of the frame.
+     */
+    @Test
+    void testThemes()
+    {
+        final List<Theme> themes = Themes.load(resources);
+        for (int i = 0; i < themes.size(); i++)
+        {
+            final Theme theme = themes.get(i);
+            final CountingStore counting = new CountingStore();
+            try (BoardScreen screen = new BoardScreen(resources, counting, board, world, theme, themes.get(0)))
+            {
+                assertEquals(TEXTURES, counting.getAlive(), theme.name());
+                assertTrue(screen.getHud().isOnThemeButton(286.0, 684.0));
+                assertFalse(screen.getHud().isOnThemeButton(263.0, 684.0));
+                assertFalse(screen.getHud().isOnThemeButton(286.0, 661.0));
+                assertFalse(screen.getHud().isOnThemeButton(308.0, 684.0));
+                assertFalse(screen.getHud().isOnThemeButton(286.0, 706.0));
+
+                screen.getHud().resize(1440);
+
+                assertTrue(screen.getHud().isOnThemeButton(572.0, 1368.0));
+                assertFalse(screen.getHud().isOnThemeButton(286.0, 684.0));
+            }
+            assertEquals(0, counting.getAlive());
         }
     }
 }
