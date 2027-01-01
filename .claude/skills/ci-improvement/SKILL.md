@@ -25,11 +25,11 @@ documents. macOS only by hand with the input `macos`.
 
 ## A failed run
 
-- [ ] Find the job and the step: `gh api "repos/b3dgs/sample-project/actions/runs/<id>/jobs?per_page=100" --jq '.jobs[] | select(.conclusion=="failure") | .name, (.steps[] | select(.conclusion=="failure") | .name)'`.
-- [ ] Its log: `gh api repos/b3dgs/sample-project/actions/jobs/<job id>/logs > <scratchpad>/job.log`, then grep
+- [ ] Find the job and the step: `gh api "repos/b3dgs/voltage-damper/actions/runs/<id>/jobs?per_page=100" --jq '.jobs[] | select(.conclusion=="failure") | .name, (.steps[] | select(.conclusion=="failure") | .name)'`.
+- [ ] Its log: `gh api repos/b3dgs/voltage-damper/actions/jobs/<job id>/logs > <scratchpad>/job.log`, then grep
   `ERROR`, `FAIL`, `##[error]`. Never read the log whole.
 - [ ] Not a defect of the code: a 429 of Maven Central or a runner lost in a setup step (run the failed jobs again
-  once: `gh api -X POST repos/b3dgs/sample-project/actions/runs/<id>/rerun-failed-jobs`); a macOS job without runner.
+  once: `gh api -X POST repos/b3dgs/voltage-damper/actions/runs/<id>/rerun-failed-jobs`); a macOS job without runner.
 - [ ] Reproduce the step locally with the same JDK and the engine of `scripts/engine.env` before changing anything.
   A failure seen only on Windows or with JDK 25 is read from its log; say what could not be run here.
 
@@ -54,7 +54,7 @@ documents. macOS only by hand with the input `macos`.
   game adds its own (a website, generators) and a shared one may differ there: compare before copying a change,
   and make it in the games too, or say in the report that it waits there.
 - [ ] Report the wall time and the job minutes before and after, from real runs
-  (`gh api "repos/b3dgs/sample-project/actions/runs?per_page=30"`), and the jobs that only the CI can prove.
+  (`gh api "repos/b3dgs/voltage-damper/actions/runs?per_page=30"`), and the jobs that only the CI can prove.
 
 ## Measured
 
@@ -67,4 +67,4 @@ documents. macOS only by hand with the input `macos`.
 
 The engine installation is the longest step of a build of the template: a build that restores its cache takes
 3 to 4 minutes of wall time. The times grow with the tests of the game: those of `game` set the time of every
-pull request, so keep each test headless and short. Refresh these with `gh api "repos/b3dgs/sample-project/actions/workflows/build.yml/runs?branch=main&status=success&per_page=10"` and the jobs of a run; they are orders of magnitude, on the runners of GitHub.
+pull request, so keep each test headless and short. Refresh these with `gh api "repos/b3dgs/voltage-damper/actions/workflows/build.yml/runs?branch=main&status=success&per_page=10"` and the jobs of a run; they are orders of magnitude, on the runners of GitHub.

@@ -43,7 +43,7 @@ class CheckSonarTest(unittest.TestCase):
 
     def test_project(self):
         """The analysis goes to the project of the game."""
-        self.assertEqual("b3dgs_sample-project", SONAR.PROJECT)
+        self.assertEqual("b3dgs_voltage-damper", SONAR.PROJECT)
 
 
 class BuildTest(unittest.TestCase):

@@ -5,13 +5,13 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Sample</string>
+    <string>Voltage Damper</string>
     <key>CFBundleExecutable</key>
-    <string>Sample</string>
+    <string>VoltageDamper</string>
     <key>CFBundleIdentifier</key>
-    <string>com.b3dgs.sample</string>
+    <string>com.b3dgs.voltagedamper</string>
     <key>CFBundleName</key>
-    <string>Sample</string>
+    <string>VoltageDamper</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>

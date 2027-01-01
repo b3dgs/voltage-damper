@@ -41,8 +41,8 @@ val robovmHome: Provider<Directory> = layout.dir(unpackRobovm.map { it.destinati
 
 // What the tasks of an application of the engine read.
 extra["robovmHome"] = robovmHome
-extra["iosMainClass"] = "com.b3dgs.sample.ios.GameApplication"
-extra["iosName"] = "Sample"
+extra["iosMainClass"] = "com.b3dgs.voltagedamper.ios.GameApplication"
+extra["iosName"] = "VoltageDamper"
 extra["iosPlist"] = file("Info.plist")
 apply(from = engineIos.resolve("gradle/application.gradle.kts"))
 

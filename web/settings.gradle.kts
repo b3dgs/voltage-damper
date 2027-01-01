@@ -14,7 +14,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "sample-web"
+rootProject.name = "voltage-damper-web"
 
 // The browser front-end of the engine: the projects of its own Gradle build, compiled from the pinned checkout.
 val engine = file(providers.gradleProperty("engineDir").orElse("../../lionengine").get()).resolve("web")

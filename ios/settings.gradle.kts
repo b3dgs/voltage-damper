@@ -25,5 +25,5 @@ dependencyResolutionManagement {
         create("libs") { from(files(engine.resolve("gradle/libs.versions.toml"))) }
     }
 }
-rootProject.name = "sample-ios"
+rootProject.name = "voltage-damper-ios"
 includeBuild(engine)

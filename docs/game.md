@@ -1,4 +1,4 @@
-# Sample game design
+# Voltage Damper game design
 
 ## REQ-01 Initial scene
 
@@ -9,12 +9,12 @@ activity window, hides system bars and resumes after backgrounding. iOS fills it
 window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
-[FirstScene](../game/src/main/java/com/b3dgs/sample/scene/FirstScene.java): it counts
+[FirstScene](../game/src/main/java/com/b3dgs/voltagedamper/scene/FirstScene.java): it counts
 the update steps and the simulated seconds, and draws an empty frame.
 
 ## Launch
 
-[Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) gives the launchers
+[Game.java](../game/src/main/java/com/b3dgs/voltagedamper/Game.java) gives the launchers
 of the engine all they need, the same on every platform:
 
 - `Game.createOptions()`, the `LaunchOptions`: the title of the strings in the
@@ -40,15 +40,15 @@ on the headless platform of `lionengine-test-support`.
 
 ## Packages
 
-Each module has its own package tree under `com.b3dgs.sample`, one package per
+Each module has its own package tree under `com.b3dgs.voltagedamper`, one package per
 responsibility, each with its `package-info.java`; a test is in the package of
 the class it tests. The shared logic of the `game` module:
 
 | Package | Role | May call |
 |---|---|---|
-| `com.b3dgs.sample` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.sample.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
-| `com.b3dgs.sample.strings` | The texts the player sees: `Strings` | The engine |
+| `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
+| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | The engine |
+| `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`, `view`, `input`,
 `audio`, `save`) with its row here; no package calls the root one. The resources
@@ -60,7 +60,7 @@ the playtest hooks of `editor` from its actions and trait factories.
 
 ## Update rate
 
-`Game.RATE` in [Game.java](../game/src/main/java/com/b3dgs/sample/Game.java) is
+`Game.RATE` in [Game.java](../game/src/main/java/com/b3dgs/voltagedamper/Game.java) is
 the one place that sets the fixed steps per second (60). The loop takes it
 from the launch options, the engine defaults otherwise (no frame rate cap:
 the display paces the frames). `GameTest` runs the logic on a simulated clock
@@ -125,7 +125,7 @@ block of android/build.gradle.kts), of the iOS application (resources of ios/bui
 ## Editor
 
 The `editor` module is the engine editor with the extensions of this game,
-never shipped: `java -jar editor/target/sample-editor.jar` opens its window, or
+never shipped: `java -jar editor/target/voltage-damper-editor.jar` opens its window, or
 runs a command (`validate`, `serve`, `playtest`, `render`; `help` lists them). The root `.mcp.json` declares the agent server
 `editor` on the game data; it needs `mvn -q -DskipTests package` first.
 The playtest hook runs the initial scene, named `first-scene` in a script, and
