@@ -137,6 +137,7 @@ interface LevelPen
   void circle(double x, double y, double radius)
   void text(String text, double x, double y)
   void sprite(ObjectSprite sprite, int frame, double x, double y, boolean mirror)
+  void tile(ResourceKey tileset, int tile, double x, double y)
 record LevelShown(ResourceKey key, Resources resources, Level level, LevelObject selected)
 record ObjectSprite(ResourceKey sheet, String animation)
 final class PagesData
@@ -243,6 +244,7 @@ interface ViewScene
   default void close()
 final class Workspace
   Workspace(EditorRegistry registry, List<File> folders)
+  Workspace(EditorRegistry registry, List<File> folders, WorkspaceProgress progress)
   EditorRegistry getRegistry()
   List<File> getFolders()
   List<ProjectFile> getFiles()
@@ -278,6 +280,8 @@ enum WorkspaceChange
   PROBLEM, OPENED, CHANGED, SAVED, RELOADED, CONFLICT, CLOSED, FILES
 interface WorkspaceListener
   void notifyWorkspaceChanged(WorkspaceChange change, File file)
+interface WorkspaceProgress
+  void advance(int done, int total)
 
 package com.b3dgs.lionengine.editor.inspector
 
@@ -305,6 +309,7 @@ final class InspectorModel
   OperationGroup setAlternative(InspectorRow row, int alternative, ValuePrompt prompt)
   OperationGroup setRange(InspectorRow range, boolean split)
   List<String> getResourceKeys()throws IOException
+  List<String> getResourceKeys(String pointer)throws IOException
 final class InspectorRow
   RowKind getKind()
   String getName()
