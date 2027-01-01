@@ -176,7 +176,7 @@ final class WorldTest
         assertFalse(unit.isDormant());
         assertTrue(unit.isControlled());
         assertTrue(unit.isMoving());
-        assertEquals(Unit.REFILL / Unit.CHARGE, unit.getCharge(), 0.01);
+        assertEquals(Unit.REFILL / Unit.FULL_CHARGE, unit.getCharge(), 0.01);
 
         play(5.0);
 
@@ -198,7 +198,7 @@ final class WorldTest
         assertFalse(unit.isControlled());
         assertEquals(27.5, unit.getX(), PRECISION);
 
-        play(Unit.CHARGE - 3.5);
+        play(Unit.FULL_CHARGE - 3.5);
         world.getGrid().toggle(RELAY);
 
         assertTrue(world.order(0, 45.5, 1.5));

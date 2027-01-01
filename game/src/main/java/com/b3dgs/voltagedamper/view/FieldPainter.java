@@ -33,7 +33,7 @@ final class FieldPainter implements AutoCloseable
     /** Pixels per cell of the picture of the dark. */
     private static final int SCALE = 8;
     /** Opacity of the dark out of the field, from 0 to 255. */
-    private static final double DARK = 150.0;
+    private static final double DARK_ALPHA = 150.0;
     /** Color of the dark, without its opacity. */
     private static final int DARK_COLOR = 0x04070C;
     /** Width of the change from the light to the dark, in cells. */
@@ -174,7 +174,7 @@ final class FieldPainter implements AutoCloseable
             for (int column = 0; column < width; column++)
             {
                 final double out = getDistance((column + 0.5) / SCALE, y);
-                final int alpha = (int) (DARK * Math.min(1.0, Math.max(0.0, out / SOFT)));
+                final int alpha = (int) (DARK_ALPHA * (out > 0.0 ? Math.min(1.0, out / SOFT) : 0.0));
                 pixels[row * width + column] = alpha << ALPHA_SHIFT | DARK_COLOR;
             }
         }

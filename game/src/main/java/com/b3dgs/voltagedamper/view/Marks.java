@@ -25,7 +25,7 @@ import com.b3dgs.voltagedamper.world.World;
 public final class Marks
 {
     /** Time a refused order shows, in seconds. */
-    public static final double REFUSAL = 0.6;
+    public static final double REFUSAL_TIME = 0.6;
 
     /** The rank of the selected unit. */
     private int selected = World.NONE;
@@ -78,7 +78,7 @@ public final class Marks
      */
     public void refuse(double x, double y)
     {
-        refusal = REFUSAL;
+        refusal = REFUSAL_TIME;
         refusedX = x;
         refusedY = y;
     }
@@ -151,7 +151,7 @@ public final class Marks
      */
     public double getRefusal()
     {
-        return refusal / REFUSAL;
+        return refusal / REFUSAL_TIME;
     }
 
     /**

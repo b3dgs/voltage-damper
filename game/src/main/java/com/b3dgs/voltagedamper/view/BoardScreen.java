@@ -55,22 +55,10 @@ public final class BoardScreen implements AutoCloseable
     {
         super();
         textures = new BoardTextures(resources, store, board);
-        boolean loaded = false;
-        try
-        {
-            painter = new BoardPainter(board, world.getGrid(), textures, textures.getShapes());
-            field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
-            units = new UnitPainter(world, textures, textures.getShapes());
-            hud = new Hud(board, world, textures, textures.getShapes());
-            loaded = true;
-        }
-        finally
-        {
-            if (!loaded)
-            {
-                textures.close();
-            }
-        }
+        painter = new BoardPainter(board, world.getGrid(), textures, textures.getShapes());
+        field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
+        units = new UnitPainter(world, textures, textures.getShapes());
+        hud = new Hud(board, world, textures, textures.getShapes());
     }
 
     /**

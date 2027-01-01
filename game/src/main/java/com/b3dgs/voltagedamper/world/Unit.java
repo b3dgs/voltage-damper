@@ -29,7 +29,7 @@ public final class Unit
     /** Speed, in cells per second. */
     public static final double SPEED = 5.0;
     /** Time a full charge lasts out of every field, in seconds. */
-    public static final double CHARGE = 20.0;
+    public static final double FULL_CHARGE = 20.0;
     /** Seconds of charge won by each second in a field. */
     public static final double REFILL = 4.0;
     /** The center of a cell. */
@@ -50,7 +50,7 @@ public final class Unit
     /** The vertical part of the way the unit faces. */
     private double facingY;
     /** What is left of the charge, in seconds. */
-    private double charge = CHARGE;
+    private double charge = FULL_CHARGE;
     /** <code>true</code> in a field of power. */
     private boolean controlled;
 
@@ -100,7 +100,7 @@ public final class Unit
         controlled = inField;
         if (inField)
         {
-            charge = Math.min(CHARGE, charge + REFILL * stepSeconds);
+            charge = Math.min(FULL_CHARGE, charge + REFILL * stepSeconds);
         }
         else
         {
@@ -203,7 +203,7 @@ public final class Unit
      */
     public double getCharge()
     {
-        return charge / CHARGE;
+        return charge / FULL_CHARGE;
     }
 
     /**

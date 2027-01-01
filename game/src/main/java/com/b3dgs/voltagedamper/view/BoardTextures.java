@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Placement;
+import com.b3dgs.voltagedamper.board.UnitStart;
 
 /**
  * The textures of a board, written by {@code game/src/assets/generate-board.py}: the board in squares of
@@ -102,7 +103,7 @@ public final class BoardTextures implements AutoCloseable
      * @param resources The game resources.
      * @param store The store of the renderer.
      * @param board The board.
-     * @throws DefinitionException If a file is invalid, or a component in place has no picture.
+     * @throws DefinitionException If a file is invalid, or a component or a unit in place has no picture.
      * @throws ResourceException If a file cannot be read.
      */
     public BoardTextures(Resources resources, TextureStore store, Board board)
@@ -135,6 +136,10 @@ public final class BoardTextures implements AutoCloseable
             for (final Placement placement : board.placements())
             {
                 getPart(placement.part());
+            }
+            for (final UnitStart unit : board.units())
+            {
+                getPart(unit.kind());
             }
             loaded = true;
         }

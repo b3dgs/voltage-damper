@@ -125,7 +125,9 @@ final class BoardScreenTest
                                       List.of(),
                                       List.of());
 
-        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, valve, new World(valve)));
+        final World valves = new World(valve);
+
+        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, valve, valves));
         assertEquals(0, store.getAlive());
 
         final Board stranger = new Board("radio",
@@ -137,8 +139,9 @@ final class BoardScreenTest
                                          List.of(),
                                          List.of(new UnitStart("stranger", 1, 1)));
 
-        assertThrows(DefinitionException.class,
-                     () -> new BoardScreen(resources, store, stranger, new World(stranger)));
+        final World strangers = new World(stranger);
+
+        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, stranger, strangers));
         assertEquals(0, store.getAlive());
     }
 
@@ -308,7 +311,7 @@ final class BoardScreenTest
 
             assertEquals(4, count(screen, BoardPainter.LAYER_MARKS));
 
-            marks.update(Marks.REFUSAL);
+            marks.update(Marks.REFUSAL_TIME);
 
             assertEquals(2, count(screen, BoardPainter.LAYER_MARKS));
 

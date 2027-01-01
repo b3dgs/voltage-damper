@@ -53,7 +53,7 @@ public final class Hud
     /** Color of a unit out of the field of power on the map. */
     private static final int OUT = 0xFFFFB030;
     /** Side of a unit on the map, in reference pixels. */
-    private static final double UNIT = 5.0;
+    private static final double DOT = 5.0;
     /** Color of the mark of the default zoom on the gauge. */
     private static final int MARK = 0xFFFFB040;
 
@@ -163,7 +163,7 @@ public final class Hud
                 .scale((float) unit, (float) unit)
                 .layer(LAYER);
         final double cell = mapWidth / board.width();
-        final double side = UNIT * unit;
+        final double side = DOT * unit;
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             final Unit placed = world.getUnit(i);
