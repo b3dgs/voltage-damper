@@ -52,8 +52,14 @@ final class RingPainter
     private static final double PICTURE = 44.0;
     /** Distance from the center of a choice up to the one of its picture, in reference pixels. */
     private static final double PICTURE_UP = 8.0;
-    /** Height of the letters of a cost, in reference pixels. */
-    private static final double COST = 12.0;
+    /** Height of the digits of a cost, in reference pixels. */
+    private static final double COST = 13.0;
+    /** Digits of a cost. */
+    private static final int COST_DIGITS = 3;
+    /** Digits of the number of units to make. */
+    private static final int COUNT_DIGITS = 1;
+    /** Space around a number in its window, in reference pixels. */
+    private static final double NUMBER_AROUND = 3.0;
     /** Distance from the center of a choice down to its cost, in reference pixels. */
     private static final double COST_DOWN = 16.0;
     /** Height of the letters of a name, in reference pixels. */
@@ -62,7 +68,7 @@ final class RingPainter
     private static final double NAME_DOWN = 9.0;
     /** Space around a name, in reference pixels. */
     private static final double NAME_AROUND = 4.0;
-    /** Height of the letters of the number of units to make, in reference pixels. */
+    /** Height of the digits of the number of units to make, in reference pixels. */
     private static final double COUNT = 22.0;
 
     /** The match. */
@@ -75,8 +81,12 @@ final class RingPainter
     private final StrokeFont font;
     /** The names of what can be ordered. */
     private final Map<Buildable, String> names = new HashMap<>();
-    /** The number being written. */
-    private final StringBuilder number = new StringBuilder();
+    /** The painter of the numbers. */
+    private final Display display;
+    /** The color of the borders. */
+    private final int accent;
+    /** The color of the lit segments. */
+    private final int lit;
 
     /**
      * Create the painter.
@@ -84,14 +94,18 @@ final class RingPainter
      * @param world The match.
      * @param textures The textures, with the shapes and the font.
      * @param strings The texts.
+     * @param theme The theme of the colors.
      */
-    RingPainter(World world, BoardTextures textures, StringTable strings)
+    RingPainter(World world, BoardTextures textures, StringTable strings, Theme theme)
     {
         super();
         this.world = world;
         this.textures = textures;
         font = textures.getFont();
         shapes = textures.getShapes();
+        display = new Display(textures, textures.getShapes(), Hud.LAYER);
+        accent = Theme.opaque(theme.accent());
+        lit = Theme.opaque(theme.display());
         for (final Buildable kind : ComponentKind.values())
         {
             names.put(kind, strings.get(Strings.getPartKey(kind.getPart())));
@@ -107,9 +121,8 @@ final class RingPainter
      * 
      * @param commands The commands of the frame.
      * @param ring The ring.
-     * @param accent The color of its borders.
      */
-    void render(CommandBuffer commands, Ring ring, int accent)
+    void render(CommandBuffer commands, Ring ring)
     {
         if (ring.isOpen())
         {
@@ -129,10 +142,8 @@ final class RingPainter
             final Workshop workshop = world.getWorkshop(ring.getFootprint());
             if (workshop != null && workshop.getCount() > 0)
             {
-                number.setLength(0);
-                number.append(workshop.getCount());
-                shapes.color(CURRENT);
-                write(commands, number, ring.getCenterX(), ring.getCenterY() - COUNT * unit / 2.0, COUNT * unit);
+                final double top = ring.getCenterY() - COUNT * unit / 2.0;
+                writeNumber(commands, workshop.getCount(), COUNT_DIGITS, ring.getCenterX(), top, COUNT, unit, lit);
             }
         }
     }
@@ -160,10 +171,8 @@ final class RingPainter
         {
             commands.tint(DARK);
         }
-        number.setLength(0);
-        number.append(choice.getCost());
-        shapes.color(paid ? Counters.COPPER : Counters.MISSING);
-        write(commands, number, x, y + COST_DOWN * unit, COST * unit);
+        final int color = paid ? lit : Display.ALERT;
+        writeNumber(commands, choice.getCost(), COST_DIGITS, x, y + COST_DOWN * unit, COST, unit, color);
         final String name = names.get(choice);
         final double width = font.getWidth(name, LETTERS * unit) + 2.0 * NAME_AROUND * unit;
         final double top = y + (Ring.DISC + NAME_DOWN) * unit;
@@ -174,20 +183,41 @@ final class RingPainter
                              (float) width,
                              (float) ((LETTERS + 2.0 * NAME_AROUND) * unit));
         shapes.color(NAME);
-        write(commands, name, x, top, LETTERS * unit);
+        final double size = LETTERS * unit;
+        font.draw(commands, shapes, name, x - font.getWidth(name, size) / 2.0, top, size);
     }
 
     /**
-     * Write a text around a place.
+     * Write a number in a window of its own.
      * 
      * @param commands The commands of the frame.
-     * @param text The text.
+     * @param number The number.
+     * @param digits The count of its digits.
      * @param x Its center, in pixels.
-     * @param y The top of its letters, in pixels.
-     * @param size The height of its letters, in pixels.
+     * @param y The top of its digits, in pixels.
+     * @param height The height of its digits, in reference pixels.
+     * @param unit Pixels of the frame per reference pixel.
+     * @param color The color of the lit segments.
      */
-    private void write(CommandBuffer commands, CharSequence text, double x, double y, double size)
+    private void writeNumber(CommandBuffer commands,
+                             int number,
+                             int digits,
+                             double x,
+                             double y,
+                             double height,
+                             double unit,
+                             int color)
     {
-        font.draw(commands, shapes, text, x - font.getWidth(text, size) / 2.0, y, size);
+        final double size = height * unit;
+        final double around = NUMBER_AROUND * unit;
+        final double width = Display.getWidth(digits, size);
+        final double left = x - width / 2.0;
+        display.fill(commands,
+                     Display.WINDOW,
+                     left - around,
+                     y - around,
+                     width + 2.0 * around,
+                     size + 2.0 * around);
+        display.renderNumber(commands, number, digits, 0, left, y, size, color);
     }
 }

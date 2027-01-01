@@ -26,9 +26,12 @@ package com.b3dgs.voltagedamper.view;
  * @param lamp The color of the lamp over the view, as {@code 0xRRGGBB}.
  * @param power The color of a pulse of power, as {@code 0xRRGGBB}.
  * @param signal The color of a pulse of signal, as {@code 0xRRGGBB}.
- * @param accent The color of the borders of the interface, as {@code 0xRRGGBB}.
+ * @param accent The color of the borders of the choices, as {@code 0xRRGGBB}.
+ * @param display The color of what the displays of the interface light, the one seen the best over the mask, as
+ *            {@code 0xRRGGBB}.
  */
-public record Theme(String name, int mask, int bench, int ambient, int lamp, int power, int signal, int accent)
+public record Theme(String name, int mask, int bench, int ambient, int lamp, int power, int signal, int accent,
+                    int display)
 {
     /** What makes a color opaque. */
     private static final int OPAQUE = 0xFF000000;

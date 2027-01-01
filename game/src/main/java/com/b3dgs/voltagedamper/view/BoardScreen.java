@@ -68,9 +68,9 @@ public final class BoardScreen implements AutoCloseable
         painter = new BoardPainter(board, world, textures, textures.getShapes(), theme);
         field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
         units = new UnitPainter(world, textures, textures.getShapes());
-        sites = new SitePainter(world, textures);
+        sites = new SitePainter(world, textures, theme);
         hud = new Hud(board, world, textures, textures.getShapes(), theme, next);
-        orders = new OrderPainter(world, textures, strings, hud.getResetButton(), Theme.opaque(theme.accent()));
+        orders = new OrderPainter(world, textures, strings, hud.getResetButton(), theme);
     }
 
     /**

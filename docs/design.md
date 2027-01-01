@@ -91,6 +91,10 @@ for control of the circuit. Units obey only inside the field of a powered compon
 - **REQ-39 Light and shadow.** The board has effects of light and shadow that use what the engine offers to its
   fullest, and extra effects made with shaders, each one with a version for the renderer without a GPU.
 
+- **REQ-38 An interface of small displays.** The interface looks like micro-electronics: small displays of light-emitting
+  diodes, numbers of seven segments in a dark case, in the color with the best contrast against the color of the
+  board.
+
 ### Opponents
 
 - **REQ-40 Computer opponent.** The first opponent is a computer player, on the same rules as the player.
