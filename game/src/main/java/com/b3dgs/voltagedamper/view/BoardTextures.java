@@ -37,14 +37,15 @@ import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.UnitStart;
+import com.b3dgs.voltagedamper.effect.Relief;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
 
 /**
  * The textures of a board in the colors of a theme, written by {@code game/src/assets/generate-board.py}: the board
  * in squares of {@value #CHUNK} cells with their relief, the sheet of the components with its relief, the small
- * picture of the
- * whole board and the glow of a pulse, with the shapes drawn beside them. Their owner closes them.
+ * picture of the whole board, the shadows of the components, the glow of a pulse and the noise of the solder, with the
+ * shapes drawn beside them. Their owner closes them.
  */
 public final class BoardTextures implements AutoCloseable
 {
@@ -62,12 +63,20 @@ public final class BoardTextures implements AutoCloseable
     private static final ResourceKey SHEET_PICTURE = new ResourceKey("parts/parts.png");
     /** The relief of the sheet of the components. */
     private static final ResourceKey SHEET_RELIEF = new ResourceKey("parts/parts-normal.png");
+    /** The shadows of the sheet of the components. */
+    private static final ResourceKey SHEET_SHADOW = new ResourceKey("parts/parts-shadow.png");
+    /** The noise of the solder. */
+    private static final ResourceKey NOISE_PICTURE = new ResourceKey("effects/noise.png");
     /** The glow. */
     private static final ResourceKey GLOW_PICTURE = new ResourceKey("effects/glow.png");
     /** The format of the file of the components. */
     private static final String FORMAT = "game.parts";
     /** Member of the file of the components: its format. */
     private static final String KEY_FORMAT = "format";
+    /** Member of the file of the components: the width of the sheet or of a component. */
+    private static final String KEY_WIDTH = "width";
+    /** Member of the file of the components: the height of the sheet or of a component. */
+    private static final String KEY_HEIGHT = "height";
     /** Between the parts of the name of a picture. */
     private static final String SEPARATOR = "-";
     /** The most pixels of one picture. */
@@ -79,6 +88,10 @@ public final class BoardTextures implements AutoCloseable
     private boolean closed;
     /** Every texture created, to release. */
     private final List<Integer> created = new ArrayList<>();
+    /** The relief of the components, by name. */
+    private final Map<String, Relief> partReliefs = new HashMap<>();
+    /** The relief of the squares of the board, row after row from the top. */
+    private final List<Relief> chunkReliefs = new ArrayList<>();
     /** The places of the components in their sheet, by name. */
     private final Map<String, PartPicture> parts = new HashMap<>();
     /** The squares of the board, row after row from the top. */
@@ -93,6 +106,10 @@ public final class BoardTextures implements AutoCloseable
     private final int sheet;
     /** The relief of the sheet of the components. */
     private final int sheetRelief;
+    /** The shadows of the sheet of the components. */
+    private final int sheetShadow;
+    /** The noise of the solder. */
+    private final int noise;
     /** The small picture of the whole board. */
     private final int map;
     /** The glow. */
@@ -134,13 +151,17 @@ public final class BoardTextures implements AutoCloseable
                     final String place = column + SEPARATOR + row;
                     chunks[row * columns + column] = load(resources, new ResourceKey(colored + place + ".png"));
                     final ResourceKey relief = new ResourceKey(prefix + place + "-normal.png");
-                    reliefs[row * columns + column] = load(resources, relief);
+                    final int texture = load(resources, relief);
+                    reliefs[row * columns + column] = texture;
+                    chunkReliefs.add(Relief.ofSquare(texture, CHUNK_PIXELS));
                 }
             }
             map = load(resources, new ResourceKey(colored + "map.png"));
             sheet = load(resources, SHEET_PICTURE);
             sheetRelief = load(resources, SHEET_RELIEF);
+            sheetShadow = load(resources, SHEET_SHADOW);
             glow = load(resources, GLOW_PICTURE);
+            noise = load(resources, NOISE_PICTURE);
             readParts(resources);
             checkPictures(board);
             loaded = true;
@@ -176,6 +197,29 @@ public final class BoardTextures implements AutoCloseable
     public int getRelief(int column, int row)
     {
         return reliefs[row * columns + column];
+    }
+
+    /**
+     * Get where the relief of a square of the board is.
+     * 
+     * @param column The column of the square, from the left.
+     * @param row The row of the square, from the top.
+     * @return The relief.
+     */
+    public Relief getChunkRelief(int column, int row)
+    {
+        return chunkReliefs.get(row * columns + column);
+    }
+
+    /**
+     * Get where the relief of a component is.
+     * 
+     * @param name The name of the component, one of the sheet.
+     * @return The relief.
+     */
+    public Relief getPartRelief(String name)
+    {
+        return partReliefs.get(name);
     }
 
     /**
@@ -216,6 +260,26 @@ public final class BoardTextures implements AutoCloseable
     public int getSheetRelief()
     {
         return sheetRelief;
+    }
+
+    /**
+     * Get the shadows of the sheet of the components, black and soft, each one at the place of its component.
+     * 
+     * @return The texture.
+     */
+    public int getSheetShadow()
+    {
+        return sheetShadow;
+    }
+
+    /**
+     * Get the gray noise, which repeats, that tells where the solder melts first.
+     * 
+     * @return The texture.
+     */
+    public int getNoise()
+    {
+        return noise;
     }
 
     /**
@@ -360,14 +424,20 @@ public final class BoardTextures implements AutoCloseable
                                           KEY_FORMAT);
         }
         final JsonObject values = root.get("parts").asObject();
+        final int wide = root.get(KEY_WIDTH).asInt();
+        final int high = root.get(KEY_HEIGHT).asInt();
         for (int i = 0; i < values.size(); i++)
         {
             final JsonObject value = values.getValue(i).asObject();
+            final int x = value.get("x").asInt();
+            final int y = value.get("y").asInt();
+            partReliefs.put(values.getKey(i), Relief.ofPart(sheetRelief, x, y, wide, high));
             parts.put(values.getKey(i),
-                      new PartPicture(value.get("x").asInt(),
-                                      value.get("y").asInt(),
-                                      value.get("width").asInt(),
-                                      value.get("height").asInt()));
+                      new PartPicture(x,
+                                      y,
+                                      value.get(KEY_WIDTH).asInt(),
+                                      value.get(KEY_HEIGHT).asInt(),
+                                      value.get("rise").asInt()));
         }
     }
 }

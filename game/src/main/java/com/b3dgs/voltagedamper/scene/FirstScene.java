@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.effect.Effects;
 import com.b3dgs.voltagedamper.input.Commander;
 import com.b3dgs.voltagedamper.input.Controls;
 import com.b3dgs.voltagedamper.strings.Strings;
@@ -57,6 +58,8 @@ public final class FirstScene implements Scene
     private final CommandBuffer commands;
     /** The store of the renderer. */
     private final TextureStore store;
+    /** The shaders of the game. */
+    private final Effects effects;
     /** The game resources. */
     private final Resources resources;
     /** The board. */
@@ -97,6 +100,7 @@ public final class FirstScene implements Scene
         platform = context.getPlatform();
         commands = context.getWiring().getCommands();
         store = context.getRenderer().getTextureStore();
+        effects = Effects.register(context.getRenderer());
         resources = context.getOptions().shaders();
         board = BoardLoader.load(resources, BOARD_NAME);
         pulses = new Pulses(board);
@@ -147,6 +151,7 @@ public final class FirstScene implements Scene
             }
         }
         world.update(stepSeconds);
+        effects.update(world.getBreaker().isTripped(), stepSeconds);
     }
 
     /**
@@ -161,7 +166,7 @@ public final class FirstScene implements Scene
         if (screen != null)
         {
             fitFrame();
-            screen.render(commands, view, pulses, commander.getMarks(), time);
+            screen.render(commands, view, pulses, commander.getMarks(), effects, time);
         }
     }
 

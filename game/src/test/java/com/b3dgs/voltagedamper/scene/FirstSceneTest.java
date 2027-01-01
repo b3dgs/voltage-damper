@@ -106,7 +106,7 @@ final class FirstSceneTest
         assertTrue(frame.stream().anyMatch(command -> command.getLayer() == BoardPainter.LAYER_PARTS));
         assertTrue(frame.stream().anyMatch(command -> command.getLayer() == Hud.LAYER));
         final List<RecordedStage> stages = renderer.getStages(renderer.getFrameCount() - 1);
-        assertEquals(1, stages.size());
+        assertEquals(2, stages.size());
         assertEquals(BoardPainter.LAYER_UNITS, stages.get(0).layer());
         assertFalse(stages.get(0).lights().isEmpty());
         launch.close();

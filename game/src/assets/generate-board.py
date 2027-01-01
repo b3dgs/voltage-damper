@@ -24,10 +24,13 @@ From each one, with every theme of themes/themes.json (game.themes, written by h
     boards/<name>-<theme>-map.png            the whole board, MAP pixels for a cell, for the map of the interface
 
 The components and the units, the same for every board:
-    parts/parts.png         the components and the units seen from above with their shadow, ART pixels for a cell
+    parts/parts.png         the components and the units seen from above, ART pixels for a cell, dark where they touch
+                            the board: the game draws the shadows the lamp throws
     parts/parts-normal.png  their relief
-    parts/parts.json        the place of each one in the two pictures (game.parts)
+    parts/parts-shadow.png  their shadow on the board, soft, at the same places
+    parts/parts.json        the place of each one in the three pictures (game.parts)
     effects/glow.png        a round white glow, drawn added to the frame and tinted
+    effects/noise.png       a gray noise that repeats, where the solder melts first
     fonts/silk.json         the letters of the silkscreen as lines (game.font), which the interface draws its texts with
 
 A board is drawn in this order: the solder mask, the copper under it (traces, wires and the rings of the vias), the
@@ -45,7 +48,7 @@ import sys
 import unicodedata
 
 try:
-    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 except ImportError:
     sys.exit("generate-board: Pillow is needed (python3 -m pip install Pillow)")
 
@@ -58,6 +61,7 @@ CHUNK = 16
 MAP = 4
 MARGIN = 16
 GLOW = 128
+NOISE = 64
 
 TIN = (198, 203, 207)
 TIN_DARK = (128, 134, 140)
@@ -80,6 +84,11 @@ H_BODY = 196
 H_LEG = 150
 # The slope of one level of height between two pixels, as a share of the normal.
 RELIEF = 6.0
+# The softness of the shadow under what touches the board and of the one the lamp throws, in pixels, and the opacity of
+# the first, from 0 to 255.
+CONTACT = 3
+SOFT_SHADOW = 5
+CONTACT_DARK = 130
 SIZES = {"small": (2, 1), "medium": (2, 2), "large": (4, 4)}
 
 # Letters and digits of the silkscreen, as lines on a grid 4 wide and 6 high, Y down.
@@ -704,7 +713,12 @@ def paint_board(masks, heights, theme):
     hole = tuple(value // 5 for value in mask)
     picture = Image.new("RGB", heights.size, mask)
     for name, color in (("copper", rgb(theme["copper"])), ("pads", finish), ("gold", GOLD), ("holes", hole),
-                        ("legs", TIN), ("dark", BODY_DARK), ("tan", BODY_TAN), ("silk", rgb(theme["silk"]))):
+                        ("silk", rgb(theme["silk"]))):
+        paint(picture, masks[name], color)
+    touching = ImageChops.lighter(masks["legs"], ImageChops.lighter(masks["dark"], masks["tan"]))
+    touching = touching.filter(ImageFilter.GaussianBlur(CONTACT))
+    paint(picture, Image.eval(touching, lambda value: value * CONTACT_DARK // 255), (0, 0, 0))
+    for name, color in (("legs", TIN), ("dark", BODY_DARK), ("tan", BODY_TAN)):
         paint(picture, masks[name], color)
     return shade(picture, heights, 3.0)
 
@@ -737,12 +751,9 @@ def board_files(path, themes):
 
 
 class Part:
-    """A component or a unit seen from above, on its cells, with a margin for its shadow.
+    """A component or a unit seen from above, on its cells, with a margin for its shadow."""
 
-    The shadow of what turns is under it, since it turns with its picture."""
-
-    def __init__(self, cells_x, cells_y, turns=False):
-        self.turns = turns
+    def __init__(self, cells_x, cells_y):
         self.cells = (cells_x, cells_y)
         self.size = (cells_x * ART + 2 * MARGIN, cells_y * ART + 2 * MARGIN)
         self.picture = Image.new("RGB", self.size, (0, 0, 0))
@@ -769,14 +780,15 @@ class Part:
         self.cover = ImageChops.lighter(self.cover, mask)
 
     def get(self):
-        """Return the picture with its shadow and its relief."""
-        aside, under = (0, 0) if self.turns else (5, 7)
-        shadow = ImageChops.offset(self.cover, aside, under).filter(ImageFilter.GaussianBlur(5))
-        shadow = Image.eval(shadow, lambda value: value * 150 // 255)
+        """Return the picture, dark where it touches the board, its relief, and the shadow the lamp throws."""
+        contact = self.cover.filter(ImageFilter.GaussianBlur(CONTACT))
+        contact = Image.eval(contact, lambda value: value * CONTACT_DARK // 255)
         lit = shade(self.picture, self.heights, 2.0)
-        dark = Image.merge("RGBA", (*Image.new("RGB", self.size, (0, 0, 0)).split(), shadow))
+        black = Image.new("RGB", self.size, (0, 0, 0)).split()
         over = Image.merge("RGBA", (*lit.split(), self.cover))
-        return Image.alpha_composite(dark, over), normal_map(self.heights, self.cover)
+        shadow = Image.merge("RGBA", (*black, self.cover.filter(ImageFilter.GaussianBlur(SOFT_SHADOW))))
+        return (Image.alpha_composite(Image.merge("RGBA", (*black, contact)), over),
+                normal_map(self.heights, self.cover), shadow)
 
 
 def gradient(size, top, bottom):
@@ -978,7 +990,7 @@ def transistor():
 
 def solderer():
     """Draw the Solderer, a unit facing right: a dark body on four legs of tin, with a core that lights and the iron."""
-    part = Part(1, 1, turns=True)
+    part = Part(1, 1)
     middle = MARGIN + 0.5 * ART
     unit = 1.3 * ART
     legs_of_unit = part.layer()
@@ -1008,7 +1020,7 @@ def solderer():
 
 def smelter():
     """Draw the Smelter, a unit facing right: a wide body of copper on two tracks, a hot crucible and two jaws."""
-    part = Part(1, 1, turns=True)
+    part = Part(1, 1)
     middle = MARGIN + 0.5 * ART
     unit = 1.3 * ART
     tracks = part.layer()
@@ -1040,6 +1052,13 @@ PARTS = (("resistor", resistor), ("diode", diode), ("led", led), ("fuse", fuse),
          ("transformer", transformer), ("solderer", solderer), ("smelter", smelter))
 
 
+# How high the top of each one is over the board, in pixels: how far the lamp throws its shadow, and whether it stops the
+# small lights.
+RISES = {"resistor": 10, "diode": 13, "led": 13, "fuse": 12, "capacitor": 46, "coil": 28, "transistor": 22,
+         "microprocessor": 20, "transformer": 50, "solderer": 22, "smelter": 22}
+RISE = 16
+
+
 def part_files():
     """Return the files of the components: their sheet, its relief and the place of each one."""
     drawn = [(name, draw()) for name, draw in PARTS]
@@ -1047,16 +1066,21 @@ def part_files():
     height = max(part.size[1] for _, part in drawn)
     sheet = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     relief = Image.new("RGBA", (width, height), (128, 128, 255, 0))
+    shadows = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     places = {}
     left = 0
     for name, part in drawn:
-        picture, normals = part.get()
+        picture, normals, shadow = part.get()
         sheet.paste(picture, (left, 0))
         relief.paste(normals, (left, 0))
-        places[name] = {"x": left, "y": 0, "width": part.size[0], "height": part.size[1], "cells": list(part.cells)}
+        shadows.paste(shadow, (left, 0))
+        places[name] = {"x": left, "y": 0, "width": part.size[0], "height": part.size[1], "cells": list(part.cells),
+                        "rise": RISES.get(name, RISE)}
         left += part.size[0]
-    data = {"format": "game.parts", "version": 1, "art": ART, "margin": MARGIN, "parts": places}
+    data = {"format": "game.parts", "version": 1, "art": ART, "margin": MARGIN, "width": width, "height": height,
+            "parts": places}
     return {"parts/parts.png": png(sheet), "parts/parts-normal.png": png(relief),
+            "parts/parts-shadow.png": png(shadows),
             "parts/parts.json": (json.dumps(data, indent=2) + "\n").encode("utf-8")}, sheet
 
 
@@ -1065,7 +1089,7 @@ def part_files():
 
 
 def effect_files():
-    """Return the files of the effects: the glow of a pulse of current."""
+    """Return the files of the effects: the glow of a pulse of current, and the noise of the solder that melts."""
     half = (GLOW - 1) / 2
     values = []
     for row in range(GLOW):
@@ -1074,7 +1098,15 @@ def effect_files():
             values.append(round(255 * reach * reach * (3 - 2 * reach)))
     alpha = Image.frombytes("L", (GLOW, GLOW), bytes(values))
     glow = Image.merge("RGBA", (*Image.new("RGB", (GLOW, GLOW), (255, 255, 255)).split(), alpha))
-    return {"effects/glow.png": png(glow)}
+    grains = random.Random(NOISE)
+    noise = Image.frombytes("L", (NOISE, NOISE), bytes(grains.randrange(256) for _ in range(NOISE * NOISE)))
+    around = Image.new("L", (3 * NOISE, 3 * NOISE))
+    for row in range(3):
+        for column in range(3):
+            around.paste(noise, (column * NOISE, row * NOISE))
+    inside = (NOISE, NOISE, 2 * NOISE, 2 * NOISE)
+    smooth = ImageOps.autocontrast(around.filter(ImageFilter.GaussianBlur(3)).crop(inside))
+    return {"effects/glow.png": png(glow), "effects/noise.png": png(smooth)}
 
 
 def font_files():
@@ -1122,8 +1154,8 @@ def generate(resources):
         previews[path.stem] = (board, picture, sheet, json.loads(parts["parts/parts.json"]))
     comment = "Written by game/src/assets/generate-board.py"
     files["boards/provenance.json"] = provenance(written, comment)
-    files["parts/provenance.json"] = provenance(["parts.png", "parts-normal.png", "parts.json"], comment)
-    files["effects/provenance.json"] = provenance(["glow.png"], comment)
+    files["parts/provenance.json"] = provenance(["parts.png", "parts-normal.png", "parts-shadow.png", "parts.json"], comment)
+    files["effects/provenance.json"] = provenance(["glow.png", "noise.png"], comment)
     files["fonts/provenance.json"] = provenance(["silk.json"], comment)
     return files, previews
 

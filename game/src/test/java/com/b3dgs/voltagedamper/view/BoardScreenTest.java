@@ -29,11 +29,14 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.StringTable;
+import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
+import com.b3dgs.lionengine.render.RenderStage;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
@@ -42,6 +45,7 @@ import com.b3dgs.voltagedamper.board.FootprintSize;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Pulses;
 import com.b3dgs.voltagedamper.board.UnitStart;
+import com.b3dgs.voltagedamper.effect.Effects;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.strings.Strings;
@@ -59,8 +63,14 @@ final class BoardScreenTest
                                                  0xD6AC4A);
     /** Precision of a place. */
     private static final double PRECISION = 1.0E-6;
-    /** The textures of the board of the game: 6 squares and their relief, the map, the sheet, its relief, the glow, and the one of the shapes. */
-    private static final int TEXTURES = 17;
+    /**
+     * The textures of the board of the game: 6 squares and their relief, the map, the sheet, its
+     * relief, its shadows, the glow, the noise, and the one of the shapes.
+     */
+    private static final int TEXTURES = 19;
+
+    /** The number of entries of a shadow. */
+    private static final int SHADOWS = 3;
 
     /** The game resources. */
     private final Resources resources = Game.createResources();
@@ -72,6 +82,8 @@ final class BoardScreenTest
     private final World world = new World(board);
     /** What the player points at. */
     private final Marks marks = new Marks();
+    /** The shaders of the game. */
+    private final Effects effects = Effects.register(new RecordingBackend());
     /** The store. */
     private final CountingStore store = new CountingStore();
 
@@ -95,7 +107,7 @@ final class BoardScreenTest
         assertEquals(TEXTURES, store.getAlive());
         assertEquals(3, textures.getColumns());
         assertEquals(2, textures.getRows());
-        assertEquals(new PartPicture(0, 0, 160, 96), textures.getPart("resistor"));
+        assertEquals(new PartPicture(0, 0, 160, 96, 10), textures.getPart("resistor"));
         assertThrows(DefinitionException.class, () -> textures.getPart("valve"));
 
         textures.close();
@@ -159,7 +171,7 @@ final class BoardScreenTest
         final RenderCommand command = new RenderCommand();
         try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME, strings))
         {
-            screen.render(commands, view, pulses, marks, 1.0);
+            screen.render(commands, view, pulses, marks, effects, 1.0);
 
             int squares = 0;
             int parts = 0;
@@ -195,7 +207,7 @@ final class BoardScreenTest
             assertEquals(board.placements().size(), parts);
             assertTrue(glows > 0);
             assertTrue(hud > 0);
-            assertEquals(1, commands.getStageCount());
+            assertEquals(2, commands.getStageCount());
 
             final Hud interfaceOfBoard = screen.getHud();
             interfaceOfBoard.resize(1280, 720);
@@ -216,6 +228,76 @@ final class BoardScreenTest
     }
 
     /**
+     * Test that the shadows go away from the lamp, at most as far as the height of what throws them allows.
+     */
+    @Test
+    void testShadows()
+    {
+        final BoardView view = new BoardView(board.width(), board.height());
+        view.resize(1280, 720);
+        final CommandBuffer commands = new CommandBuffer(1280, 720, 8192);
+        final RenderCommand command = new RenderCommand();
+        try (BoardTextures textures = new BoardTextures(resources, store, board, THEME.name()))
+        {
+            final Lamp lamp = new Lamp();
+            lamp.move(view, 0.0);
+            new ShadowPainter(world, textures, lamp).renderUnits(commands, view);
+
+            assertEquals(SHADOWS * world.getUnitCount(), commands.size());
+
+            for (int i = 0; i < commands.size(); i++)
+            {
+                commands.read(i, command);
+                final double unitX = view.toViewX(world.getUnit(i / SHADOWS).getX());
+
+                assertEquals(BlendMode.MULTIPLY, command.getBlend());
+                assertTrue(unitX < lamp.getX());
+                assertTrue(command.getX() < unitX);
+                assertTrue(unitX - command.getX() <= 2.0 * textures.getPart("solderer").rise());
+            }
+        }
+    }
+
+    /**
+     * Test the lights: the lamp first, which nothing stops, then the small ones, one more for a unit at work, and that
+     * only high components and units stop them.
+     */
+    @Test
+    void testLights()
+    {
+        final BoardView view = new BoardView(board.width(), board.height());
+        view.resize(1280, 720);
+        final RenderStage stage = new RenderStage();
+        try (BoardTextures textures = new BoardTextures(resources, store, board, THEME.name()))
+        {
+            final Lamp lamp = new Lamp();
+            lamp.move(view, 1.0);
+            final LightPainter painter = new LightPainter(world, textures, THEME, lamp);
+            final CommandBuffer before = new CommandBuffer(1280, 720, 16);
+            painter.render(before, view, new Pulses(board), 1.0);
+            before.readStage(0, stage);
+
+            assertEquals((float) lamp.getX(), stage.getLightX(0));
+            assertFalse(stage.isLightShadowed(0));
+            assertTrue(stage.getOccluderCount() > world.getUnitCount());
+            assertTrue(stage.getOccluderCount() < board.placements().size());
+
+            final int lights = stage.getLightCount();
+
+            assertTrue(world.work(2, world.getGrid().find(24.0, 16.0, 0.0)));
+            for (int i = 0; i < 3 * Game.RATE; i++)
+            {
+                world.update(1.0 / Game.RATE);
+            }
+            final CommandBuffer after = new CommandBuffer(1280, 720, 16);
+            painter.render(after, view, new Pulses(board), 1.0);
+            after.readStage(0, stage);
+
+            assertEquals(lights + 1, stage.getLightCount());
+        }
+    }
+
+    /**
      * Count the commands of a layer in a frame.
      * 
      * @param screen The screen.
@@ -228,7 +310,7 @@ final class BoardScreenTest
         view.resize(1280, 720);
         final CommandBuffer commands = new CommandBuffer(1280, 720, 8192);
         final RenderCommand command = new RenderCommand();
-        screen.render(commands, view, new Pulses(board), marks, 1.0);
+        screen.render(commands, view, new Pulses(board), marks, effects, 1.0);
         int count = 0;
         for (int i = 0; i < commands.size(); i++)
         {
@@ -275,7 +357,7 @@ final class BoardScreenTest
     {
         try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME, strings))
         {
-            assertEquals(3, count(screen, BoardPainter.LAYER_UNITS));
+            assertEquals(3 * (1 + SHADOWS), count(screen, BoardPainter.LAYER_UNITS));
             final int none = count(screen, BoardPainter.LAYER_MARKS);
 
             marks.select(0);

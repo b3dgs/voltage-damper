@@ -16,14 +16,15 @@
  */
 package com.b3dgs.voltagedamper.view;
 
-import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.effect.Effects;
 import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Draws a board under its view: the bench, the board and its components with their relief, the lights, then the
@@ -43,34 +44,12 @@ public final class BoardPainter
     public static final int LAYER_GLOW = 4;
     /** Layer of what the player points at. */
     public static final int LAYER_MARKS = 5;
-    /** Strength of the lamp. */
-    private static final float LAMP_INTENSITY = 0.85F;
-    /** Radius of the lamp, as a share of the largest side of the view. */
-    private static final double LAMP_RADIUS = 0.8;
-    /** Height of the lamp, as a share of its radius: low, so that the relief shows. */
-    private static final double LAMP_HEIGHT = 0.22;
-    /** How far the lamp drifts from the center of the view, as a share of its sides. */
-    private static final double LAMP_DRIFT = 0.22;
-    /** Turn of the lamp around the center of the view, in degrees per second. */
-    private static final double LAMP_TURN = 14.0;
-    /** Colors of the lights of the diodes that light, in turn. */
-    private static final int[] LED_COLORS = {0x50FF70, 0xFF5040, 0xFFC040};
-    /** Radius of the light of a diode, in cells. */
-    private static final double LED_RADIUS = 4.5;
-    /** Beat of the light of a diode, in degrees per second. */
-    private static final double LED_BEAT = 260.0;
-    /** What each diode adds to the start of its beat, in degrees. */
-    private static final double LED_SHIFT = 97.0;
-    /** Color of the light of a large component. */
-    private static final int CORE_COLOR = 0x60B0FF;
-    /** Radius of the light of a large component, in cells. */
-    private static final double CORE_RADIUS = 7.0;
-    /** Beat of the light of a large component, in degrees per second. */
-    private static final double CORE_BEAT = 120.0;
-    /** Height of the small lights, in pixels of the pictures. */
-    private static final float SMALL_HEIGHT = 40.0F;
-    /** Height of the light of a large component, in pixels of the pictures. */
-    private static final float CORE_HEIGHT = 80.0F;
+    /** Strength of the gloss of the lamp on the board. */
+    private static final double BOARD_GLOSS = 0.5;
+    /** Strength of the gloss of the lamp on a component. */
+    private static final double PART_GLOSS = 0.9;
+    /** How far out of the view a component still shows in it, in cells. */
+    private static final double MARGIN = 3.0;
     /** Color of the heart of a pulse. */
     private static final int HEART = 0xFFFFFFFF;
     /** Width of the glow of a pulse of power, in cells. */
@@ -87,22 +66,10 @@ public final class BoardPainter
     private static final double TRAIL_FADE = 0.55;
     /** Side of the picture of a square of the board, in pixels. */
     private static final int SIDE = BoardTextures.CHUNK_PIXELS;
-    /** Half, to center and to bring a sine between 0 and 1. */
-    private static final double HALF = 0.5;
-    /** Weakest light of a diode. */
-    private static final double LED_LOW = 0.35;
-    /** Weakest light of a large component. */
-    private static final double CORE_LOW = 0.25;
-    /** Strongest light of a large component. */
-    private static final double CORE_HIGH = 0.6;
     /** Center of the glow, in pixels. */
     private static final float GLOW_CENTER = (float) (BoardTextures.GLOW_SIZE / 2.0);
     /** A quarter turn, in degrees. */
     private static final float QUARTER = 90.0F;
-    /** A footprint at least this wide holds a large component, in cells. */
-    private static final int LARGE = 4;
-    /** Name of the component that lights. */
-    private static final String LED = "led";
 
     /** The board. */
     private final Board board;
@@ -114,24 +81,33 @@ public final class BoardPainter
     private final Shapes shapes;
     /** The theme of the colors. */
     private final Theme theme;
+    /** The lamp. */
+    private final Lamp lamp;
+    /** The painter of the shadows. */
+    private final ShadowPainter shadows;
+    /** The painter of the lights. */
+    private final LightPainter lights;
 
     /**
      * Create the painter.
      * 
      * @param board The board.
-     * @param grid The grid of power, which lights its components.
+     * @param world The match, which lights its components.
      * @param textures The textures of the board.
      * @param shapes The shapes, closed by their owner.
      * @param theme The theme of the colors.
      */
-    public BoardPainter(Board board, PowerGrid grid, BoardTextures textures, Shapes shapes, Theme theme)
+    public BoardPainter(Board board, World world, BoardTextures textures, Shapes shapes, Theme theme)
     {
         super();
         this.board = board;
-        this.grid = grid;
+        grid = world.getGrid();
         this.textures = textures;
         this.shapes = shapes;
         this.theme = theme;
+        lamp = new Lamp();
+        shadows = new ShadowPainter(world, textures, lamp);
+        lights = new LightPainter(world, textures, theme, lamp);
     }
 
     /**
@@ -140,10 +116,12 @@ public final class BoardPainter
      * @param commands The commands of the frame.
      * @param view The view.
      * @param pulses The pulses of current.
+     * @param effects The shaders of the game.
      * @param time The simulated time, in seconds.
      */
-    public void render(CommandBuffer commands, BoardView view, Pulses pulses, double time)
+    public void render(CommandBuffer commands, BoardView view, Pulses pulses, Effects effects, double time)
     {
+        lamp.move(view, time);
         shapes.color(Theme.opaque(theme.bench())).layer(LAYER_BOARD).blend(BlendMode.NORMAL);
         shapes.fillRectangle(commands,
                              0.0F,
@@ -154,13 +132,21 @@ public final class BoardPainter
         {
             for (int column = 0; column < textures.getColumns(); column++)
             {
+                final float x = view.toViewX((double) column * BoardTextures.CHUNK);
+                final float y = view.toViewY(board.height() - (double) row * BoardTextures.CHUNK);
                 commands.add(textures.getChunk(column, row), 0, 0, SIDE, SIDE)
-                        .position(view.toViewX((double) column * BoardTextures.CHUNK),
-                                  view.toViewY(board.height() - (double) row * BoardTextures.CHUNK))
+                        .position(x, y)
                         .normalMap(textures.getRelief(column, row))
                         .layer(LAYER_BOARD);
+                effects.shine(commands,
+                              textures.getChunkRelief(column, row),
+                              lamp.getX() - x,
+                              lamp.getY() - y,
+                              lamp.getHeight(),
+                              BOARD_GLOSS);
             }
         }
+        shadows.renderParts(commands, view);
         for (int i = 0; i < grid.size(); i++)
         {
             if (grid.isEmpty(i))
@@ -175,8 +161,13 @@ public final class BoardPainter
                     .rotation(footprint.turned() ? QUARTER : 0.0F)
                     .normalMap(textures.getSheetRelief())
                     .layer(LAYER_PARTS);
+            if (view.isSeen(footprint.getCenterX(), footprint.getCenterY(), MARGIN))
+            {
+                shine(commands, view, footprint, grid.getPart(i), effects);
+            }
         }
-        light(commands, view, time);
+        shadows.renderUnits(commands, view);
+        lights.render(commands, view, pulses, time);
         for (int i = 0; i < pulses.size(); i++)
         {
             if (pulses.isRunning(i) && grid.isLive(i))
@@ -187,54 +178,30 @@ public final class BoardPainter
     }
 
     /**
-     * Add the lights: the lamp that drifts over the view, and those of the powered components that light.
+     * Give a component its gloss, from the place of the lamp in its picture.
      * 
-     * @param commands The commands of the frame.
+     * @param commands The commands of the frame, the component just added.
      * @param view The view.
-     * @param time The simulated time, in seconds.
+     * @param footprint Its footprint.
+     * @param part The name of its picture.
+     * @param effects The shaders of the game.
      */
-    private void light(CommandBuffer commands, BoardView view, double time)
+    private void shine(CommandBuffer commands,
+                       BoardView view,
+                       Footprint footprint,
+                       String part,
+                       Effects effects)
     {
-        commands.lighting(LAYER_UNITS, theme.ambient());
-        final double wide = view.getCellsWide() * BoardView.ART;
-        final double high = view.getCellsHigh() * BoardView.ART;
-        final double radius = Math.max(wide, high) * LAMP_RADIUS;
-        commands.light((float) (wide * (HALF + LAMP_DRIFT * Angles.cos(time * LAMP_TURN))),
-                       (float) (high * (HALF + LAMP_DRIFT * Angles.sin(time * LAMP_TURN))),
-                       (float) radius,
-                       theme.lamp(),
-                       LAMP_INTENSITY)
-                .lightHeight((float) (radius * LAMP_HEIGHT));
-        int leds = 0;
-        for (int i = 0; i < grid.size(); i++)
-        {
-            final Footprint footprint = grid.getFootprint(i);
-            if (!grid.isPowered(i))
-            {
-                continue;
-            }
-            if (LED.equals(grid.getPart(i)))
-            {
-                final double beat = HALF + HALF * Angles.sin(time * LED_BEAT + leds * LED_SHIFT);
-                commands.light(view.toViewX(footprint.getCenterX()),
-                               view.toViewY(footprint.getCenterY()),
-                               (float) (LED_RADIUS * BoardView.ART),
-                               LED_COLORS[leds % LED_COLORS.length],
-                               (float) (LED_LOW + (1.0 - LED_LOW) * beat))
-                        .lightHeight(SMALL_HEIGHT);
-                leds++;
-            }
-            else if (footprint.width() >= LARGE)
-            {
-                final double beat = HALF + HALF * Angles.sin(time * CORE_BEAT + i * LED_SHIFT);
-                commands.light(view.toViewX(footprint.getCenterX()),
-                               view.toViewY(footprint.getCenterY()),
-                               (float) (CORE_RADIUS * BoardView.ART),
-                               CORE_COLOR,
-                               (float) (CORE_LOW + (CORE_HIGH - CORE_LOW) * beat))
-                        .lightHeight(CORE_HEIGHT);
-            }
-        }
+        final PartPicture picture = textures.getPart(part);
+        final double asideX = lamp.getX() - view.toViewX(footprint.getCenterX());
+        final double asideY = lamp.getY() - view.toViewY(footprint.getCenterY());
+        final boolean turned = footprint.turned();
+        effects.shine(commands,
+                      textures.getPartRelief(part),
+                      picture.width() / 2.0 + (turned ? -asideY : asideX),
+                      picture.height() / 2.0 + (turned ? asideX : asideY),
+                      lamp.getHeight(),
+                      PART_GLOSS);
     }
 
     /**
