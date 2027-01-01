@@ -24,13 +24,18 @@ import com.b3dgs.voltagedamper.board.FootprintSize;
 public enum ComponentKind implements Buildable
 {
     /** Diverts a source and gives a large field. */
-    TRANSFORMER("transformer", FootprintSize.LARGE, 700, 10.0, 8_000, 0, 15.0, 1_200),
+    TRANSFORMER("transformer", FootprintSize.LARGE, 700, 10.0, 12_000, 0, 15.0, 3_000),
     /** Extends the field. */
     RELAY("diode", FootprintSize.SMALL, 50, 3.0, 0, 200, 5.0, 200),
     /** Ends a section of the grid: an overload on one side of it leaves the other one on. */
     FUSE("fuse", FootprintSize.SMALL, 50, 3.0, 0, 0, 0.0, 100),
     /** Makes the units. */
-    MICROPROCESSOR("microprocessor", FootprintSize.LARGE, 600, 8.0, 0, 2_000, 0.0, 900);
+    MICROPROCESSOR("microprocessor", FootprintSize.LARGE, 600, 8.0, 0, 2_000, 0.0, 900),
+    /** Defends the place around it: it arcs at the nearest enemy, and draws its current only then. */
+    SPARK_GAP("spark-gap", FootprintSize.MEDIUM, 250, 6.0, 0, 2_000, 0.0, 400);
+
+    /** What a spark gap arcs with. */
+    private static final Weapon ARC = new Weapon(6.0, 8, 14, 0.8);
 
     /** The components, in order. */
     private static final ComponentKind[] KINDS = values();
@@ -133,6 +138,16 @@ public enum ComponentKind implements Buildable
     public int getLife()
     {
         return life;
+    }
+
+    /**
+     * Get what it arcs with.
+     * 
+     * @return The weapon, <code>null</code> if it does not fight.
+     */
+    public Weapon getWeapon()
+    {
+        return this == SPARK_GAP ? ARC : null;
     }
 
     @Override

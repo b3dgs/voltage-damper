@@ -72,8 +72,8 @@
    "y": 15
   },
   {
-   "id": "L3",
-   "size": "medium",
+   "id": "U4",
+   "size": "large",
    "x": 8,
    "y": 26
   },
@@ -90,10 +90,10 @@
    "y": 26
   },
   {
-   "id": "L4",
-   "size": "medium",
-   "x": 38,
-   "y": 4
+   "id": "U5",
+   "size": "large",
+   "x": 36,
+   "y": 2
   },
   {
    "id": "R1",
@@ -120,7 +120,7 @@
    "y": 14
   },
   {
-   "id": "R3",
+   "id": "F6",
    "size": "small",
    "x": 28,
    "y": 21
@@ -551,7 +551,7 @@
   {
    "width": 0.16,
    "points": [
-    9.65,
+    11.65,
     27.0,
     13.0,
     27.0,
@@ -965,7 +965,7 @@
   {
    "width": 0.16,
    "points": [
-    38.35,
+    36.35,
     5.0,
     35.0,
     5.0,
@@ -1062,7 +1062,7 @@
     28.25,
     19.5,
     29.75,
-    12.0,
+    11.7,
     29.75
    ]
   },
@@ -1075,7 +1075,7 @@
     3.75,
     29.5,
     2.25,
-    36.0,
+    36.3,
     2.25
    ]
   }
@@ -1084,17 +1084,27 @@
   {
    "footprint": "T1",
    "part": "transformer",
-   "owned": true
+   "side": "player"
   },
   {
    "footprint": "U1",
    "part": "microprocessor",
-   "copper": 3000
+   "copper": 16000
+  },
+  {
+   "footprint": "T2",
+   "part": "transformer",
+   "side": "opponent"
   },
   {
    "footprint": "U2",
    "part": "microprocessor",
-   "copper": 3000
+   "copper": 16000
+  },
+  {
+   "footprint": "U3",
+   "part": "microprocessor",
+   "copper": 16000
   },
   {
    "footprint": "C1",
@@ -1109,19 +1119,15 @@
    "part": "coil"
   },
   {
+   "footprint": "C3",
+   "part": "capacitor"
+  },
+  {
    "footprint": "C4",
    "part": "capacitor"
   },
   {
    "footprint": "L2",
-   "part": "coil"
-  },
-  {
-   "footprint": "C5",
-   "part": "capacitor"
-  },
-  {
-   "footprint": "L4",
    "part": "coil"
   },
   {
@@ -1133,24 +1139,20 @@
    "part": "fuse"
   },
   {
+   "footprint": "F6",
+   "part": "fuse"
+  },
+  {
+   "footprint": "R4",
+   "part": "resistor"
+  },
+  {
    "footprint": "D5",
    "part": "led"
   },
   {
-   "footprint": "R6",
-   "part": "resistor"
-  },
-  {
-   "footprint": "D7",
+   "footprint": "D8",
    "part": "led"
-  },
-  {
-   "footprint": "D9",
-   "part": "led"
-  },
-  {
-   "footprint": "R9",
-   "part": "resistor"
   },
   {
    "footprint": "F1",
@@ -1159,10 +1161,6 @@
   {
    "footprint": "R10",
    "part": "resistor"
-  },
-  {
-   "footprint": "Q1",
-   "part": "transistor"
   },
   {
    "footprint": "R18",
@@ -1185,10 +1183,6 @@
    "part": "resistor"
   },
   {
-   "footprint": "Q2",
-   "part": "transistor"
-  },
-  {
    "footprint": "R19",
    "part": "resistor"
   },
@@ -1205,10 +1199,6 @@
    "part": "resistor"
   },
   {
-   "footprint": "Q3",
-   "part": "transistor"
-  },
-  {
    "footprint": "R20",
    "part": "resistor"
   },
@@ -1223,10 +1213,6 @@
   {
    "footprint": "R16",
    "part": "resistor"
-  },
-  {
-   "footprint": "Q4",
-   "part": "transistor"
   },
   {
    "footprint": "R21",
@@ -1256,6 +1242,24 @@
    "kind": "smelter",
    "x": 18,
    "y": 14
+  },
+  {
+   "kind": "solderer",
+   "side": "opponent",
+   "x": 33,
+   "y": 13
+  },
+  {
+   "kind": "solderer",
+   "side": "opponent",
+   "x": 33,
+   "y": 18
+  },
+  {
+   "kind": "smelter",
+   "side": "opponent",
+   "x": 29,
+   "y": 17
   }
  ],
  "nets": [
@@ -1642,126 +1646,6 @@
   {
    "from": [
     42,
-    1.5
-   ],
-   "to": [
-    41.5,
-    2.5
-   ]
-  },
-  {
-   "from": [
-    41,
-    1.5
-   ],
-   "to": [
-    40.5,
-    3.0
-   ]
-  },
-  {
-   "from": [
-    40,
-    1.5
-   ],
-   "to": [
-    39.5,
-    2.5
-   ]
-  },
-  {
-   "from": [
-    39,
-    1.5
-   ],
-   "to": [
-    38.5,
-    3.0
-   ]
-  },
-  {
-   "from": [
-    38,
-    1.5
-   ],
-   "to": [
-    37.5,
-    2.5
-   ]
-  },
-  {
-   "from": [
-    37,
-    1.5
-   ],
-   "to": [
-    36.5,
-    3.0
-   ]
-  },
-  {
-   "from": [
-    6,
-    30.5
-   ],
-   "to": [
-    6.5,
-    29.5
-   ]
-  },
-  {
-   "from": [
-    7,
-    30.5
-   ],
-   "to": [
-    7.5,
-    29.0
-   ]
-  },
-  {
-   "from": [
-    8,
-    30.5
-   ],
-   "to": [
-    8.5,
-    29.5
-   ]
-  },
-  {
-   "from": [
-    9,
-    30.5
-   ],
-   "to": [
-    9.5,
-    29.0
-   ]
-  },
-  {
-   "from": [
-    10,
-    30.5
-   ],
-   "to": [
-    10.5,
-    29.5
-   ]
-  },
-  {
-   "from": [
-    11,
-    30.5
-   ],
-   "to": [
-    11.5,
-    29.0
-   ]
-  },
-  {
-   "from": [
-    42,
     30.5
    ],
    "to": [
@@ -1827,20 +1711,6 @@
    "y": 1.5,
    "count": 6,
    "text": "J2"
-  },
-  {
-   "kind": "header",
-   "x": 37,
-   "y": 1.5,
-   "count": 6,
-   "text": "J3"
-  },
-  {
-   "kind": "header",
-   "x": 6,
-   "y": 30.5,
-   "count": 6,
-   "text": "J4"
   },
   {
    "kind": "header",

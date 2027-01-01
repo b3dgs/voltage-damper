@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
@@ -46,6 +47,7 @@ import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.world.Breaker;
+import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -59,7 +61,7 @@ final class BoardScreenTest
                                                  0xD6AC4A);
     /** Precision of a place. */
     private static final double PRECISION = 1.0E-6;
-    /** The textures of the board of the game: 6 squares and their relief, the map, the sheet, its relief, the glow, and the one of the shapes. */
+    /** The textures of the board of the game: 6 squares and their relief, the map, the sheet, its relief, the glow, the shapes. */
     private static final int TEXTURES = 17;
 
     /** The game resources. */
@@ -70,6 +72,8 @@ final class BoardScreenTest
     private final Board board = BoardLoader.load(resources, "radio");
     /** The match. */
     private final World world = new World(board);
+    /** What the player has. */
+    private final Colony colony = world.getColony(Side.PLAYER);
     /** What the player points at. */
     private final Marks marks = new Marks();
     /** The store. */
@@ -81,6 +85,18 @@ final class BoardScreenTest
     BoardScreenTest()
     {
         super();
+    }
+
+    /**
+     * Create a screen in the theme of the tests.
+     * 
+     * @param shown The board.
+     * @param match The match.
+     * @return The screen.
+     */
+    private BoardScreen createScreen(Board shown, World match)
+    {
+        return new BoardScreen(resources, store, shown, match, THEME, THEME, strings);
     }
 
     /**
@@ -120,13 +136,13 @@ final class BoardScreenTest
 
         store.failAt(4 + 1 + 3);
 
-        assertThrows(IllegalStateException.class, () -> new BoardScreen(resources, store, board, world, THEME, THEME, strings));
+        assertThrows(IllegalStateException.class, () -> createScreen(board, world));
         assertEquals(0, store.getAlive());
 
         final Board unknown = new Board("unknown", 16, 16, List.of(), List.of(), List.of(), List.of(), List.of());
         store.failAt(0);
 
-        assertThrows(ResourceException.class, () -> new BoardScreen(resources, store, unknown, world, THEME, THEME, strings));
+        assertThrows(ResourceException.class, () -> createScreen(unknown, world));
         assertEquals(0, store.getAlive());
 
         final Footprint footprint = new Footprint("A", 1, 1, FootprintSize.SMALL, false);
@@ -135,13 +151,13 @@ final class BoardScreenTest
                                       32,
                                       List.of(footprint),
                                       List.of(),
-                                      List.of(new Placement(footprint, "valve", false, 0)),
+                                      List.of(new Placement(footprint, "valve", null, 0)),
                                       List.of(),
                                       List.of());
 
         final World valves = new World(valve);
 
-        assertThrows(DefinitionException.class, () -> new BoardScreen(resources, store, valve, valves, THEME, THEME, strings));
+        assertThrows(DefinitionException.class, () -> createScreen(valve, valves));
         assertEquals(0, store.getAlive());
     }
 
@@ -157,7 +173,7 @@ final class BoardScreenTest
         final Pulses pulses = new Pulses(board);
         final CommandBuffer commands = new CommandBuffer(1280, 720, 8192);
         final RenderCommand command = new RenderCommand();
-        try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME, strings))
+        try (BoardScreen screen = createScreen(board, world))
         {
             screen.render(commands, view, pulses, marks, 1.0);
 
@@ -248,15 +264,15 @@ final class BoardScreenTest
     @Test
     void testField()
     {
-        try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME, strings))
+        try (BoardScreen screen = createScreen(board, world))
         {
             final int glows = count(screen, BoardPainter.LAYER_GLOW);
             count(screen, BoardPainter.LAYER_GLOW);
 
-            assertEquals(1, count(screen, BoardPainter.LAYER_FIELD));
+            assertEquals(1 + world.getUnitCount(), count(screen, BoardPainter.LAYER_FIELD));
             assertEquals(TEXTURES + 1, store.getCreated());
 
-            final PowerGrid grid = world.getGrid();
+            final PowerGrid grid = colony.getGrid();
             grid.place(grid.find(20.5, 20.0, 0.0), ComponentKind.RELAY);
 
             assertTrue(count(screen, BoardPainter.LAYER_GLOW) > glows);
@@ -273,16 +289,17 @@ final class BoardScreenTest
     @Test
     void testMarks()
     {
-        try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME, strings))
+        try (BoardScreen screen = createScreen(board, world))
         {
-            assertEquals(3, count(screen, BoardPainter.LAYER_UNITS));
+            assertEquals(6, count(screen, BoardPainter.LAYER_UNITS));
+            assertEquals(1 + 6, count(screen, BoardPainter.LAYER_FIELD));
             final int none = count(screen, BoardPainter.LAYER_MARKS);
 
             marks.select(0);
             final int selected = count(screen, BoardPainter.LAYER_MARKS);
 
             assertTrue(selected > none);
-            assertTrue(world.order(0, 14.5, 29.5));
+            assertTrue(colony.order(0, 14.5, 29.5));
             assertTrue(count(screen, BoardPainter.LAYER_MARKS) > selected);
 
             marks.select(World.NONE);
@@ -326,15 +343,15 @@ final class BoardScreenTest
     @Test
     void testOrders()
     {
-        try (BoardScreen screen = new BoardScreen(resources, store, board, world, THEME, THEME, strings))
+        try (BoardScreen screen = createScreen(board, world))
         {
-            final int relay = world.getGrid().find(20.5, 20.0, 0.0);
-            final int chip = world.getGrid().find(24.0, 16.0, 0.0);
+            final int relay = colony.getGrid().find(20.5, 20.0, 0.0);
+            final int chip = colony.getGrid().find(24.0, 16.0, 0.0);
             final int parts = count(screen, BoardPainter.LAYER_PARTS);
             final int hud = count(screen, Hud.LAYER);
 
-            assertTrue(world.build(0, relay, ComponentKind.RELAY));
-            assertTrue(world.work(2, chip));
+            assertTrue(colony.build(0, relay, ComponentKind.RELAY));
+            assertTrue(colony.work(2, chip));
             assertEquals(parts + 1, count(screen, BoardPainter.LAYER_PARTS));
 
             final int glows = count(screen, BoardPainter.LAYER_GLOW);
@@ -350,8 +367,7 @@ final class BoardScreenTest
 
             final BoardView view = new BoardView(board.width(), board.height());
             view.resize(1280, 720);
-            world.getGrid().place(world.getGrid().find(36.0, 17.5, 0.0), ComponentKind.RELAY);
-            marks.getRing().open(world, world.getGrid().find(41.0, 16.0, 0.0));
+            marks.getRing().open(world, colony.getGrid().find(12.0, 17.5, 0.0));
             marks.getRing().update(world, view);
 
             assertEquals(2, marks.getRing().size());
@@ -402,9 +418,9 @@ final class BoardScreenTest
         {
             final int x = 3 + i % 15;
             final int y = 6 + i / 15;
-            if (world.getGrid().find(x + 0.5, y + 0.5, 0.0) == PowerGrid.NONE && world.getGrid().isInField(x, y))
+            if (colony.getGrid().find(x + 0.5, y + 0.5, 0.0) == PowerGrid.NONE && colony.getGrid().isInField(x, y))
             {
-                units.add(new UnitStart("solderer", x, y));
+                units.add(new UnitStart("solderer", Side.PLAYER, x, y));
             }
         }
         final World crowded = new World(new Board(board.name(),
@@ -415,14 +431,14 @@ final class BoardScreenTest
                                                   board.placements(),
                                                   board.sources(),
                                                   units));
-        try (BoardScreen screen = new BoardScreen(resources, store, board, crowded, THEME, THEME, strings))
+        try (BoardScreen screen = createScreen(board, crowded))
         {
-            final PowerGrid grid = crowded.getGrid();
+            final PowerGrid grid = crowded.getColony(Side.PLAYER).getGrid();
             grid.place(grid.find(20.5, 20.0, 0.0), ComponentKind.FUSE);
             grid.place(grid.find(36.0, 17.5, 0.0), ComponentKind.RELAY);
             final int hud = count(screen, Hud.LAYER);
             final int marked = count(screen, BoardPainter.LAYER_MARKS);
-            final Breaker breaker = crowded.getBreaker();
+            final Breaker breaker = crowded.getColony(Side.PLAYER).getBreaker();
             final int section = grid.getSection(grid.find(36.0, 17.5, 0.0));
 
             assertEquals(grid.getSection(grid.find(24.0, 16.0, 0.0)), section);
@@ -430,7 +446,7 @@ final class BoardScreenTest
 
             for (int i = 0; i < crowded.getUnitCount(); i++)
             {
-                crowded.order(i, 7.0, 21.0);
+                crowded.getColony(Side.PLAYER).order(i, 7.0, 21.0);
             }
             crowded.update(1.0 / Game.RATE);
             crowded.update(1.0 / Game.RATE);
@@ -447,13 +463,58 @@ final class BoardScreenTest
 
             assertTrue(breaker.isReady());
             assertTrue(count(screen, Hud.LAYER) > hud);
-            assertTrue(crowded.reset());
+            assertTrue(crowded.getColony(Side.PLAYER).reset());
             assertTrue(count(screen, BoardPainter.LAYER_GLOW) > 0);
 
             crowded.update(1.0 / Game.RATE);
 
             assertTrue(breaker.isStarting(grid.find(36.0, 17.5, 0.0)));
             assertTrue(count(screen, BoardPainter.LAYER_GLOW) > 0);
+        }
+        assertEquals(0, store.getAlive());
+    }
+
+    /**
+     * Test what the fights show: the arcs, the life of a hurt unit, the mark of the attacked enemy, the selection of
+     * several units, and the end of the match over everything.
+     */
+    @Test
+    void testFight()
+    {
+        final World fight = new World(new Board(board.name(),
+                                                board.width(),
+                                                board.height(),
+                                                board.footprints(),
+                                                board.traces(),
+                                                board.placements(),
+                                                board.sources(),
+                                                List.of(new UnitStart("static", Side.PLAYER, 32, 18),
+                                                        new UnitStart("arc-caster", Side.PLAYER, 32, 17),
+                                                        new UnitStart("solderer", Side.OPPONENT, 33, 18))));
+        try (BoardScreen screen = createScreen(board, fight))
+        {
+            final int glows = count(screen, BoardPainter.LAYER_GLOW);
+            final int marked = count(screen, BoardPainter.LAYER_MARKS);
+            fight.update(1.0 / Game.RATE);
+
+            assertTrue(count(screen, BoardPainter.LAYER_GLOW) > glows);
+            assertTrue(count(screen, BoardPainter.LAYER_MARKS) > marked);
+
+            marks.select(0);
+            final int one = count(screen, BoardPainter.LAYER_MARKS);
+            marks.getSelection().add(1);
+            final int two = count(screen, BoardPainter.LAYER_MARKS);
+            final int transformer = fight.getColony(Side.OPPONENT).getGrid().find(41.0, 16.0, 0.0);
+
+            assertTrue(two > one);
+            assertTrue(fight.getColony(Side.PLAYER).getGrid().find(41.0, 16.0, 0.0) == transformer);
+
+            final int hud = count(screen, Hud.LAYER);
+            fight.getColony(Side.OPPONENT).getGrid().remove(transformer);
+            fight.update(1.0 / Game.RATE);
+
+            assertEquals(Side.PLAYER, fight.getWinner());
+            assertTrue(count(screen, Hud.LAYER) > hud);
         }
         assertEquals(0, store.getAlive());
     }

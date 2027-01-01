@@ -25,6 +25,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
@@ -57,8 +58,10 @@ final class OverloadTest
     private static final int OTHER = 3;
     /** The relay, whose field goes from 41 to 51 cells. */
     private static final int RELAY = 5;
+    /** The number of units in a row. */
+    private static final int ROW = 11;
     /** The number of units in the field of the Transformer. */
-    private static final int UNITS = 11;
+    private static final int UNITS = 2 * ROW;
 
     /**
      * Create the test.
@@ -100,12 +103,12 @@ final class OverloadTest
         final List<Placement> placements = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++)
         {
-            placements.add(new Placement(footprints.get(i), parts.get(i), true, 0));
+            placements.add(new Placement(footprints.get(i), parts.get(i), Side.PLAYER, 0));
         }
         final List<UnitStart> units = new ArrayList<>();
         for (int i = 0; i < count; i++)
         {
-            units.add(new UnitStart("solderer", 2 + i % UNITS, 4 - i / UNITS));
+            units.add(new UnitStart("solderer", Side.PLAYER, 2 + i % ROW, 4 - i / ROW));
         }
         return new World(new Board("test",
                                    60,
@@ -120,6 +123,17 @@ final class OverloadTest
                                    placements,
                                    List.of(new Source("S", 1.0, 10.0)),
                                    units));
+    }
+
+    /**
+     * Get what the player has.
+     * 
+     * @param world The match.
+     * @return The colony.
+     */
+    private static Colony own(World world)
+    {
+        return world.getColony(Side.PLAYER);
     }
 
     /**
@@ -144,11 +158,11 @@ final class OverloadTest
      */
     private static void overload(World world)
     {
-        assertTrue(world.make(MAKER, UnitKind.SOLDERER));
-        assertTrue(world.make(OTHER, UnitKind.SOLDERER));
+        assertTrue(own(world).make(MAKER, UnitKind.SOLDERER));
+        assertTrue(own(world).make(OTHER, UnitKind.SOLDERER));
         for (int i = 0; i < UNITS; i++)
         {
-            assertTrue(world.order(i, 2.5 + i, 14.5));
+            assertTrue(own(world).order(i, 2.5 + i % ROW, 14.5 + i / ROW));
         }
         world.update(STEP);
     }
@@ -162,17 +176,17 @@ final class OverloadTest
         final World world = createWorld("fuse", "fuse");
         final int rest = UNITS * UnitKind.SOLDERER.getRestDraw() + ComponentKind.RELAY.getDraw();
 
-        assertEquals(rest, world.getLoad());
-        assertEquals(rest / (double) world.getSupply(), world.getStress(), PRECISION);
+        assertEquals(rest, own(world).getLoad());
+        assertEquals(rest / (double) own(world).getSupply(), own(world).getStress(), PRECISION);
 
-        assertTrue(world.make(MAKER, UnitKind.SOLDERER));
-        assertTrue(world.make(OTHER, UnitKind.SOLDERER));
+        assertTrue(own(world).make(MAKER, UnitKind.SOLDERER));
+        assertTrue(own(world).make(OTHER, UnitKind.SOLDERER));
         world.update(STEP);
 
-        assertEquals(rest + 2 * ComponentKind.MICROPROCESSOR.getDraw(), world.getLoad());
-        assertFalse(world.getBreaker().isTripped());
-        assertFalse(world.reset());
-        assertEquals(0.0, world.getBreaker().getDark(), PRECISION);
+        assertEquals(rest + 2 * ComponentKind.MICROPROCESSOR.getDraw(), own(world).getLoad());
+        assertFalse(own(world).getBreaker().isTripped());
+        assertFalse(own(world).reset());
+        assertEquals(0.0, own(world).getBreaker().getDark(), PRECISION);
     }
 
     /**
@@ -183,11 +197,11 @@ final class OverloadTest
     void testFuse()
     {
         final World world = createWorld("fuse", "fuse");
-        final PowerGrid grid = world.getGrid();
-        final int copper = world.getCopper();
+        final PowerGrid grid = own(world).getGrid();
+        final int copper = own(world).getCopper();
         overload(world);
 
-        assertTrue(world.getBreaker().isTripped());
+        assertTrue(own(world).getBreaker().isTripped());
         assertTrue(grid.isTripped(MAKER));
         assertTrue(grid.isTripped(OTHER));
         assertFalse(grid.isTripped(RELAY));
@@ -195,11 +209,11 @@ final class OverloadTest
         assertTrue(grid.isPowered(TRANSFORMER));
         assertTrue(grid.isBlown(GATE));
         assertTrue(world.getUnit(0).isControlled());
-        assertTrue(world.getLoad() <= world.getSupply());
-        assertEquals(copper, world.getCopper());
-        assertEquals(0, world.getWorkshop(MAKER).getCount());
-        assertEquals(0.0, world.getWorkshop(MAKER).getProgress(), PRECISION);
-        assertFalse(world.make(MAKER, UnitKind.SOLDERER));
+        assertTrue(own(world).getLoad() <= own(world).getSupply());
+        assertEquals(copper, own(world).getCopper());
+        assertEquals(0, own(world).getWorkshop(MAKER).getCount());
+        assertEquals(0.0, own(world).getWorkshop(MAKER).getProgress(), PRECISION);
+        assertFalse(own(world).make(MAKER, UnitKind.SOLDERER));
     }
 
     /**
@@ -211,14 +225,14 @@ final class OverloadTest
         final World world = createWorld("diode", "diode");
         overload(world);
 
-        for (int i = 0; i < world.getGrid().size(); i++)
+        for (int i = 0; i < own(world).getGrid().size(); i++)
         {
-            assertTrue(world.getGrid().isTripped(i));
-            assertFalse(world.getGrid().isPowered(i));
+            assertTrue(own(world).getGrid().isTripped(i));
+            assertFalse(own(world).getGrid().isPowered(i));
         }
-        assertEquals(0, world.getSupply());
-        assertEquals(0, world.getLoad());
-        assertEquals(0.0, world.getStress(), PRECISION);
+        assertEquals(0, own(world).getSupply());
+        assertEquals(0, own(world).getLoad());
+        assertEquals(0.0, own(world).getStress(), PRECISION);
 
         world.update(STEP);
 
@@ -232,20 +246,20 @@ final class OverloadTest
     @Test
     void testCascade()
     {
-        final World world = createWorld("fuse", "fuse", 2 * UNITS);
-        for (int i = 0; i < 2 * UNITS; i++)
+        final World world = createWorld("fuse", "fuse", UNITS + ROW);
+        for (int i = 0; i < UNITS + ROW; i++)
         {
-            assertTrue(world.order(i, 2.5 + i % UNITS, 14.5 + i / UNITS));
+            assertTrue(own(world).order(i, 2.5 + i % ROW, 14.5 + i / ROW));
         }
         world.update(STEP);
 
-        assertTrue(world.getGrid().isTripped(RELAY));
-        assertFalse(world.getGrid().isTripped(TRANSFORMER));
+        assertTrue(own(world).getGrid().isTripped(RELAY));
+        assertFalse(own(world).getGrid().isTripped(TRANSFORMER));
 
         world.update(STEP);
 
-        assertTrue(world.getGrid().isTripped(TRANSFORMER));
-        assertEquals(0, world.getSupply());
+        assertTrue(own(world).getGrid().isTripped(TRANSFORMER));
+        assertEquals(0, own(world).getSupply());
     }
 
     /**
@@ -256,7 +270,7 @@ final class OverloadTest
     {
         final World world = createWorld("fuse", "fuse");
         overload(world);
-        final Breaker breaker = world.getBreaker();
+        final Breaker breaker = own(world).getBreaker();
 
         assertEquals(Breaker.DARK_TIME, breaker.getDark(), PRECISION);
         assertFalse(breaker.isReady());
@@ -264,16 +278,16 @@ final class OverloadTest
         play(world, Breaker.DARK_TIME / 2.0);
 
         assertEquals(Breaker.DARK_TIME / 2.0, breaker.getDark(), PRECISION);
-        assertFalse(world.reset());
-        assertTrue(world.getGrid().isTripped(MAKER));
+        assertFalse(own(world).reset());
+        assertTrue(own(world).getGrid().isTripped(MAKER));
 
         play(world, Breaker.DARK_TIME / 2.0 + STEP);
 
         assertTrue(breaker.isReady());
-        assertTrue(world.getGrid().isTripped(MAKER));
-        assertTrue(world.reset());
+        assertTrue(own(world).getGrid().isTripped(MAKER));
+        assertTrue(own(world).reset());
         assertFalse(breaker.isTripped());
-        assertFalse(world.reset());
+        assertFalse(own(world).reset());
     }
 
     /**
@@ -284,15 +298,15 @@ final class OverloadTest
     void testStages()
     {
         final World world = createWorld("fuse", "fuse");
-        final PowerGrid grid = world.getGrid();
-        final Breaker breaker = world.getBreaker();
+        final PowerGrid grid = own(world).getGrid();
+        final Breaker breaker = own(world).getBreaker();
         breaker.add(MAKER);
         overload(world);
         play(world, Breaker.DARK_TIME + 3.0);
-        final int rest = world.getLoad();
+        final int rest = own(world).getLoad();
 
         assertEquals(UNITS * UnitKind.SOLDERER.getRestDraw(), rest);
-        assertTrue(world.reset());
+        assertTrue(own(world).reset());
         for (final int waiting : new int[] {MAKER, OTHER, RELAY})
         {
             assertTrue(grid.isWaiting(waiting));
@@ -306,13 +320,13 @@ final class OverloadTest
         assertTrue(breaker.isStarting(OTHER));
         assertFalse(grid.isPowered(MAKER));
         assertFalse(grid.isPowered(RELAY));
-        assertEquals(rest + Breaker.PEAK * ComponentKind.MICROPROCESSOR.getDraw(), world.getLoad());
+        assertEquals(rest + Breaker.PEAK * ComponentKind.MICROPROCESSOR.getDraw(), own(world).getLoad());
 
         play(world, Breaker.STAGE_TIME + STEP);
 
         assertTrue(breaker.isStarting(RELAY));
         assertTrue(grid.isInField(46.0, 9.5));
-        assertEquals(rest + Breaker.PEAK * ComponentKind.RELAY.getDraw(), world.getLoad());
+        assertEquals(rest + Breaker.PEAK * ComponentKind.RELAY.getDraw(), own(world).getLoad());
 
         play(world, Breaker.STAGE_TIME + STEP);
 
@@ -322,7 +336,7 @@ final class OverloadTest
 
         assertFalse(breaker.isStarting(MAKER));
         assertTrue(grid.isPowered(MAKER));
-        assertEquals(rest + ComponentKind.RELAY.getDraw(), world.getLoad());
+        assertEquals(rest + ComponentKind.RELAY.getDraw(), own(world).getLoad());
         assertFalse(breaker.isTripped());
     }
 
@@ -336,20 +350,20 @@ final class OverloadTest
         overload(world);
         play(world, Breaker.DARK_TIME + STEP);
 
-        assertTrue(world.reset());
-        assertTrue(world.getGrid().isPowered(TRANSFORMER));
-        assertTrue(world.getGrid().isWaiting(GATE));
+        assertTrue(own(world).reset());
+        assertTrue(own(world).getGrid().isPowered(TRANSFORMER));
+        assertTrue(own(world).getGrid().isWaiting(GATE));
 
         world.update(STEP);
 
-        assertEquals(ComponentKind.TRANSFORMER.getSupply(), world.getSupply());
+        assertEquals(ComponentKind.TRANSFORMER.getSupply(), own(world).getSupply());
         assertTrue(world.getUnit(0).isControlled());
 
         play(world, 6.0 * Breaker.STAGE_TIME);
 
-        for (int i = 0; i < world.getGrid().size(); i++)
+        for (int i = 0; i < own(world).getGrid().size(); i++)
         {
-            assertTrue(world.getGrid().isPowered(i));
+            assertTrue(own(world).getGrid().isPowered(i));
         }
     }
 
@@ -364,16 +378,16 @@ final class OverloadTest
         play(world, Breaker.DARK_TIME + 3.0);
         for (int i = 0; i < UNITS; i++)
         {
-            assertTrue(world.order(i, 2.5 + i, 4.5));
+            assertTrue(own(world).order(i, 2.5 + i % ROW, 4.5 - i / ROW));
         }
 
-        assertTrue(world.reset());
+        assertTrue(own(world).reset());
 
         world.update(STEP);
 
-        assertTrue(world.getGrid().isTripped(MAKER));
-        assertFalse(world.getGrid().isWaiting(OTHER));
-        assertTrue(world.getGrid().isPowered(TRANSFORMER));
+        assertTrue(own(world).getGrid().isTripped(MAKER));
+        assertFalse(own(world).getGrid().isWaiting(OTHER));
+        assertTrue(own(world).getGrid().isPowered(TRANSFORMER));
     }
 
     /**
@@ -383,8 +397,8 @@ final class OverloadTest
     void testDamage()
     {
         final World world = createWorld("fuse", "fuse");
-        final Breaker breaker = world.getBreaker();
-        final int section = world.getGrid().getSection(MAKER);
+        final Breaker breaker = own(world).getBreaker();
+        final int section = own(world).getGrid().getSection(MAKER);
 
         assertEquals(1.0, breaker.getLife(MAKER), PRECISION);
 
@@ -422,10 +436,10 @@ final class OverloadTest
             first.update(STEP);
             second.update(STEP);
 
-            assertEquals(first.reset(), second.reset());
-            assertEquals(first.getLoad(), second.getLoad());
-            assertEquals(first.getGrid().getChanges(), second.getGrid().getChanges());
+            assertEquals(own(first).reset(), own(second).reset());
+            assertEquals(own(first).getLoad(), own(second).getLoad());
+            assertEquals(own(first).getGrid().getChanges(), own(second).getGrid().getChanges());
         }
-        assertFalse(first.getBreaker().isTripped());
+        assertFalse(own(first).getBreaker().isTripped());
     }
 }

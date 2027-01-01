@@ -134,12 +134,13 @@ for control of the circuit. Units obey only inside the field of a powered compon
 ### Roster
 
 Costs, life and radius are those of the first design, as a start of the balancing. Current is supplied (+) or drawn
-(-). The currents of the Transformer, the relay diode, the Solderer and the Smelter are those of the game, set so that an
-overload happens in a match; the others are those of the first design, to set on the same scale when they come.
+(-). The currents of the Transformer, the relay diode, the Microprocessor, the spark gap and the units are those of the game, set so
+that an overload happens in a match, and the life of the Transformer is the one that gives the matches of REQ-35; the others are
+those of the first design, to set on the same scale when they come.
 
 | Component | Footprint | Role | Copper | Current (A) | Life | Radius |
 |---|---|---|---|---|---|---|
-| Transformer | Large, on a source | Diverts a source and feeds the grid | 700 | +8 | 1200 | 15 |
+| Transformer | Large, on a source | Diverts a source and feeds the grid | 700 | +12 | 3000 | 15 |
 | Thermopile | Medium | Turns the heat around it into current | 300 | 0 to +2 | 400 | 10 |
 | Relay diode | Small | Extends the control field | 50 | -0.2 | 200 | 5 |
 | Transistor | Medium | Restores voltage around it | 200 | -0.25 | 200 | 5 |
@@ -160,8 +161,8 @@ overload happens in a match; the others are those of the first design, to set on
 | Solderer | Builder | 100 | -0.4 | 50 | |
 | Smelter | Extracts copper, melts dormant enemy units | 125 | -0.4 | 55 | |
 | Macro Electron | Scout, needs no field, cannot fight | 75 | 0 | 40 | |
-| Static | Short-range fighter | 150 | -0.15 | 70 | 2 to 5 |
-| Arc Caster | Ranged fighter | 200 | -0.2 | 75 | 4 to 8 |
+| Static | Short-range fighter | 150 | -0.6 | 70 | 2 to 5 |
+| Arc Caster | Ranged fighter | 200 | -0.8 | 75 | 4 to 8 |
 
 ### Controls
 

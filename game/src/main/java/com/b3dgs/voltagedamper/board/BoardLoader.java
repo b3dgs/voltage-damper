@@ -53,8 +53,8 @@ public final class BoardLoader
     private static final String KEY_TURNED = "turned";
     /** Member of the file: points. */
     private static final String KEY_POINTS = "points";
-    /** Member of a component: whether it is the player's. */
-    private static final String KEY_OWNED = "owned";
+    /** Member of a component: whose it is. */
+    private static final String KEY_SIDE = "side";
     /** Member of a component: the copper in it. */
     private static final String KEY_COPPER = "copper";
 
@@ -121,7 +121,7 @@ public final class BoardLoader
             }
             placements.add(new Placement(footprint,
                                          part.get("part").asString(),
-                                         part.has(KEY_OWNED) && part.get(KEY_OWNED).asBoolean(),
+                                         part.has(KEY_SIDE) ? Side.of(part.get(KEY_SIDE).asString()) : null,
                                          part.has(KEY_COPPER) ? part.get(KEY_COPPER).asInt() : 0));
         }
         return new Board(root.get("name").asString(),

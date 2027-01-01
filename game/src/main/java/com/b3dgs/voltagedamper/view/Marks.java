@@ -19,7 +19,7 @@ package com.b3dgs.voltagedamper.view;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * What the player points at on the board: the selected unit, the cursor of the gamepad, the ring of what
+ * What the player points at on the board: the selected units, the cursor of the gamepad, the ring of what
  * can be ordered on a footprint, and the last order refused.
  * The controls change it, the painters read it.
  */
@@ -30,8 +30,8 @@ public final class Marks
 
     /** What can be ordered on a footprint. */
     private final Ring ring = new Ring();
-    /** The rank of the selected unit. */
-    private int selected = World.NONE;
+    /** The selected units. */
+    private final Selection selection = new Selection();
     /** <code>true</code> while the gamepad is used. */
     private boolean cursorShown;
     /** The cursor of the gamepad, horizontally, in cells. */
@@ -67,13 +67,17 @@ public final class Marks
     }
 
     /**
-     * Select a unit.
+     * Select one unit alone.
      * 
      * @param unit The rank of the unit, {@link World#NONE} for none.
      */
     public void select(int unit)
     {
-        selected = unit;
+        selection.clear();
+        if (unit != World.NONE)
+        {
+            selection.add(unit);
+        }
     }
 
     /**
@@ -139,13 +143,23 @@ public final class Marks
     }
 
     /**
-     * Get the selected unit.
+     * Get the selected units.
+     * 
+     * @return The selection.
+     */
+    public Selection getSelection()
+    {
+        return selection;
+    }
+
+    /**
+     * Get the first selected unit.
      * 
      * @return The rank of the unit, {@link World#NONE} if none.
      */
     public int getSelected()
     {
-        return selected;
+        return selection.size() == 0 ? World.NONE : selection.get(0);
     }
 
     /**

@@ -20,13 +20,17 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Board;
+import com.b3dgs.voltagedamper.board.Footprint;
+import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.power.Layout;
+import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
  * The interface over the board, at the same size on the frame whatever the zoom: the small map of the board with its
  * units and the frame of the view, which a pointer moves, the gauge of the zoom, and the button that changes the
- * theme, in the color of the next one. Its sizes are those of a frame
+ * theme, in the color of the next one, and the one that selects the army. Its sizes are those of a frame
  * {@value BoardView#REFERENCE_HEIGHT} pixels high, and grow with the frame.
  */
 public final class Hud
@@ -49,8 +53,6 @@ public final class Hud
     private static final int FRAME = 0xFFFFFFFF;
     /** Side of the button of the themes, in reference pixels: what a finger needs. */
     private static final double BUTTON = 44.0;
-    /** Color of a unit that obeys on the map. */
-    private static final int OBEYS = 0xFF60F0FF;
     /** Color of a unit out of the field of power on the map. */
     private static final int OUT = 0xFFFFB030;
     /** Side of a unit on the map, in reference pixels. */
@@ -152,6 +154,18 @@ public final class Hud
     }
 
     /**
+     * Check if a point of the frame is on the button that selects the army.
+     * 
+     * @param frameX The point, horizontally.
+     * @param frameY The point, vertically.
+     * @return <code>true</code> if it is on the button.
+     */
+    public boolean isOnArmyButton(double frameX, double frameY)
+    {
+        return isOnThemeButton(frameX - (BUTTON + EDGE) * unit, frameY);
+    }
+
+    /**
      * Check if a point of the frame is on the button that resets, which shows while something is tripped.
      * 
      * @param frameX The point, horizontally.
@@ -160,7 +174,7 @@ public final class Hud
      */
     public boolean isOnResetButton(double frameX, double frameY)
     {
-        return world.getBreaker().isTripped() && reset.contains(frameX, frameY);
+        return world.getColony(Side.PLAYER).getBreaker().isTripped() && reset.contains(frameX, frameY);
     }
 
     /**
@@ -216,17 +230,8 @@ public final class Hud
                 .scale((float) unit, (float) unit)
                 .layer(LAYER);
         final double cell = mapWidth / board.width();
-        final double side = DOT * unit;
-        for (int i = 0; i < world.getUnitCount(); i++)
-        {
-            final Unit placed = world.getUnit(i);
-            shapes.color(placed.isControlled() ? OBEYS : OUT)
-                  .fillRectangle(commands,
-                                 (float) (mapX + placed.getX() * cell - side / 2.0),
-                                 (float) (mapY + (board.height() - placed.getY()) * cell - side / 2.0),
-                                 (float) side,
-                                 (float) side);
-        }
+        renderComponents(commands, cell);
+        renderUnits(commands, cell);
         final double left = Math.max(mapX, mapX + (view.getCenterX() - view.getCellsWide() / 2.0) * cell);
         final double right = Math.min(mapX + mapWidth, mapX + (view.getCenterX() + view.getCellsWide() / 2.0) * cell);
         final double top = Math.max(mapY,
@@ -261,6 +266,74 @@ public final class Hud
                              (float) (buttonY + pad + pad),
                              (float) inner,
                              (float) inner);
+        renderArmy(commands, button);
+    }
+
+    /**
+     * Add the button that selects the army.
+     * 
+     * @param commands The commands of the frame.
+     * @param button Its side, in pixels.
+     */
+    private void renderArmy(CommandBuffer commands, double button)
+    {
+        final double army = buttonX + button + EDGE * unit;
+        final PartPicture picture = textures.getPart(UnitKind.STATIC.getPart());
+        final float scale = (float) (button / picture.width());
+        panel(commands, army, buttonY, button, button);
+        commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
+                .position((float) army, (float) buttonY)
+                .scale(scale, scale)
+                .layer(LAYER);
+    }
+
+    /**
+     * Add the components of both players to the map.
+     * 
+     * @param commands The commands of the frame.
+     * @param cell The side of a cell on the map, in pixels.
+     */
+    private void renderComponents(CommandBuffer commands, double cell)
+    {
+        final Layout layout = world.getLayout();
+        for (int i = 0; i < layout.size(); i++)
+        {
+            if (layout.getSide(i) != null)
+            {
+                final Footprint footprint = layout.getFootprint(i);
+                shapes.color(SideColors.get(layout.getSide(i)))
+                      .fillRectangle(commands,
+                                     (float) (mapX + footprint.x() * cell),
+                                     (float) (mapY + (board.height() - footprint.y() - footprint.height()) * cell),
+                                     (float) (footprint.width() * cell),
+                                     (float) (footprint.height() * cell));
+            }
+        }
+    }
+
+    /**
+     * Add the units of both players to the map.
+     * 
+     * @param commands The commands of the frame.
+     * @param cell The side of a cell on the map, in pixels.
+     */
+    private void renderUnits(CommandBuffer commands, double cell)
+    {
+        final double side = DOT * unit;
+        for (int i = 0; i < world.getUnitCount(); i++)
+        {
+            final Unit placed = world.getUnit(i);
+            if (!placed.isLost())
+            {
+                final boolean out = placed.getSide() == Side.PLAYER && !placed.isControlled();
+                shapes.color(out ? OUT : SideColors.get(placed.getSide()))
+                      .fillRectangle(commands,
+                                     (float) (mapX + placed.getX() * cell - side / 2.0),
+                                     (float) (mapY + (board.height() - placed.getY()) * cell - side / 2.0),
+                                     (float) side,
+                                     (float) side);
+            }
+        }
     }
 
     /**

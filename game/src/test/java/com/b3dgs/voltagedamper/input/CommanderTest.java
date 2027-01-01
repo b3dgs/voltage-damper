@@ -31,6 +31,8 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.board.UnitStart;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
@@ -40,9 +42,12 @@ import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
+import com.b3dgs.voltagedamper.view.Selection;
 import com.b3dgs.voltagedamper.view.Theme;
 import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.view.Ring;
+import com.b3dgs.voltagedamper.world.Colony;
+import com.b3dgs.voltagedamper.world.Target;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
@@ -62,6 +67,10 @@ final class CommanderTest
     private static final double FREE_X = 20.5;
     /** The same footprint, vertically, in cells. */
     private static final double FREE_Y = 20.0;
+    /** An empty large footprint in the field, horizontally, in cells. */
+    private static final double LARGE_X = 9.5;
+    /** The same footprint, vertically, in cells. */
+    private static final double LARGE_Y = 27.5;
     /** A chip with copper, horizontally, in cells. */
     private static final double CHIP_X = 24.0;
     /** The same chip, vertically, in cells. */
@@ -75,6 +84,8 @@ final class CommanderTest
     private final Board board = BoardLoader.load(resources, "radio");
     /** The match. */
     private final World world = new World(board);
+    /** What the player has. */
+    private final Colony colony = world.getColony(Side.PLAYER);
     /** The first unit. */
     private final Unit unit = world.getUnit(0);
     /** The view, on a frame of 1280 by 720. */
@@ -261,7 +272,7 @@ final class CommanderTest
     @Test
     void testTouch()
     {
-        tap(19.5, 24.5);
+        tap(24.5, 22.0);
 
         assertFalse(unit.isMoving());
 
@@ -269,11 +280,11 @@ final class CommanderTest
 
         assertEquals(0, marks.getSelected());
 
-        tap(19.5, 24.5);
+        tap(24.5, 22.0);
 
         assertEquals(0, marks.getSelected());
         assertTrue(unit.isMoving());
-        assertEquals(19.5, unit.getPathX(unit.getPathLength() - 1), PRECISION);
+        assertEquals(24.5, unit.getPathX(unit.getPathLength() - 1), PRECISION);
 
         final double goal = unit.getPathX(unit.getPathLength() - 1);
         tap(FREE_X + 0.9, FREE_Y);
@@ -377,7 +388,7 @@ final class CommanderTest
     @Test
     void testRefused()
     {
-        assertTrue(world.order(0, 14.5, 29.5));
+        assertTrue(colony.order(0, 14.5, 29.5));
         for (int i = 0; i < 5 * Game.RATE; i++)
         {
             world.update(STEP);
@@ -420,7 +431,7 @@ final class CommanderTest
         assertFalse(unit.isMoving());
         assertEquals(0, marks.getSelected());
 
-        tap(view.toCellX(386.0), view.toCellY(684.0));
+        tap(24.5, 22.0);
 
         assertTrue(unit.isMoving());
     }
@@ -445,7 +456,7 @@ final class CommanderTest
     @Test
     void testBuildWithMouse()
     {
-        final int footprint = world.getGrid().find(FREE_X, FREE_Y, 0.0);
+        final int footprint = colony.getGrid().find(FREE_X, FREE_Y, 0.0);
         click(PointerButton.LEFT, FREE_X, FREE_Y);
         choose(0);
 
@@ -469,7 +480,7 @@ final class CommanderTest
     @Test
     void testBuildWithFinger()
     {
-        final int footprint = world.getGrid().find(FREE_X, FREE_Y, 0.0);
+        final int footprint = colony.getGrid().find(FREE_X, FREE_Y, 0.0);
         tap(FREE_X, FREE_Y);
         tap(view.toCellX(ring.getX(0) + 20.0), view.toCellY(ring.getY(0)));
 
@@ -478,7 +489,7 @@ final class CommanderTest
         marks.select(SMELTER);
         tap(CHIP_X, CHIP_Y);
 
-        assertEquals(world.getGrid().find(CHIP_X, CHIP_Y, 0.0), world.getUnit(SMELTER).getTarget());
+        assertEquals(colony.getGrid().find(CHIP_X, CHIP_Y, 0.0), world.getUnit(SMELTER).getTarget());
     }
 
     /**
@@ -488,9 +499,7 @@ final class CommanderTest
     @Test
     void testBuildWithGamepad()
     {
-        world.getGrid().place(world.getGrid().find(36.0, 17.5, 0.0), ComponentKind.RELAY);
-        view.center(36.0, 16.0);
-        marks.showCursor(41.0, 16.0);
+        marks.showCursor(FREE_X, FREE_Y);
         press(GamepadButton.A);
 
         assertEquals(2, ring.size());
@@ -508,7 +517,13 @@ final class CommanderTest
 
         assertEquals(0, ring.getCurrent());
         assertEquals(x, marks.getCursorX(), PRECISION);
-        assertEquals(ComponentKind.TRANSFORMER, ring.getChoice(0));
+
+        press(GamepadButton.B);
+        marks.showCursor(LARGE_X, LARGE_Y);
+        view.center(LARGE_X, 16.0);
+        press(GamepadButton.A);
+
+        assertEquals(ComponentKind.MICROPROCESSOR, ring.getChoice(0));
 
         press(GamepadButton.A);
 
@@ -522,7 +537,7 @@ final class CommanderTest
         press(GamepadButton.A);
         press(GamepadButton.A);
 
-        assertEquals(ComponentKind.RELAY, world.getSite(world.getGrid().find(FREE_X, FREE_Y, 0.0)).getKind());
+        assertEquals(ComponentKind.RELAY, world.getSite(colony.getGrid().find(FREE_X, FREE_Y, 0.0)).getKind());
     }
 
     /**
@@ -531,9 +546,9 @@ final class CommanderTest
     @Test
     void testMakeUnits()
     {
-        final Footprint place = board.footprints().get(world.getGrid().find(24.0, 27.0, 0.0));
+        final Footprint place = board.footprints().get(colony.getGrid().find(24.0, 27.0, 0.0));
         final List<Placement> placements = new ArrayList<>(board.placements());
-        placements.add(new Placement(place, "microprocessor", true, 0));
+        placements.add(new Placement(place, "microprocessor", Side.PLAYER, 0));
         final World other = new World(new Board(board.name(),
                                                 board.width(),
                                                 board.height(),
@@ -543,7 +558,7 @@ final class CommanderTest
                                                 board.sources(),
                                                 board.units()));
         final Commander orders = new Commander(input, other);
-        final int maker = other.getGrid().find(24.0, 27.0, 0.0);
+        final int maker = other.getColony(Side.PLAYER).getGrid().find(24.0, 27.0, 0.0);
         final Ring units = orders.getMarks().getRing();
 
         assertTrue(units.open(other, maker));
@@ -560,9 +575,9 @@ final class CommanderTest
             orders.update(view, hud, STEP);
 
             assertTrue(units.isOpen());
-            assertEquals(i + 1, other.getWorkshop(maker).getCount());
+            assertEquals(i + 1, other.getColony(Side.PLAYER).getWorkshop(maker).getCount());
         }
-        assertEquals(UnitKind.SMELTER, other.getWorkshop(maker).getCurrent());
+        assertEquals(UnitKind.SMELTER, other.getColony(Side.PLAYER).getWorkshop(maker).getCurrent());
     }
 
     /**
@@ -571,8 +586,8 @@ final class CommanderTest
     @Test
     void testNoSolderer()
     {
-        assertTrue(world.order(0, 30.5, 20.5));
-        assertTrue(world.order(1, 30.5, 22.5));
+        assertTrue(colony.order(0, 30.5, 20.5));
+        assertTrue(colony.order(1, 30.5, 22.5));
         for (int i = 0; i < 6 * Game.RATE; i++)
         {
             world.update(STEP);
@@ -582,7 +597,7 @@ final class CommanderTest
 
         assertTrue(ring.isOpen());
         assertTrue(marks.getRefusal() > 0.0);
-        assertEquals(World.START_COPPER, world.getCopper());
+        assertEquals(Colony.START_COPPER, colony.getCopper());
     }
 
     /**
@@ -590,9 +605,9 @@ final class CommanderTest
      */
     private void trip()
     {
-        world.getGrid().trip(world.getGrid().getSection(world.getGrid().find(7.0, 16.0, 0.0)));
+        colony.getGrid().trip(colony.getGrid().getSection(colony.getGrid().find(7.0, 16.0, 0.0)));
 
-        assertTrue(world.getBreaker().isTripped());
+        assertTrue(colony.getBreaker().isTripped());
     }
 
     /**
@@ -604,17 +619,17 @@ final class CommanderTest
         trip();
         press(Key.SPACE);
 
-        assertFalse(world.getBreaker().isTripped());
+        assertFalse(colony.getBreaker().isTripped());
 
         trip();
         press(GamepadButton.Y);
 
-        assertFalse(world.getBreaker().isTripped());
+        assertFalse(colony.getBreaker().isTripped());
 
         trip();
         tap(view.toCellX(640.0), view.toCellY(80.0));
 
-        assertFalse(world.getBreaker().isTripped());
+        assertFalse(colony.getBreaker().isTripped());
     }
 
     /**
@@ -647,6 +662,164 @@ final class CommanderTest
 
         assertEquals(x, view.getCenterX(), PRECISION);
         assertEquals(0, marks.getSelected());
-        assertTrue(world.getBreaker().isTripped());
+        assertTrue(colony.getBreaker().isTripped());
+    }
+
+    /**
+     * Create a match on the board of the game with other units.
+     * 
+     * @param units The units.
+     * @return The match.
+     */
+    private World createFight(UnitStart... units)
+    {
+        return new World(new Board(board.name(),
+                                   board.width(),
+                                   board.height(),
+                                   board.footprints(),
+                                   board.traces(),
+                                   board.placements(),
+                                   board.sources(),
+                                   List.of(units)));
+    }
+
+    /**
+     * Click with a button of the mouse on a cell, with other orders than those of the board.
+     * 
+     * @param orders The orders.
+     * @param button The button.
+     * @param x The cell, horizontally.
+     * @param y The cell, vertically.
+     */
+    private void click(Commander orders, int button, double x, double y)
+    {
+        input.setPointer(0, frameX(x), frameY(y), true);
+        input.press(button);
+        input.advance();
+        orders.update(view, hud, STEP);
+        input.release(button);
+        input.advance();
+        orders.update(view, hud, STEP);
+    }
+
+    /**
+     * Test that a press of a unit that fights selects those of its kind around it, that a second press keeps it alone,
+     * and that an order goes to all that are selected.
+     */
+    @Test
+    void testSquad()
+    {
+        final World fight = createFight(new UnitStart("static", Side.PLAYER, 14, 18),
+                                        new UnitStart("static", Side.PLAYER, 16, 18),
+                                        new UnitStart("arc-caster", Side.PLAYER, 15, 17),
+                                        new UnitStart("static", Side.PLAYER, 14, 11),
+                                        new UnitStart("static", Side.OPPONENT, 33, 13));
+        final Commander orders = new Commander(input, fight);
+        final Selection selection = orders.getMarks().getSelection();
+        click(orders, PointerButton.LEFT, 14.5, 18.5);
+
+        assertEquals(2, selection.size());
+        assertEquals(0, orders.getMarks().getSelected());
+        assertTrue(selection.contains(1));
+        assertTrue(selection.hasFighter(fight));
+
+        click(orders, PointerButton.RIGHT, 19.5, 21.5);
+
+        assertTrue(fight.getUnit(0).isMoving());
+        assertTrue(fight.getUnit(1).isMoving());
+        assertFalse(fight.getUnit(2).isMoving());
+
+        click(orders, PointerButton.LEFT, 14.5, 18.5);
+
+        assertEquals(1, selection.size());
+
+        click(orders, PointerButton.LEFT, 14.5, 18.5);
+
+        assertEquals(2, selection.size());
+    }
+
+    /**
+     * Test that the key, the button of the gamepad and the button of the interface select all the units that fight, and
+     * that an order on an enemy sends them to attack it.
+     */
+    @Test
+    void testArmy()
+    {
+        final World fight = createFight(new UnitStart("static", Side.PLAYER, 14, 18),
+                                        new UnitStart("solderer", Side.PLAYER, 16, 18),
+                                        new UnitStart("arc-caster", Side.PLAYER, 14, 11),
+                                        new UnitStart("solderer", Side.OPPONENT, 33, 13));
+        final Commander orders = new Commander(input, fight);
+        final Selection selection = orders.getMarks().getSelection();
+        for (final int button : new int[] {Key.F, GamepadButton.LEFT_SHOULDER})
+        {
+            orders.getMarks().select(World.NONE);
+            input.press(button);
+            input.advance();
+            orders.update(view, hud, STEP);
+            input.release(button);
+            input.advance();
+            orders.update(view, hud, STEP);
+
+            assertEquals(2, selection.size());
+            assertTrue(selection.contains(2));
+        }
+
+        orders.getMarks().select(World.NONE);
+        assertTrue(hud.isOnArmyButton(340.0, 684.0));
+        assertFalse(hud.isOnThemeButton(340.0, 684.0));
+        click(orders, PointerButton.LEFT, view.toCellX(340.0), view.toCellY(684.0));
+
+        assertEquals(2, selection.size());
+
+        click(orders, PointerButton.RIGHT, 33.5, 13.5);
+
+        assertEquals(Target.ofUnit(3), fight.getUnit(0).getFight().getTarget());
+        assertEquals(Target.ofUnit(3), fight.getUnit(2).getFight().getTarget());
+
+        final int transformer = colony.getGrid().find(41.0, 16.0, 0.0);
+        view.center(41.0, 16.0);
+        click(orders, PointerButton.RIGHT, 41.0, 16.0);
+
+        assertEquals(transformer, fight.getUnit(0).getFight().getTarget());
+        assertTrue(fight.getUnit(2).getFight().isOrdered());
+    }
+
+    /**
+     * Test that the match that ended takes no order, and that a press starts another one only after a while.
+     */
+    @Test
+    void testAgain()
+    {
+        final Board lost = new Board("lost",
+                                     board.width(),
+                                     board.height(),
+                                     board.footprints(),
+                                     board.traces(),
+                                     List.of(new Placement(board.footprints().get(0), "transformer", Side.PLAYER, 0)),
+                                     board.sources(),
+                                     List.of());
+        final World ended = new World(lost);
+        ended.getColony(Side.PLAYER).getGrid().remove(0);
+        ended.update(STEP);
+        final Commander orders = new Commander(input, ended);
+
+        assertEquals(Side.OPPONENT, ended.getWinner());
+
+        click(orders, PointerButton.LEFT, FREE_X, FREE_Y);
+
+        assertFalse(orders.isAgain());
+        assertFalse(orders.getMarks().getRing().isOpen());
+
+        for (int i = 0; i < 2 * Game.RATE; i++)
+        {
+            input.advance();
+            orders.update(view, hud, STEP);
+        }
+        assertFalse(orders.isAgain());
+
+        click(orders, PointerButton.LEFT, FREE_X, FREE_Y);
+
+        assertTrue(orders.isAgain());
     }
 }

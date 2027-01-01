@@ -12,6 +12,12 @@
     "part.fuse": "Sicherung",
     "part.microprocessor": "Mikroprozessor",
     "part.solderer": "Löter",
-    "part.smelter": "Schmelzer"
+    "part.smelter": "Schmelzer",
+    "part.static": "Statiker",
+    "part.arc-caster": "Bogenwerfer",
+    "part.spark-gap": "Funkenstrecke",
+    "match.victory": "Sieg",
+    "match.defeat": "Niederlage",
+    "match.again": "Drücken, um neu zu spielen"
   }
 }

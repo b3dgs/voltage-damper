@@ -97,11 +97,37 @@ public final class Breaker
                 if (kind != null)
                 {
                     final int part = kind.getLife() / DAMAGE;
-                    damages[i] = Math.min(kind.getLife() - part, damages[i] + part);
+                    damages[i] = Math.max(damages[i], Math.min(kind.getLife() - part, damages[i] + part));
                 }
             }
         }
         grid.trip(section);
+    }
+
+    /**
+     * Damage a component of the player in a fight.
+     * 
+     * @param footprint Its footprint.
+     * @param damage The damage.
+     */
+    void hurt(int footprint, int damage)
+    {
+        damages[footprint] += damage;
+    }
+
+    /**
+     * Forget a component that is no longer there: a part of the dark goes with it.
+     * 
+     * @param footprint Its footprint.
+     */
+    void forget(int footprint)
+    {
+        damages[footprint] = 0;
+        darks[footprint] = 0.0;
+        if (starting == footprint)
+        {
+            starting = PowerGrid.NONE;
+        }
     }
 
     /**

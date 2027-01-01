@@ -19,6 +19,7 @@ package com.b3dgs.voltagedamper.scene;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -33,12 +34,14 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordedStage;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.view.BoardPainter;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.view.Theme;
 import com.b3dgs.voltagedamper.view.Themes;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Test {@link FirstScene}.
@@ -122,7 +125,7 @@ final class FirstSceneTest
         platform.iterate();
         final double x = scene.getWorld().getUnit(0).getX();
 
-        assertTrue(scene.getWorld().order(0, x + 3.0, scene.getWorld().getUnit(0).getY()));
+        assertTrue(scene.getWorld().getColony(Side.PLAYER).order(0, x + 3.0, scene.getWorld().getUnit(0).getY()));
 
         scene.update(STEP);
 
@@ -198,6 +201,51 @@ final class FirstSceneTest
 
             assertTrue(renderer.getLastFrame().stream().anyMatch(command -> command.getLayer() == Hud.LAYER));
         }
+        launch.close();
+    }
+
+    /**
+     * Test that a press after the end of the match starts another one, as new as the first: its units at their places,
+     * its copper, nothing selected, the view at its start, and no texture left behind.
+     */
+    @Test
+    void testAnotherMatch()
+    {
+        launch.start(context -> scene);
+        platform.iterate();
+        final World first = scene.getWorld();
+        final double x = first.getUnit(0).getX();
+        final int units = first.getUnitCount();
+        final int copper = first.getColony(Side.PLAYER).getCopper();
+        assertTrue(first.getColony(Side.PLAYER).order(0, x + 3.0, first.getUnit(0).getY()));
+        scene.getMarks().select(0);
+        scene.getView().center(10.0, 10.0);
+        first.getColony(Side.PLAYER).getGrid().remove(first.getColony(Side.PLAYER).getGrid().find(7.0, 16.0, 0.0));
+        for (int i = 0; i < 4; i++)
+        {
+            scene.update(STEP);
+        }
+
+        assertEquals(Side.OPPONENT, first.getWinner());
+        assertEquals(first, scene.getWorld());
+
+        final InputState input = scene.getControls().getInput();
+        input.press(Key.SPACE);
+        input.advance();
+        scene.update(1.0 / Game.RATE);
+
+        final World second = scene.getWorld();
+        assertNotEquals(first, second);
+        assertNull(second.getWinner());
+        assertEquals(units, second.getUnitCount());
+        assertEquals(x, second.getUnit(0).getX());
+        assertEquals(copper, second.getColony(Side.PLAYER).getCopper());
+        assertEquals(World.NONE, scene.getMarks().getSelected());
+        assertEquals(24.0, scene.getView().getCenterX());
+
+        platform.iterate();
+
+        assertTrue(renderer.getLastFrame().stream().anyMatch(command -> command.getLayer() == Hud.LAYER));
         launch.close();
     }
 }

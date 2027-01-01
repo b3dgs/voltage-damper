@@ -20,8 +20,10 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.world.Breaker;
+import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -86,8 +88,8 @@ final class Counters
     /** The sign of the current, a flash of lightning: x then y of its points, as shares of its side. */
     private static final double[] FLASH = {0.62, 0.0, 0.16, 0.56, 0.48, 0.56, 0.36, 1.0, 0.86, 0.4, 0.54, 0.4};
 
-    /** The match. */
-    private final World world;
+    /** What the player has. */
+    private final Colony player;
     /** The shapes. */
     private final Shapes shapes;
     /** The font. */
@@ -115,7 +117,7 @@ final class Counters
     Counters(World world, BoardTextures textures, StringTable strings)
     {
         super();
-        this.world = world;
+        player = world.getColony(Side.PLAYER);
         this.strings = strings;
         shapes = textures.getShapes();
         font = textures.getFont();
@@ -156,7 +158,7 @@ final class Counters
 
         final double second = left + (COPPER_WIDTH + SPACE) * unit;
         panel(commands, second, CURRENT_WIDTH, unit, PANEL, accent);
-        final double share = world.getStress();
+        final double share = player.getStress();
         final int color = getColor(share);
         final double flashX = second + PADDING * unit;
         shapes.color(color).width((float) (LINE * unit));
@@ -201,17 +203,17 @@ final class Counters
      */
     private void write()
     {
-        if (written != world.getCopper())
+        if (written != player.getCopper())
         {
-            written = world.getCopper();
+            written = player.getCopper();
             copperText.setLength(0);
             copperText.append(written);
         }
-        final int tenths = (world.getLoad() + DIGIT - 1) / DIGIT;
-        if (load != tenths || supply != world.getSupply())
+        final int tenths = (player.getLoad() + DIGIT - 1) / DIGIT;
+        if (load != tenths || supply != player.getSupply())
         {
             load = tenths;
-            supply = world.getSupply();
+            supply = player.getSupply();
             currentText.setLength(0);
             strings.append(currentText,
                            Strings.CURRENT,

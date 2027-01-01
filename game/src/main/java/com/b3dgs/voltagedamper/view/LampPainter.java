@@ -21,20 +21,19 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Footprint;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.world.Breaker;
-import com.b3dgs.voltagedamper.world.World;
+import com.b3dgs.voltagedamper.world.Colony;
 
 /**
  * Draws the state of the components of the grid as lights: the relay diodes that give their field, the fuses that
  * split the grid, which beat near an overload, what tripped, and what waits for its start. What a component lost of its
- * life shows as a gauge under it.
+ * life shows as a gauge under it, and a line in the color of the opponent runs around the components of the opponent.
  */
 final class LampPainter
 {
-    /** Color of what gives a field, and of a fuse that splits the grid. */
-    private static final int ON = 0xFF60F0FF;
     /** Color of a fuse near an overload, and of what starts or waits for it. */
     private static final int WARNING = 0xFFFFB030;
     /** Color of what tripped. */
@@ -42,7 +41,7 @@ final class LampPainter
     /** Color behind a gauge. */
     private static final int BACK = 0xC0101418;
     /** Color of the life left. */
-    private static final int LIFE = 0xFF70E070;
+    static final int LIFE = 0xFF70E070;
     /** Beat of a light, in degrees per second. */
     private static final double BEAT = 540.0;
     /** Weakest light of a beat. */
@@ -51,6 +50,8 @@ final class LampPainter
     private static final double LAMP = 1.6;
     /** Width of the light of a component that starts, in cells. */
     private static final double PEAK = 3.2;
+    /** Width of the line around a component of the opponent, in pixels of the pictures. */
+    private static final float LINE = 4.0F;
     /** Height of a gauge, in cells. */
     private static final double GAUGE = 0.12;
     /** Distance from a footprint down to its gauge, in cells. */
@@ -58,12 +59,14 @@ final class LampPainter
     /** Center of the glow, in pixels. */
     private static final float GLOW_CENTER = (float) (BoardTextures.GLOW_SIZE / 2.0);
 
-    /** The match. */
-    private final World world;
+    /** What the player has. */
+    private final Colony colony;
     /** The grid of power. */
     private final PowerGrid grid;
     /** The breaker. */
     private final Breaker breaker;
+    /** The color of the player. */
+    private final int color;
     /** The textures. */
     private final BoardTextures textures;
     /** The shapes. */
@@ -72,16 +75,17 @@ final class LampPainter
     /**
      * Create the painter.
      * 
-     * @param world The match.
+     * @param colony What the player has.
      * @param textures The textures, with the shapes.
      */
-    LampPainter(World world, BoardTextures textures)
+    LampPainter(Colony colony, BoardTextures textures)
     {
         super();
-        this.world = world;
+        this.colony = colony;
         this.textures = textures;
-        grid = world.getGrid();
-        breaker = world.getBreaker();
+        grid = colony.getGrid();
+        breaker = colony.getBreaker();
+        color = SideColors.get(colony.getSide());
         shapes = textures.getShapes();
     }
 
@@ -95,17 +99,21 @@ final class LampPainter
     void render(CommandBuffer commands, BoardView view, double time)
     {
         final double beat = LOW + (1.0 - LOW) * (1.0 + Angles.sin(time * BEAT)) / 2.0;
-        final boolean near = world.getStress() >= Breaker.WARNING;
+        final boolean near = colony.getStress() >= Breaker.WARNING;
         for (int i = 0; i < grid.size(); i++)
         {
             final ComponentKind kind = grid.getKind(i);
-            if (grid.isFuse(i))
+            if (grid.isFuse(i) && (kind != null || colony.getSide() == Side.PLAYER))
             {
                 renderFuse(commands, view, i, near, beat);
             }
             else if (kind != null)
             {
                 renderComponent(commands, view, i, kind, beat);
+            }
+            if (kind != null && colony.getSide() == Side.OPPONENT)
+            {
+                renderOwner(commands, view, grid.getFootprint(i));
             }
             if (kind != null && breaker.getLife(i) < 1.0)
             {
@@ -131,7 +139,7 @@ final class LampPainter
         }
         else if (grid.isPowered(footprint) && grid.isSplitting(footprint))
         {
-            glow(commands, view, footprint, near ? WARNING : ON, LAMP, near ? beat : 1.0);
+            glow(commands, view, footprint, near ? WARNING : color, LAMP, near ? beat : 1.0);
         }
     }
 
@@ -160,8 +168,28 @@ final class LampPainter
         }
         else if (grid.isPowered(footprint) && kind == ComponentKind.RELAY)
         {
-            glow(commands, view, footprint, ON, LAMP, 1.0);
+            glow(commands, view, footprint, color, LAMP, 1.0);
         }
+    }
+
+    /**
+     * Add the line around a component that tells whose it is.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param footprint Its footprint.
+     */
+    private void renderOwner(CommandBuffer commands, BoardView view, Footprint footprint)
+    {
+        shapes.layer(BoardPainter.LAYER_MARKS)
+              .blend(BlendMode.NORMAL)
+              .width(LINE)
+              .color(color)
+              .rectangle(commands,
+                         view.toViewX(footprint.x()),
+                         view.toViewY((double) footprint.y() + footprint.height()),
+                         (float) footprint.width() * BoardView.ART,
+                         (float) footprint.height() * BoardView.ART);
     }
 
     /**

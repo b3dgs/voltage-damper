@@ -16,6 +16,7 @@
  */
 package com.b3dgs.voltagedamper.world;
 
+import java.util.Arrays;
 import java.util.List;
 
 import com.b3dgs.lionengine.pathfinding.CostField;
@@ -45,6 +46,8 @@ final class Router
     private final CostField reached;
     /** The units. */
     private final List<Unit> units;
+    /** The cells where a unit stands or goes, row after row. */
+    private final boolean[] taken;
 
     /**
      * Create the router.
@@ -59,6 +62,7 @@ final class Router
         ground = new Ground(board);
         finder = new GridPathFinder(board.width(), board.height(), GridMoves.EIGHT);
         reached = new CostField(board.width(), board.height(), GridMoves.EIGHT, 1);
+        taken = new boolean[board.width() * board.height()];
     }
 
     /**
@@ -126,9 +130,46 @@ final class Router
                 final double dx = cellX + CENTER - x;
                 final double dy = cellY + CENTER - y;
                 final double distance = dx * dx + dy * dy;
-                if (distance < best && isFree(unit, cellX, cellY) && reached.isReached(cellX, cellY))
+                if (distance < best && isFree(cellX, cellY) && reached.isReached(cellX, cellY))
                 {
                     best = distance;
+                    nearest = cellY * ground.getWidth() + cellX;
+                }
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * Find the cell with the shortest way for a unit from where an area is within a distance, where no other unit
+     * stands or goes.
+     * 
+     * @param unit The unit.
+     * @param x The center of the area, horizontally, in cells.
+     * @param y The center of the area, vertically, in cells.
+     * @param wide Half of its width, in cells.
+     * @param high Half of its height, in cells.
+     * @param range The distance, in cells.
+     * @return The cell, row after row, {@link #NONE} if none.
+     */
+    int findWithin(Unit unit, double x, double y, double wide, double high, double range)
+    {
+        reach(unit);
+        int nearest = NONE;
+        double best = Double.MAX_VALUE;
+        final int right = Math.min(ground.getWidth() - 1, (int) (x + wide + range));
+        final int top = Math.min(ground.getHeight() - 1, (int) (y + high + range));
+        for (int cellY = Math.max(0, (int) (y - high - range)); cellY <= top; cellY++)
+        {
+            for (int cellX = Math.max(0, (int) (x - wide - range)); cellX <= right; cellX++)
+            {
+                final double dx = Math.max(0.0, Math.abs(cellX + CENTER - x) - wide);
+                final double dy = Math.max(0.0, Math.abs(cellY + CENTER - y) - high);
+                final boolean within = dx * dx + dy * dy <= range * range;
+                if (within && isFree(cellX, cellY) && reached.isReached(cellX, cellY)
+                    && reached.getCost(cellX, cellY) < best)
+                {
+                    best = reached.getCost(cellX, cellY);
                     nearest = cellY * ground.getWidth() + cellX;
                 }
             }
@@ -152,7 +193,7 @@ final class Router
         {
             final int cellX = getAroundX(footprint, i);
             final int cellY = getAroundY(footprint, i);
-            final boolean free = isFree(unit, cellX, cellY) && reached.isReached(cellX, cellY);
+            final boolean free = isFree(cellX, cellY) && reached.isReached(cellX, cellY);
             if (free && reached.getCost(cellX, cellY) < best)
             {
                 best = reached.getCost(cellX, cellY);
@@ -171,13 +212,14 @@ final class Router
      */
     int findExit(Footprint footprint, PowerGrid grid)
     {
+        occupy(null);
         int covered = NONE;
         int dark = NONE;
         for (int i = 0; i < getAround(footprint) && covered == NONE; i++)
         {
             final int cellX = getAroundX(footprint, i);
             final int cellY = getAroundY(footprint, i);
-            if (isFree(null, cellX, cellY))
+            if (isFree(cellX, cellY))
             {
                 final int cell = cellY * ground.getWidth() + cellX;
                 if (grid.isInField(cellX + CENTER, cellY + CENTER))
@@ -249,39 +291,48 @@ final class Router
     }
 
     /**
-     * Find all the cells a unit can reach, with the length of the way.
+     * Find all the cells a unit can reach, with the length of the way, and those the others take.
      * 
      * @param unit The unit.
      */
     private void reach(Unit unit)
     {
+        occupy(unit);
         reached.clearSources();
         reached.addSource(new GoalArea((int) unit.getX(), (int) unit.getY(), 1, 1, GoalReach.INSIDE));
         reached.compute(ground);
     }
 
     /**
-     * Check if a unit can stop in a cell: it is on the ground, and no other unit stands or goes there.
+     * Note the cells where the units stand or go.
      * 
-     * @param unit The unit that wants the cell, <code>null</code> for a new one.
-     * @param cellX The cell, horizontally.
-     * @param cellY The cell, vertically.
-     * @return <code>true</code> if it can.
+     * @param unit The unit that wants a cell, left out, <code>null</code> for a new one.
      */
-    private boolean isFree(Unit unit, int cellX, int cellY)
+    private void occupy(Unit unit)
     {
-        boolean free = ground.isPassable(cellX, cellY);
-        for (int i = 0; i < units.size() && free; i++)
+        Arrays.fill(taken, false);
+        for (int i = 0; i < units.size(); i++)
         {
             final Unit other = units.get(i);
-            if (other != unit)
+            if (other != unit && !other.isLost())
             {
                 final int last = other.getPathLength() - 1;
                 final double x = other.isMoving() ? other.getPathX(last) : other.getX();
                 final double y = other.isMoving() ? other.getPathY(last) : other.getY();
-                free = (int) x != cellX || (int) y != cellY;
+                taken[(int) y * ground.getWidth() + (int) x] = true;
             }
         }
-        return free;
+    }
+
+    /**
+     * Check if a unit can stop in a cell: it is on the ground, and no other unit stands or goes there.
+     * 
+     * @param cellX The cell, horizontally.
+     * @param cellY The cell, vertically.
+     * @return <code>true</code> if it can.
+     */
+    private boolean isFree(int cellX, int cellY)
+    {
+        return ground.isPassable(cellX, cellY) && !taken[cellY * ground.getWidth() + cellX];
     }
 }

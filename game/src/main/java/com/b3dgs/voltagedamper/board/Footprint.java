@@ -80,4 +80,18 @@ public record Footprint(String id, int x, int y, FootprintSize size, boolean tur
         return Math.abs(placeX - getCenterX()) <= width() / 2.0 + margin
                && Math.abs(placeY - getCenterY()) <= height() / 2.0 + margin;
     }
+
+    /**
+     * Get the distance from a place to the nearest point of the footprint.
+     * 
+     * @param placeX The place, horizontally, in cells.
+     * @param placeY The place, vertically, in cells.
+     * @return The distance in cells, 0 on the footprint.
+     */
+    public double getDistance(double placeX, double placeY)
+    {
+        final double dx = Math.max(0.0, Math.abs(placeX - getCenterX()) - width() / 2.0);
+        final double dy = Math.max(0.0, Math.abs(placeY - getCenterY()) - height() / 2.0);
+        return Math.sqrt(dx * dx + dy * dy);
+    }
 }

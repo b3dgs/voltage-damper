@@ -91,7 +91,7 @@ final class ControlsTest
     @Test
     void testActions()
     {
-        assertEquals(15, Controls.getActions().size());
+        assertEquals(16, Controls.getActions().size());
         assertTrue(Controls.getActions().contains(Controls.PAN_X));
         assertEquals(Controls.getActions(), input.getBindings().getActions());
     }
