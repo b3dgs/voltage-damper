@@ -4,7 +4,7 @@
 
 The first playable frame shows the board `radio` under its zooming view, lit, with pulses of current running on its
 traces, the field of power of the player and two Solderers, and the interface over it: the map of the board with the
-units and the frame of the view, and the gauge of the zoom. The player selects a Solderer, orders it, and switches the
+units and the frame of the view, the gauge of the zoom and the button of the themes of colors. The player selects a Solderer, orders it, and switches the
 relay diodes: see [No power, no control](#no-power-no-control). There is no goal, no text and no sound yet. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android, in landscape, fills the
 activity window, hides system bars and resumes after backgrounding. iOS fills its
@@ -54,7 +54,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`) and the current that runs in it (`Pulses`). No drawing | The engine |
 | `com.b3dgs.voltagedamper.power` | What is powered on a board and the fields where the units obey: `PowerGrid`. No drawing | `board` |
 | `com.b3dgs.voltagedamper.world` | The match on a board: its units, their orders and their charge (`World`, `Unit`), the ground they move on (`Ground`). No drawing | `board`, `power`, the engine |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`), the drawing with its lights (`BoardPainter`), the field of power (`FieldPainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), all held by `BoardScreen` | `board`, `power`, `world`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the field of power (`FieldPainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), all held by `BoardScreen` | `board`, `power`, `world`, the engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
@@ -121,6 +121,14 @@ lights of the powered light-emitting diodes and large components. The pulses glo
 lights, added to the frame. `Pulses` moves one pulse per trace in the update step, from the steps played only; a pulse
 shows only on a trace where the current runs, between two powered components or from a source to one.
 
+A theme gives the board its colors: `themes/themes.json`, format `game.themes`, lists them, the default one first,
+each with the colors of its pictures (`mask`, `copper`, `silk`, and `finish`, `tin` or `gold`, for the bare metal),
+of its lights (`bench`, `ambient`, `lamp`, `power` and `signal` for the pulses) and of the borders of the interface
+(`accent`). The board has its squares and its small map drawn once for each theme; the normal maps and the components
+are the same for all. The scene starts in the first theme and the player goes to the next one, the pictures of the
+board loaded again; the button of the interface shows the color of the mask of the next theme. The field of power, the
+units and the marks keep their colors in every theme.
+
 The controls are the actions of `Controls`, bound in `input/controls.json`:
 
 | Action | Keys | Mouse | Gamepad | Touch |
@@ -129,6 +137,7 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Zoom | `+` and `-` (main row or numeric pad), Page Up, Page Down | wheel, on the pointer | triggers | pinch, which also moves |
 | Put the view on a place | | press or drag on the map | | press or drag on the map |
 | Default view | Home, Space | | Y | |
+| Next theme of colors | T | press the button next to the gauge | Back | press the button next to the gauge |
 | Point | | pointer | left stick moves a cursor | finger |
 | Select a unit | | left click | A | tap |
 | Order the selected unit | | right click, on the board or on the map | X | tap the bare board |
@@ -181,12 +190,19 @@ folder-wide `lionengine.provenance`, entries are per file (format
 hyphenated names and size limits per type, then validates the data files with
 the editor; build it first with `mvn -q -DskipTests package`.
 The pictures of the boards, of the components and of the glow are written by
-[generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the board files
-`boards/<name>.json`, format `game.board`, the one file of a board written by hand: its size in cells, its
+[generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the sources of the boards,
+`game/src/assets/boards/<name>.json`, the one file of a board written by hand: its size in cells, its
 footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, the components
-in place, and, when it has some, its sources of power and the units in place. It draws each board at 64 pixels per cell in squares of 16 cells with their normal maps, its small map at 4
-pixels per cell, and the sheet of the components and of the units with its normal map and `parts/parts.json` (format `game.parts`),
-the place of each one. Run it after a change of a board file or of a drawing; `--check` compares with the committed
+in place, and, when it has some, its sources of power and the units in place. A source also holds what only the
+pictures need: `nets`, each a trace the script routes between two points around the footprints and the other traces,
+`decor` (labels, vias, test points, mounting holes, rows of pins and small soldered components, which block nothing),
+and `fill`, the seed and the density of the decor the script scatters over the free places. The script writes the
+board file the game reads, `boards/<name>.json`, format `game.board`, with the routed traces and without the decor,
+and draws each board at 64 pixels per cell in squares of 16 cells, once for each theme of `themes/themes.json`
+(`boards/<name>-<theme>-<column>-<row>.png`), with one normal map for all of them, its small map at 4
+pixels per cell for each theme, and the sheet of the components and of the units with its normal map and
+`parts/parts.json` (format `game.parts`),
+the place of each one. Run it after a change of a source, of a theme or of a drawing; `--check` compares with the committed
 files, `--preview <folder>` writes each board whole with its components, and
 [test_generate_board.py](../scripts/test_generate_board.py) checks it against the committed files and the sizes the
 game reads. The icons of the
@@ -233,7 +249,14 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - The dormant units cannot be salvaged yet (REQ-22), and the units do not defend themselves: there is no fight.
 - The button that orders by touch is the one that selects, so a unit cannot be sent closer than 1.4 cells to another
   unit, or within half a cell of a relay, with a finger.
-- The editor has no schema, preview or reader for the formats `game.board` and `game.parts`: it checks them as JSON
-  only.
+- The editor has no schema, preview or reader for the formats `game.board`, `game.parts` and `game.themes`: it checks
+  them as JSON only.
+- The themes are those of the proof, not decided: green, blue, red, black and purple. The chosen theme is not saved,
+  the button of the themes is a bare square of color until the game has its menus, and whether a theme belongs to the
+  player, to a board or to a side of a match is open.
+- The small soldered components of the decor block nothing, so a unit walks over them: whether the decor stays flat,
+  or blocks as a component does, is open.
+- Each theme adds the pictures of every board to the packages (about 0.7 MB per theme for a board of 48 by 32 cells):
+  whether the game tints one set of pictures instead waits for what a theme must change.
 - The level format, and the playtest hook on a level instead of the initial
   scene.

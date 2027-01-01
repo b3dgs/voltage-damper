@@ -53,7 +53,7 @@ class GenerateBoardTest(unittest.TestCase):
             GENERATOR.main(["--output", folder])
             written = {path.relative_to(folder).as_posix() for path in Path(folder).rglob("*") if path.is_file()}
         self.assertEqual(set(self.files), written)
-        for folder in ("parts", "effects"):
+        for folder in ("boards", "parts", "effects"):
             committed = {f"{folder}/{path.name}" for path in (GENERATOR.RESOURCES / folder).iterdir()}
             self.assertEqual({name for name in self.files if name.startswith(folder + "/")}, committed)
 
@@ -65,24 +65,56 @@ class GenerateBoardTest(unittest.TestCase):
         self.assertEqual(GENERATOR.GLOW, constant("BoardTextures.java", "GLOW_SIZE"))
 
     def test_board(self):
-        """A board is cut in squares with their relief, rows from the top, and has its small picture."""
-        board = json.loads((GENERATOR.RESOURCES / "boards/radio.json").read_text(encoding="utf-8"))
+        """A board is cut in squares, rows from the top, with one relief and a small picture for each theme."""
+        board = json.loads(self.files["boards/radio.json"])
         side = GENERATOR.CHUNK * GENERATOR.ART
         columns, rows = board["width"] // GENERATOR.CHUNK, board["height"] // GENERATOR.CHUNK
+        themes = [theme["name"] for theme in GENERATOR.read_themes(GENERATOR.RESOURCES)]
+        self.assertGreater(len(themes), 1)
         for column in range(columns):
             for row in range(rows):
-                self.assertEqual((side, side), self.picture(f"boards/radio-{column}-{row}.png").size)
                 relief = self.picture(f"boards/radio-{column}-{row}-normal.png")
                 self.assertEqual((side, side), relief.size)
                 self.assertGreater(relief.convert("RGB").getpixel((3, 3))[2], 200, "a flat place faces the viewer")
-        self.assertNotIn(f"boards/radio-{columns}-0.png", self.files)
-        self.assertNotIn(f"boards/radio-0-{rows}.png", self.files)
-        self.assertEqual((board["width"] * GENERATOR.MAP, board["height"] * GENERATOR.MAP),
-                         self.picture("boards/radio-map.png").size)
+                for theme in themes:
+                    self.assertEqual((side, side), self.picture(f"boards/radio-{theme}-{column}-{row}.png").size)
+        for theme in themes:
+            self.assertNotIn(f"boards/radio-{theme}-{columns}-0.png", self.files)
+            self.assertNotIn(f"boards/radio-{theme}-0-{rows}.png", self.files)
+            self.assertEqual((board["width"] * GENERATOR.MAP, board["height"] * GENERATOR.MAP),
+                             self.picture(f"boards/radio-{theme}-map.png").size)
+
+    def test_themes(self):
+        """Each theme gives the board its own colors: the mask is the color the small picture has the most."""
+        themes = GENERATOR.read_themes(GENERATOR.RESOURCES)
+        self.assertEqual(len(themes), len({theme["name"] for theme in themes}))
+        seen = set()
+        for theme in themes:
+            small = self.picture(f"boards/radio-{theme['name']}-map.png").convert("RGB")
+            most = max(small.getcolors(small.size[0] * small.size[1]))[1]
+            mask = GENERATOR.rgb(theme["mask"])
+            self.assertLess(max(abs(most[rank] - mask[rank]) for rank in range(3)), 48, theme["name"])
+            seen.add(self.files[f"boards/radio-{theme['name']}-0-0.png"])
+        self.assertEqual(len(themes), len(seen))
+
+    def test_source(self):
+        """The board of the game has the traces of its source, one more for each net, and its units."""
+        source = json.loads((GENERATOR.SOURCES / "radio.json").read_text(encoding="utf-8"))
+        board = json.loads(self.files["boards/radio.json"])
+        self.assertEqual(len(source["traces"]) + len(source["nets"]), len(board["traces"]))
+        self.assertEqual(source["traces"], board["traces"][:len(source["traces"])])
+        self.assertEqual(source["footprints"], board["footprints"])
+        self.assertEqual(source["units"], board["units"])
+        for member in ("nets", "decor", "fill"):
+            self.assertNotIn(member, board)
+        again, decor = GENERATOR.dress(source)
+        self.assertEqual(board, again)
+        self.assertEqual(decor, GENERATOR.dress(source)[1])
+        self.assertGreater(len(decor), len(source["decor"]))
 
     def test_board_file(self):
         """The footprints of the board are inside it and apart, and each component stands on one, with a picture."""
-        board = json.loads((GENERATOR.RESOURCES / "boards/radio.json").read_text(encoding="utf-8"))
+        board = json.loads(self.files["boards/radio.json"])
         parts = json.loads(self.files["parts/parts.json"])["parts"]
         taken = {}
         for footprint in board["footprints"]:
@@ -132,12 +164,13 @@ class GenerateBoardTest(unittest.TestCase):
         self.assertEqual((255, 255, 255), glow.getpixel((last // 2, last // 2))[:3])
 
     def test_provenance(self):
-        """Every generated file has its entry, and the board file is told written by hand."""
+        """Every generated file has its entry, the board file of the game too: its source is written by hand."""
         for folder in ("boards", "parts", "effects"):
             entries = json.loads(self.files[f"{folder}/provenance.json"])["files"]
             names = {Path(name).name for name in self.files if name.startswith(folder + "/")} - {"provenance.json"}
-            self.assertEqual(names, set(entries) - {"radio.json"}, folder)
-        self.assertIn("radio.json", json.loads(self.files["boards/provenance.json"])["files"])
+            self.assertEqual(names, set(entries), folder)
+            for name, entry in entries.items():
+                self.assertEqual("generated", entry["source"], name)
 
 
 if __name__ == "__main__":

@@ -46,12 +46,6 @@ public final class BoardPainter
     public static final int LAYER_GLOW = 4;
     /** Layer of what the player points at. */
     public static final int LAYER_MARKS = 5;
-    /** Color of the bench around the board. */
-    private static final int BENCH = 0xFF1B1F26;
-    /** Light of the whole scene. */
-    private static final int AMBIENT = 0x747C88;
-    /** Color of the lamp over the view. */
-    private static final int LAMP = 0xFFF4E0;
     /** Strength of the lamp. */
     private static final float LAMP_INTENSITY = 0.85F;
     /** Radius of the lamp, as a share of the largest side of the view. */
@@ -80,10 +74,6 @@ public final class BoardPainter
     private static final float SMALL_HEIGHT = 40.0F;
     /** Height of the light of a large component, in pixels of the pictures. */
     private static final float CORE_HEIGHT = 80.0F;
-    /** Color of a pulse of power. */
-    private static final int POWER = 0xFFFFB040;
-    /** Color of a pulse of signal. */
-    private static final int SIGNAL = 0xFF50E0FF;
     /** Color of the heart of a pulse. */
     private static final int HEART = 0xFFFFFFFF;
     /** Width of the glow of a pulse of power, in cells. */
@@ -125,6 +115,8 @@ public final class BoardPainter
     private final BoardTextures textures;
     /** The shapes. */
     private final Shapes shapes;
+    /** The theme of the colors. */
+    private final Theme theme;
     /** The pictures of the components in place, in their order. */
     private final PartPicture[] pictures;
 
@@ -135,14 +127,16 @@ public final class BoardPainter
      * @param grid The grid of power, which lights its components.
      * @param textures The textures of the board.
      * @param shapes The shapes, closed by their owner.
+     * @param theme The theme of the colors.
      */
-    public BoardPainter(Board board, PowerGrid grid, BoardTextures textures, Shapes shapes)
+    public BoardPainter(Board board, PowerGrid grid, BoardTextures textures, Shapes shapes, Theme theme)
     {
         super();
         this.board = board;
         this.grid = grid;
         this.textures = textures;
         this.shapes = shapes;
+        this.theme = theme;
         final List<Placement> placements = board.placements();
         pictures = new PartPicture[placements.size()];
         for (int i = 0; i < pictures.length; i++)
@@ -161,7 +155,7 @@ public final class BoardPainter
      */
     public void render(CommandBuffer commands, BoardView view, Pulses pulses, double time)
     {
-        shapes.color(BENCH).layer(LAYER_BOARD).blend(BlendMode.NORMAL);
+        shapes.color(Theme.opaque(theme.bench())).layer(LAYER_BOARD).blend(BlendMode.NORMAL);
         shapes.fillRectangle(commands,
                              0.0F,
                              0.0F,
@@ -209,14 +203,14 @@ public final class BoardPainter
      */
     private void light(CommandBuffer commands, BoardView view, double time)
     {
-        commands.lighting(LAYER_UNITS, AMBIENT);
+        commands.lighting(LAYER_UNITS, theme.ambient());
         final double wide = view.getCellsWide() * BoardView.ART;
         final double high = view.getCellsHigh() * BoardView.ART;
         final double radius = Math.max(wide, high) * LAMP_RADIUS;
         commands.light((float) (wide * (HALF + LAMP_DRIFT * Angles.cos(time * LAMP_TURN))),
                        (float) (high * (HALF + LAMP_DRIFT * Angles.sin(time * LAMP_TURN))),
                        (float) radius,
-                       LAMP,
+                       theme.lamp(),
                        LAMP_INTENSITY)
                 .lightHeight((float) (radius * LAMP_HEIGHT));
         final List<Placement> placements = board.placements();
@@ -270,7 +264,7 @@ public final class BoardPainter
         {
             final double behind = Math.min(i * TRAIL_STEP, pulses.getDistance(pulse));
             add(commands, view, pulses.getX(pulse, behind), pulses.getY(pulse, behind), scale);
-            commands.tint(power ? POWER : SIGNAL).alpha((float) alpha);
+            commands.tint(Theme.opaque(power ? theme.power() : theme.signal())).alpha((float) alpha);
             alpha *= TRAIL_FADE;
         }
         add(commands, view, pulses.getX(pulse, 0.0), pulses.getY(pulse, 0.0), scale * HEART_GLOW);

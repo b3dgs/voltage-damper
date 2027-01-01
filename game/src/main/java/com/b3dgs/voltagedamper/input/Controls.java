@@ -32,7 +32,7 @@ import com.b3dgs.voltagedamper.view.Hud;
  * The actions of the player, bound in the file {@code input/controls.json} of the game resources, and what they do to
  * the view ({@link Commander} gives the orders): the keys, the right stick and the triggers of a gamepad move and zoom
  * it, the wheel zooms on the pointer, a held pointer drags the board or moves the view on the map, two fingers move
- * and zoom at once.
+ * and zoom at once, a key or the button of the interface changes the theme.
  */
 public final class Controls
 {
@@ -60,6 +60,8 @@ public final class Controls
     public static final Action CURSOR_SELECT = ACTIONS.digital("cursor_select");
     /** Order the selected unit to go where the cursor of the gamepad is. */
     public static final Action CURSOR_ORDER = ACTIONS.digital("cursor_order");
+    /** Change the theme of the colors. */
+    public static final Action THEME = ACTIONS.digital("theme");
     /** Go back to the default view. */
     public static final Action HOME = ACTIONS.digital("home");
     /** The file of the bindings. */
@@ -77,6 +79,10 @@ public final class Controls
     private final PinchGesture pinch = new PinchGesture();
     /** <code>true</code> while a pointer drags. */
     private boolean dragging;
+    /** <code>true</code> if the drag started on a button, which it does not move. */
+    private boolean onButton;
+    /** <code>true</code> once a change of theme is asked and not taken yet. */
+    private boolean themeAsked;
     /** <code>true</code> if the drag started on the map. */
     private boolean onMap;
     /** The last place of the pointer that drags, horizontally. */
@@ -144,6 +150,18 @@ public final class Controls
         {
             dragging = false;
         }
+        applyActions(view, stepSeconds);
+        view.update(stepSeconds);
+    }
+
+    /**
+     * Apply the actions of the keys, of the wheel and of a gamepad to the view.
+     * 
+     * @param view The view.
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void applyActions(BoardView view, double stepSeconds)
+    {
         final double speed = PAN_SPEED * BoardView.DEFAULT_ZOOM / view.getZoom() * stepSeconds;
         final double panX = input.getValue(PAN_X);
         final double panY = input.getValue(PAN_Y);
@@ -169,7 +187,22 @@ public final class Controls
         {
             view.home();
         }
-        view.update(stepSeconds);
+        if (input.wasPressed(THEME))
+        {
+            themeAsked = true;
+        }
+    }
+
+    /**
+     * Take the change of theme asked since the last call, by its action or by the button of the interface.
+     * 
+     * @return <code>true</code> if a change was asked.
+     */
+    public boolean takeThemeChange()
+    {
+        final boolean asked = themeAsked;
+        themeAsked = false;
+        return asked;
     }
 
     /**
@@ -186,8 +219,10 @@ public final class Controls
         {
             dragging = true;
             onMap = hud.isOnMap(x, y);
+            onButton = hud.isOnThemeButton(x, y);
+            themeAsked |= onButton;
         }
-        else if (!onMap)
+        else if (!onMap && !onButton)
         {
             view.panPixels(lastX - x, lastY - y);
         }

@@ -108,8 +108,8 @@ final class BoardTest
         assertEquals("radio", board.name());
         assertEquals(48, board.width());
         assertEquals(32, board.height());
-        assertEquals(33, board.footprints().size());
-        assertEquals(60, board.traces().size());
+        assertEquals(57, board.footprints().size());
+        assertEquals(116, board.traces().size());
         assertFalse(board.placements().isEmpty());
         assertEquals(List.of("BT1", "J1"), board.sources().stream().map(Source::id).toList());
         assertEquals(2, board.units().size());

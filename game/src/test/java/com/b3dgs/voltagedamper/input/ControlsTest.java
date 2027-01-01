@@ -17,6 +17,7 @@
 package com.b3dgs.voltagedamper.input;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
+import com.b3dgs.voltagedamper.view.Theme;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -38,6 +40,9 @@ import com.b3dgs.voltagedamper.world.World;
  */
 final class ControlsTest
 {
+    /** The theme of the tests, the default one of the game. */
+    private static final Theme THEME = new Theme("green", 0x0D5238, 0x1B1F26, 0x747C88, 0xFFF4E0, 0xFFB040, 0x50E0FF,
+                                                 0xD6AC4A);
     /** Precision of a place. */
     private static final double PRECISION = 1.0E-6;
     /** Duration of a step, in seconds. */
@@ -50,7 +55,7 @@ final class ControlsTest
     /** The view, on a frame of 1280 by 720. */
     private final BoardView view = new BoardView(board.width(), board.height());
     /** The interface, which needs no picture to place its map. */
-    private final Hud hud = new Hud(board, new World(board), null, null);
+    private final Hud hud = new Hud(board, new World(board), null, null, THEME, THEME);
     /** The controls. */
     private final Controls controls = new Controls(resources);
     /** The state of the actions. */
@@ -86,7 +91,7 @@ final class ControlsTest
     @Test
     void testActions()
     {
-        assertEquals(12, Controls.getActions().size());
+        assertEquals(13, Controls.getActions().size());
         assertTrue(Controls.getActions().contains(Controls.PAN_X));
         assertEquals(Controls.getActions(), input.getBindings().getActions());
     }
@@ -265,5 +270,44 @@ final class ControlsTest
         step(1);
 
         assertEquals(centerX - 1.0, view.getCenterX(), PRECISION);
+    }
+
+    /**
+     * Test that the key of the themes asks for a change once, and that the button of the interface does too, without
+     * moving the view when the pointer is dragged from it.
+     */
+    @Test
+    void testTheme()
+    {
+        step(1);
+
+        assertFalse(controls.takeThemeChange());
+
+        input.press(Key.T);
+        step(1);
+        input.release(Key.T);
+        step(1);
+
+        assertTrue(controls.takeThemeChange());
+        assertFalse(controls.takeThemeChange());
+
+        input.setPointer(0, 286.0, 684.0, true);
+        input.press(PointerButton.LEFT);
+        step(2);
+        input.setPointer(0, 386.0, 584.0, true);
+        step(1);
+        input.release(PointerButton.LEFT);
+        step(1);
+
+        assertTrue(controls.takeThemeChange());
+        assertFalse(controls.takeThemeChange());
+        assertEquals(24.0, view.getCenterX(), PRECISION);
+        assertEquals(16.0, view.getCenterY(), PRECISION);
+
+        input.setPointer(0, 386.0, 584.0, true);
+        input.press(PointerButton.LEFT);
+        step(1);
+
+        assertFalse(controls.takeThemeChange());
     }
 }
