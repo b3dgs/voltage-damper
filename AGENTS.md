@@ -1,6 +1,7 @@
-# Working on Sample
+# Working on Voltage Damper
 
-Read [README.md](README.md) for the build and [the game design](docs/game.md) for scope.
+Read [README.md](README.md) for the build, [what the game must be](docs/design.md) for scope (`REQ-` decided, `P-`
+proposed, `Q-` open) and [docs/game.md](docs/game.md) for how the current build works.
 Keep code, identifiers, comments, commits and documentation in English. Follow the
 nearest AGENTS.md as well. Claude Code imports this file through CLAUDE.md.
 Other tools can follow the same Markdown checklists directly.

@@ -12,7 +12,7 @@ description: Change what the game draws - frame composition, scaling, sprites, e
 
   ```sh
   xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
-    java -jar desktop/target/sample.jar & game=$!
+    java -jar desktop/target/voltage-damper.jar & game=$!
     sleep 8
     xdotool search --name . | tail -1 | xargs -r xdotool windowfocus
     xdotool key Return; sleep 2

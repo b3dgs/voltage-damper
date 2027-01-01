@@ -1,0 +1,27 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "icon.icns": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": ["Claude", "Chromium", "Pillow"],
+      "comment": "The logo, 32 to 512 pixels, from docs/logo/icon.svg and icon-small.svg"
+    },
+    "icon.ico": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": ["Claude", "Chromium", "Pillow"],
+      "comment": "The logo, 16 to 256 pixels, from docs/logo/icon.svg and icon-small.svg"
+    },
+    "icon.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": ["Claude", "Chromium"],
+      "comment": "The logo, 512 pixels, from docs/logo/icon.svg"
+    }
+  }
+}

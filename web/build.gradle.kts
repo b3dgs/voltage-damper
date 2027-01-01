@@ -49,7 +49,7 @@ tasks.withType<JavaCompile>().configureEach {
 
 teavm {
     all {
-        mainClass = "com.b3dgs.sample.web.Web"
+        mainClass = "com.b3dgs.voltagedamper.web.Web"
         // The loop waits for the frames of the display, and a file for the server.
         asyncEnabled = true
         optimization = OptimizationLevel.AGGRESSIVE
@@ -73,7 +73,7 @@ teavm {
 /** The resources of the game, without its development data, listed for the page: a browser cannot list a folder. */
 val webAssets = tasks.register<Sync>("webAssets") {
     description = "Gathers the resources of the game and lists them."
-    from("../game/src/main/resources/com/b3dgs/sample")
+    from("../game/src/main/resources/com/b3dgs/voltagedamper")
     exclude("**/provenance.json", "**/playtests/**")
     into(layout.buildDirectory.dir("web-assets"))
     includeEmptyDirs = false
@@ -89,7 +89,7 @@ tasks.register<Sync>("webPage") {
     description = "Writes the page of the game in build/web."
     from(engineWeb.resolve("gradle/page")) {
         filesMatching("index.html") {
-            filter { it.replace("@title@", "Sample") }
+            filter { it.replace("@title@", "Voltage Damper") }
         }
     }
     from(tasks.named("generateJavaScript"))

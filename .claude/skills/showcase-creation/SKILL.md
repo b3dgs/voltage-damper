@@ -14,7 +14,7 @@ description: Add a new playable scene, mode or screen to the game, or turn this 
 - [ ] 3. The rule first, headless: state in the update step, seconds, meters, Y up, the seeded generator, input
   through actions. One test per rule, in the package of what it tests.
 - [ ] 4. Then the view: logical coordinates, pixels when drawing; data files in strict JSON with `format` and
-  `version`, validated by the editor (`java -jar editor/target/sample-editor.jar validate game/src/main/resources`).
+  `version`, validated by the editor (`java -jar editor/target/voltage-damper-editor.jar validate game/src/main/resources`).
 - [ ] 5. Texts in the six strings files; assets with their provenance.
 - [ ] 6. A playtest script of the scene when the editor launcher plays it, with what it expects to see at least once.
 - [ ] 7. The checks of [game-batch](../game-batch/SKILL.md) section 4, with captures of the scene

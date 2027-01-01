@@ -273,7 +273,7 @@ jobs:
           fi
           if [ -n "$SONAR_TOKEN" ]; then
             options+=(-Psonar -Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs
-                      -Dsonar.projectKey=b3dgs_sample-project -Dsonar.qualitygate.wait=true)
+                      -Dsonar.projectKey=b3dgs_voltage-damper -Dsonar.qualitygate.wait=true)
           fi
           "${display[@]}" mvn -B -ntp verify "${options[@]}"
       # Data checks, once the launcher of the editor is built: every asset with its provenance, every data file
@@ -299,22 +299,22 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then python=python; fi
           # The application image with its own Java runtime, name and version (scripts/package-desktop.py), and no
           # development file of the data in the JAR it holds.
-          "$python" -I scripts/package-desktop.py --name Sample --jar desktop/target/sample.jar --dest dist --vendor "Byron 3D Games Studio" --installer
-          "$python" -I scripts/check-apk.py desktop/target/sample.jar
+          "$python" -I scripts/package-desktop.py --name VoltageDamper --jar desktop/target/voltage-damper.jar --dest dist --vendor "Byron 3D Games Studio" --installer
+          "$python" -I scripts/check-apk.py desktop/target/voltage-damper.jar
       - if: needs.plan.outputs.tier == 'long' && matrix.java == 21
         name: Install the package and start the game
         shell: bash
         run: |
           case "$RUNNER_OS" in
-            Linux) xvfb-run -a python3 -I scripts/check-installer.py --name Sample ;;
-            Windows) python -I scripts/check-installer.py --name Sample ;;
-            *) python3 -I scripts/check-installer.py --name Sample ;;
+            Linux) xvfb-run -a python3 -I scripts/check-installer.py --name VoltageDamper ;;
+            Windows) python -I scripts/check-installer.py --name VoltageDamper ;;
+            *) python3 -I scripts/check-installer.py --name VoltageDamper ;;
           esac
       - if: needs.plan.outputs.tier == 'long' && matrix.java == 21
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Sample-${{ runner.os }}
-          path: Sample-${{ runner.os }}.*
+          name: VoltageDamper-${{ runner.os }}
+          path: VoltageDamper-${{ runner.os }}.*
           if-no-files-found: error
           retention-days: 7
   android:
@@ -348,7 +348,7 @@ jobs:
       - if: needs.plan.outputs.tier == 'long'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Sample-Android
+          name: VoltageDamper-Android
           path: |
             android/build/outputs/apk/debug/*.apk
             android/build/outputs/bundle/release/*.aab
@@ -398,7 +398,7 @@ jobs:
       - if: needs.plan.outputs.tier == 'long'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: Sample-Web
+          name: VoltageDamper-Web
           path: web/build/web
           if-no-files-found: error
           retention-days: 7
