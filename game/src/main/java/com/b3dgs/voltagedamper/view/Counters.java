@@ -99,7 +99,7 @@ final class Counters
     /** The current, written. */
     private final StringBuilder currentText = new StringBuilder();
     /** The copper that is written. */
-    private int copper = -1;
+    private int written = -1;
     /** The load that is written, in tenths of ampere. */
     private int load = -1;
     /** The supply that is written, in milliamperes. */
@@ -220,11 +220,11 @@ final class Counters
      */
     private void write()
     {
-        if (copper != world.getCopper())
+        if (written != world.getCopper())
         {
-            copper = world.getCopper();
+            written = world.getCopper();
             copperText.setLength(0);
-            copperText.append(copper);
+            copperText.append(written);
         }
         final int tenths = (world.getLoad() + DIGIT - 1) / DIGIT;
         if (load != tenths || supply != world.getSupply())

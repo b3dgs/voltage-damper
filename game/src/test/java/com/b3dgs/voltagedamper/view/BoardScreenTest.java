@@ -342,7 +342,7 @@ final class BoardScreenTest
             assertTrue(world.getUnit(0).isWorking());
             assertTrue(world.getUnit(2).isWorking());
             assertEquals(glows + 2, count(screen, BoardPainter.LAYER_GLOW));
-            assertEquals(hud, count(screen, Hud.LAYER), 40);
+            assertEquals(hud, count(screen, Hud.LAYER), 40.0);
 
             final BoardView view = new BoardView(board.width(), board.height());
             view.resize(1280, 720);
