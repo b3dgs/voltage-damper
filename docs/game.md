@@ -90,7 +90,7 @@ the one acceptance check of the first frame, version 2, named `board-view`:
   `height` in fractions of the frame, from the top left; and the share of its
   pixels within `tolerance` of `color` on each channel, which must be between
   `coverage` and `most`. The board view has three: `not-black` (at most a tenth of the display is black), `board`
-  (the green of the solder mask on a third of the display at least, whatever the lamp does to it) and `map` (the
+  (the green of the solder mask on a quarter of the display at least, whatever the lamp does to it) and `map` (the
   same green in the part of the map of the interface that every display from 4:3 to 21:9 has at the same place).
 
 The desktop screen test (`-DscreenTest=true`) and
