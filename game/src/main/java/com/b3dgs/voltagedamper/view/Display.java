@@ -132,6 +132,24 @@ final class Display
     }
 
     /**
+     * Count the figures of a number.
+     * 
+     * @param value The number, zero or more.
+     * @return The count, 0 for zero.
+     */
+    private static int countFigures(int value)
+    {
+        int left = value;
+        int count = 0;
+        while (left > 0)
+        {
+            left /= TEN;
+            count++;
+        }
+        return count;
+    }
+
+    /**
      * Get the color of an unlit segment.
      * 
      * @param color The color of a lit one.
@@ -211,18 +229,17 @@ final class Display
                       int color)
     {
         int left = Math.min(value, getMaximum(digits));
-        for (int i = digits - 1, above = left; i >= 0 && (above > 0 || i >= digits - 1 - decimals); i--)
+        final int first = digits - Math.max(decimals + 1, countFigures(left));
+        for (int i = first; i < digits; i++)
         {
             final double center = x + (i * PITCH + (DIGIT + LEAN) / 2.0) * size;
             renderGlow(commands, center, y + size / 2.0, 2.0 * size, 2.0 * size, color);
-            above /= TEN;
         }
         shapes.layer(layer).blend(BlendMode.NORMAL);
         for (int i = digits - 1; i >= 0; i--)
         {
             final double digitX = x + i * PITCH * size;
-            final boolean lit = left > 0 || i >= digits - 1 - decimals;
-            renderDigit(commands, lit ? FIGURES[left % TEN] : 0, digitX, y, size, color);
+            renderDigit(commands, i >= first ? FIGURES[left % TEN] : 0, digitX, y, size, color);
             if (decimals > 0 && i == digits - 1 - decimals)
             {
                 final double side = SEGMENT * size;
