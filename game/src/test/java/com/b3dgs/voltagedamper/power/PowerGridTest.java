@@ -18,9 +18,11 @@ package com.b3dgs.voltagedamper.power;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -29,9 +31,11 @@ import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Footprint;
+import com.b3dgs.voltagedamper.board.FootprintSize;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Source;
 import com.b3dgs.voltagedamper.board.Trace;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
 
 /**
  * Test {@link PowerGrid}.
@@ -48,6 +52,8 @@ final class PowerGridTest
     private static final int LAST = 3;
     /** The rank of a relay no trace joins. */
     private static final int ALONE = 4;
+    /** The rank of the empty footprint. */
+    private static final int FREE = 5;
 
     /** A source, then on one line of traces a Transformer, a relay, a coil and a relay, and a relay apart. */
     private final Board board = createBoard(new Source("S", 1.0, 10.0));
@@ -60,12 +66,12 @@ final class PowerGridTest
      */
     private static Board createBoard(Source source)
     {
-        final Footprint transformer = new Footprint("T", 2, 8, 4, 4, false);
-        final Footprint first = new Footprint("D1", 20, 9, 2, 1, false);
-        final Footprint coil = new Footprint("L", 24, 9, 2, 2, false);
-        final Footprint last = new Footprint("D2", 28, 9, 2, 1, false);
-        final Footprint alone = new Footprint("D3", 50, 9, 2, 1, false);
-        final Footprint empty = new Footprint("D4", 40, 9, 2, 1, false);
+        final Footprint transformer = new Footprint("T", 2, 8, FootprintSize.LARGE, false);
+        final Footprint first = new Footprint("D1", 20, 9, FootprintSize.SMALL, false);
+        final Footprint coil = new Footprint("L", 24, 9, FootprintSize.MEDIUM, false);
+        final Footprint last = new Footprint("D2", 28, 9, FootprintSize.SMALL, false);
+        final Footprint alone = new Footprint("D3", 50, 9, FootprintSize.SMALL, false);
+        final Footprint empty = new Footprint("D4", 40, 9, FootprintSize.SMALL, false);
         return new Board("test",
                          64,
                          20,
@@ -76,11 +82,11 @@ final class PowerGridTest
                                  new Trace(0.3, new double[] {25.5, 9.5, 28.5, 9.5}),
                                  new Trace(0.3, new double[] {29.5, 9.5, 40.5, 9.5}),
                                  new Trace(0.3, new double[] {41.5, 9.5, 50.5, 9.5})),
-                         List.of(new Placement(transformer, PowerGrid.TRANSFORMER),
-                                 new Placement(first, PowerGrid.RELAY),
-                                 new Placement(coil, "coil"),
-                                 new Placement(last, PowerGrid.RELAY),
-                                 new Placement(alone, PowerGrid.RELAY)),
+                         List.of(new Placement(transformer, "transformer", true, 0),
+                                 new Placement(first, "diode", true, 0),
+                                 new Placement(coil, "coil", false, 0),
+                                 new Placement(last, "diode", true, 0),
+                                 new Placement(alone, "diode", true, 0)),
                          List.of(source),
                          List.of());
     }
@@ -101,7 +107,13 @@ final class PowerGridTest
     {
         final PowerGrid grid = new PowerGrid(board);
 
-        assertEquals(5, grid.size());
+        assertEquals(6, grid.size());
+        assertTrue(grid.isEmpty(FREE));
+        assertEquals(PowerGrid.EMPTY, grid.getPart(FREE));
+        assertFalse(grid.isPowered(FREE));
+        assertEquals("coil", grid.getPart(COIL));
+        assertNull(grid.getKind(COIL));
+        assertEquals(ComponentKind.RELAY, grid.getKind(LAST));
         assertTrue(grid.isPowered(TRANSFORMER));
         assertTrue(grid.isPowered(FIRST));
         assertTrue(grid.isPowered(COIL));
@@ -140,8 +152,8 @@ final class PowerGridTest
     {
         final PowerGrid grid = new PowerGrid(board);
 
-        assertEquals(PowerGrid.TRANSFORMER_RADIUS, grid.getRadius(TRANSFORMER));
-        assertEquals(PowerGrid.RELAY_RADIUS, grid.getRadius(LAST));
+        assertEquals(ComponentKind.TRANSFORMER.getRadius(), grid.getRadius(TRANSFORMER));
+        assertEquals(ComponentKind.RELAY.getRadius(), grid.getRadius(LAST));
         assertEquals(0.0, grid.getRadius(COIL));
         assertEquals(0.0, grid.getRadius(ALONE));
         assertEquals(29.0, grid.getX(LAST));
@@ -154,67 +166,133 @@ final class PowerGridTest
     }
 
     /**
-     * Test that a relay switched off takes its field away with all that it fed, and gives them back.
+     * Test that a relay taken away takes its field with all that it fed, and that a new one gives them back.
      */
     @Test
-    void testToggle()
+    void testRemoveAndPlace()
     {
         final PowerGrid grid = new PowerGrid(board);
         final int changes = grid.getChanges();
-        grid.toggle(FIRST);
+        grid.remove(FIRST);
 
-        assertTrue(grid.isOff(FIRST));
+        assertTrue(grid.isEmpty(FIRST));
+        assertNull(grid.getKind(FIRST));
         assertTrue(grid.isPowered(TRANSFORMER));
         assertFalse(grid.isPowered(FIRST));
         assertFalse(grid.isPowered(COIL));
         assertFalse(grid.isPowered(LAST));
-        assertFalse(grid.isOff(LAST));
         assertFalse(grid.isLive(1));
         assertFalse(grid.isInField(29.0, 9.5));
         assertEquals(changes + 1, grid.getChanges());
 
-        grid.toggle(FIRST);
+        grid.place(FIRST, ComponentKind.RELAY);
 
-        assertFalse(grid.isOff(FIRST));
         assertTrue(grid.isPowered(LAST));
         assertTrue(grid.isInField(29.0, 9.5));
-        assertThrows(IllegalArgumentException.class, () -> grid.toggle(TRANSFORMER));
+
+        grid.place(FREE, ComponentKind.RELAY);
+
+        assertTrue(grid.isPowered(ALONE));
+        assertThrows(IllegalArgumentException.class, () -> grid.remove(COIL));
+        assertThrows(IllegalArgumentException.class, () -> grid.place(FIRST, ComponentKind.RELAY));
+
+        grid.remove(FREE);
+
+        assertThrows(IllegalArgumentException.class, () -> grid.place(FREE, ComponentKind.TRANSFORMER));
     }
 
     /**
-     * Test that a relay is found on its footprint and around it, and no other component is.
+     * Test what joins a footprint: a source, or a powered component at the other end of a trace.
      */
     @Test
-    void testFindRelay()
+    void testLinked()
     {
         final PowerGrid grid = new PowerGrid(board);
 
-        assertEquals(FIRST, grid.findRelay(20.1, 9.9, 0.0));
-        assertEquals(PowerGrid.NONE, grid.findRelay(19.6, 9.5, 0.0));
-        assertEquals(FIRST, grid.findRelay(19.6, 9.5, 0.5));
-        assertEquals(PowerGrid.NONE, grid.findRelay(22.6, 9.5, 0.5));
-        assertEquals(PowerGrid.NONE, grid.findRelay(21.0, 8.4, 0.5));
-        assertEquals(PowerGrid.NONE, grid.findRelay(21.0, 10.6, 0.5));
-        assertEquals(PowerGrid.NONE, grid.findRelay(25.0, 10.0, 0.5));
+        assertTrue(grid.isSourced(TRANSFORMER));
+        assertFalse(grid.isSourced(FIRST));
+        assertTrue(grid.isLinked(FREE));
+        assertFalse(grid.isLinked(ALONE));
+
+        grid.remove(LAST);
+
+        assertFalse(grid.isLinked(FREE));
+        assertTrue(grid.isLinked(LAST));
     }
 
     /**
-     * Test the board of the game: every relay is powered, one field joins them to the Transformer, and a part of the
-     * board stays out of it.
+     * Test that a component of the device carries the power and gives no field, and that the player owns only what it
+     * builds.
+     */
+    @Test
+    void testDevice()
+    {
+        final List<Placement> placements = new ArrayList<>(board.placements());
+        placements.set(FIRST, new Placement(board.footprints().get(FIRST), "diode", false, 0));
+        final PowerGrid grid = new PowerGrid(withPlacements(placements));
+
+        assertTrue(grid.isPowered(FIRST));
+        assertTrue(grid.isPowered(LAST));
+        assertEquals(0.0, grid.getRadius(FIRST));
+
+        placements.set(COIL, new Placement(board.footprints().get(COIL), "coil", true, 0));
+        final Board wrong = withPlacements(placements);
+
+        assertThrows(IllegalArgumentException.class, () -> new PowerGrid(wrong));
+    }
+
+    /**
+     * Test that a footprint is found on itself and around it, the nearest one first.
+     */
+    @Test
+    void testFind()
+    {
+        final PowerGrid grid = new PowerGrid(board);
+
+        assertEquals(FIRST, grid.find(20.1, 9.9, 0.0));
+        assertEquals(PowerGrid.NONE, grid.find(19.6, 9.5, 0.0));
+        assertEquals(FIRST, grid.find(19.6, 9.5, 0.5));
+        assertEquals(PowerGrid.NONE, grid.find(22.6, 9.5, 0.5));
+        assertEquals(PowerGrid.NONE, grid.find(21.0, 8.4, 0.5));
+        assertEquals(PowerGrid.NONE, grid.find(21.0, 10.6, 0.5));
+        assertEquals(COIL, grid.find(23.2, 9.5, 1.5));
+        assertEquals(FIRST, grid.find(22.8, 9.5, 1.5));
+    }
+
+    /**
+     * Test the board of the game at the start: the field of the Transformer alone, and the places of the relays empty.
      */
     @Test
     void testGameBoard()
     {
         final Board radio = BoardLoader.load(Game.createResources(), "radio");
         final PowerGrid grid = new PowerGrid(radio);
+        int fields = 0;
         for (int i = 0; i < grid.size(); i++)
         {
-            assertEquals(grid.isRelay(i) || grid.getRadius(i) > 0.0, grid.getRadius(i) > 0.0);
+            fields += grid.getRadius(i) > 0.0 ? 1 : 0;
         }
 
+        assertEquals(1, fields);
         assertTrue(grid.isInField(7.0, 16.0));
-        assertTrue(grid.isInField(36.0, 16.0));
-        assertFalse(grid.isInField(45.0, 27.0));
-        assertFalse(grid.isInField(45.0, 3.0));
+        assertFalse(grid.isInField(36.0, 16.0));
+    }
+
+    /**
+     * Create the board of the test with other components.
+     * 
+     * @param placements The components.
+     * @return The board.
+     */
+    private Board withPlacements(List<Placement> placements)
+    {
+        return new Board(board.name(),
+                         board.width(),
+                         board.height(),
+                         board.footprints(),
+                         board.traces(),
+                         placements,
+                         board.sources(),
+                         board.units());
     }
 }

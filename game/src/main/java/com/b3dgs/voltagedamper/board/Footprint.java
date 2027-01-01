@@ -22,12 +22,31 @@ package com.b3dgs.voltagedamper.board;
  * @param id The reference printed next to it, unique on the board.
  * @param x The left cell.
  * @param y The bottom cell.
- * @param width The width in cells, as it lies on the board.
- * @param height The height in cells, as it lies on the board.
+ * @param size Its size.
  * @param turned <code>true</code> if it lies a quarter turn counter-clockwise.
  */
-public record Footprint(String id, int x, int y, int width, int height, boolean turned)
+public record Footprint(String id, int x, int y, FootprintSize size, boolean turned)
 {
+    /**
+     * Get the width, as it lies on the board.
+     * 
+     * @return The width in cells.
+     */
+    public int width()
+    {
+        return turned ? size.getHeight() : size.getWidth();
+    }
+
+    /**
+     * Get the height, as it lies on the board.
+     * 
+     * @return The height in cells.
+     */
+    public int height()
+    {
+        return turned ? size.getWidth() : size.getHeight();
+    }
+
     /**
      * Get the horizontal center.
      * 
@@ -35,7 +54,7 @@ public record Footprint(String id, int x, int y, int width, int height, boolean 
      */
     public double getCenterX()
     {
-        return x + width / 2.0;
+        return x + width() / 2.0;
     }
 
     /**
@@ -45,6 +64,20 @@ public record Footprint(String id, int x, int y, int width, int height, boolean 
      */
     public double getCenterY()
     {
-        return y + height / 2.0;
+        return y + height() / 2.0;
+    }
+
+    /**
+     * Check if a place is on the footprint, or around it.
+     * 
+     * @param placeX The place, horizontally, in cells.
+     * @param placeY The place, vertically, in cells.
+     * @param margin What is added around the footprint, in cells.
+     * @return <code>true</code> if it is.
+     */
+    public boolean contains(double placeX, double placeY, double margin)
+    {
+        return Math.abs(placeX - getCenterX()) <= width() / 2.0 + margin
+               && Math.abs(placeY - getCenterY()) <= height() / 2.0 + margin;
     }
 }

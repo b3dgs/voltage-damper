@@ -53,12 +53,10 @@ public final class BoardLoader
     private static final String KEY_TURNED = "turned";
     /** Member of the file: points. */
     private static final String KEY_POINTS = "points";
-    /** Size of a small footprint, width then height in cells. */
-    private static final int[] SMALL = {2, 1};
-    /** Size of a medium footprint, width then height in cells. */
-    private static final int[] MEDIUM = {2, 2};
-    /** Size of a large footprint, width then height in cells. */
-    private static final int[] LARGE = {4, 4};
+    /** Member of a component: whether it is the player's. */
+    private static final String KEY_OWNED = "owned";
+    /** Member of a component: the copper in it. */
+    private static final String KEY_COPPER = "copper";
 
     /**
      * Get the key of a board file.
@@ -121,7 +119,10 @@ public final class BoardLoader
                                               part.get(KEY_FOOTPRINT).asString(),
                                               KEY_FOOTPRINT);
             }
-            placements.add(new Placement(footprint, part.get("part").asString()));
+            placements.add(new Placement(footprint,
+                                         part.get("part").asString(),
+                                         part.has(KEY_OWNED) && part.get(KEY_OWNED).asBoolean(),
+                                         part.has(KEY_COPPER) ? part.get(KEY_COPPER).asInt() : 0));
         }
         return new Board(root.get("name").asString(),
                          root.get(KEY_WIDTH).asInt(),
@@ -143,11 +144,11 @@ public final class BoardLoader
     private static Footprint readFootprint(JsonObject value)
     {
         final String size = value.get(KEY_SIZE).asString();
-        final int[] cells = switch (size)
+        final FootprintSize taken = switch (size)
         {
-            case "small" -> SMALL;
-            case "medium" -> MEDIUM;
-            case "large" -> LARGE;
+            case "small" -> FootprintSize.SMALL;
+            case "medium" -> FootprintSize.MEDIUM;
+            case "large" -> FootprintSize.LARGE;
             default -> throw new DefinitionException("Unknown footprint size: " + size,
                                                      value,
                                                      value.get(KEY_ID).asString(),
@@ -157,8 +158,7 @@ public final class BoardLoader
         return new Footprint(value.get(KEY_ID).asString(),
                              value.get("x").asInt(),
                              value.get("y").asInt(),
-                             cells[turned ? 1 : 0],
-                             cells[turned ? 0 : 1],
+                             taken,
                              turned);
     }
 

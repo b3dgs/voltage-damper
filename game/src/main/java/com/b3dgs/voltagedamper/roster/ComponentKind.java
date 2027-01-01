@@ -1,0 +1,145 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.voltagedamper.roster;
+
+import com.b3dgs.voltagedamper.board.FootprintSize;
+
+/**
+ * The components the player builds.
+ */
+public enum ComponentKind implements Buildable
+{
+    /** Diverts a source and gives a large field. */
+    TRANSFORMER("transformer", FootprintSize.LARGE, 700, 10.0, 15_000, 0, 15.0),
+    /** Extends the field. */
+    RELAY("diode", FootprintSize.SMALL, 50, 3.0, 0, 100, 5.0),
+    /** Makes the units. */
+    MICROPROCESSOR("microprocessor", FootprintSize.LARGE, 600, 8.0, 0, 2_000, 0.0);
+
+    /** The components, in order. */
+    private static final ComponentKind[] KINDS = values();
+
+    /** The name of its picture. */
+    private final String part;
+    /** The footprint it takes. */
+    private final FootprintSize size;
+    /** Its cost in copper. */
+    private final int cost;
+    /** The time to solder it, in seconds. */
+    private final double time;
+    /** The current it gives once powered, in milliamperes. */
+    private final int supply;
+    /** The current it draws while it works, in milliamperes. */
+    private final int draw;
+    /** The radius of its field, in cells. */
+    private final double radius;
+
+    /**
+     * Create the component.
+     * 
+     * @param part The name of its picture.
+     * @param size The footprint it takes.
+     * @param cost Its cost in copper.
+     * @param time The time to solder it, in seconds.
+     * @param supply The current it gives once powered, in milliamperes.
+     * @param draw The current it draws while it works, in milliamperes.
+     * @param radius The radius of its field, in cells, 0 for none.
+     */
+    ComponentKind(String part, FootprintSize size, int cost, double time, int supply, int draw, double radius)
+    {
+        this.part = part;
+        this.size = size;
+        this.cost = cost;
+        this.time = time;
+        this.supply = supply;
+        this.draw = draw;
+        this.radius = radius;
+    }
+
+    /**
+     * Get the component of a name.
+     * 
+     * @param part The name of its picture.
+     * @return The component.
+     * @throws IllegalArgumentException If the player builds none of this name.
+     */
+    public static ComponentKind of(String part)
+    {
+        for (final ComponentKind kind : KINDS)
+        {
+            if (kind.part.equals(part))
+            {
+                return kind;
+            }
+        }
+        throw new IllegalArgumentException("Not a component of the player: " + part);
+    }
+
+    /**
+     * Get the footprint it takes.
+     * 
+     * @return The size.
+     */
+    public FootprintSize getSize()
+    {
+        return size;
+    }
+
+    /**
+     * Get the current it gives once powered.
+     * 
+     * @return The current in milliamperes, 0 for none.
+     */
+    public int getSupply()
+    {
+        return supply;
+    }
+
+    /**
+     * Get the radius of the field it gives once powered.
+     * 
+     * @return The radius in cells, 0 for none.
+     */
+    public double getRadius()
+    {
+        return radius;
+    }
+
+    @Override
+    public String getPart()
+    {
+        return part;
+    }
+
+    @Override
+    public int getCost()
+    {
+        return cost;
+    }
+
+    @Override
+    public double getTime()
+    {
+        return time;
+    }
+
+    @Override
+    public int getDraw()
+    {
+        return draw;
+    }
+}

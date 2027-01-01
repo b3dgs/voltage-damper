@@ -28,6 +28,7 @@ The components and the units, the same for every board:
     parts/parts-normal.png  their relief
     parts/parts.json        the place of each one in the two pictures (game.parts)
     effects/glow.png        a round white glow, drawn added to the frame and tinted
+    fonts/silk.json         the letters of the silkscreen as lines (game.font), which the interface draws its texts with
 
 A board is drawn in this order: the solder mask, the copper under it (traces, wires and the rings of the vias), the
 bare pads, the gold, the holes, the small soldered decor, the silkscreen (outline and name of each footprint).
@@ -41,6 +42,7 @@ import math
 import random
 from pathlib import Path
 import sys
+import unicodedata
 
 try:
     from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -121,7 +123,29 @@ GLYPHS = {
     "Z": [[(0, 0), (4, 0), (0, 6), (4, 6)]],
     " ": [],
     "-": [[(1, 3), (3, 3)]],
+    "+": [[(0, 3), (4, 3)], [(2, 1), (2, 5)]],
+    "/": [[(0, 6), (4, 0)]],
+    ".": [[(2, 6), (2, 6)]],
+    ",": [[(2, 5), (1, 7)]],
+    ":": [[(2, 2), (2, 2)], [(2, 5), (2, 5)]],
+    "'": [[(2, 0), (2, 1)]],
+    "!": [[(2, 0), (2, 4)], [(2, 6), (2, 6)]],
+    "?": [[(0, 1), (1, 0), (3, 0), (4, 1), (4, 2), (2, 3), (2, 4)], [(2, 6), (2, 6)]],
+    "(": [[(3, 0), (2, 1), (2, 5), (3, 6)]],
+    ")": [[(1, 0), (2, 1), (2, 5), (1, 6)]],
+    "%": [[(0, 6), (4, 0)], [(0, 1), (1, 1)], [(3, 5), (4, 5)]],
 }
+# The accents, over or under the letter they join, by their Unicode name.
+ACCENTS = {
+    "\u0300": [[(1, -2), (2, -1)]],
+    "\u0301": [[(3, -2), (2, -1)]],
+    "\u0302": [[(1, -1), (2, -2), (3, -1)]],
+    "\u0303": [[(0, -1), (1, -2), (3, -1), (4, -2)]],
+    "\u0308": [[(1, -1), (1, -1)], [(3, -1), (3, -1)]],
+    "\u0327": [[(2, 6), (2, 7), (1, 8)]],
+}
+# The letters with an accent the texts of the game can use, its capitals only as the letters of the silkscreen.
+ACCENTED = "ÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜ"
 
 
 def fail(message):
@@ -982,9 +1006,38 @@ def solderer():
     return part
 
 
+def smelter():
+    """Draw the Smelter, a unit facing right: a wide body of copper on two tracks, a hot crucible and two jaws."""
+    part = Part(1, 1, turns=True)
+    middle = MARGIN + 0.5 * ART
+    unit = 1.3 * ART
+    tracks = part.layer()
+    for across in (-1, 1):
+        tracks.box(middle - 0.42 * unit, middle + across * 0.31 * unit - 0.09 * unit, 0.74 * unit, 0.18 * unit,
+                   radius=0.07 * unit)
+    part.add(tracks, (38, 40, 46), 165, soft=1.5)
+    jaws = part.layer()
+    for across in (-1, 1):
+        jaws.polygon([(middle + 0.24 * unit, middle + across * 0.08 * unit),
+                      (middle + 0.24 * unit, middle + across * 0.24 * unit),
+                      (middle + 0.56 * unit, middle + across * 0.13 * unit),
+                      (middle + 0.56 * unit, middle + across * 0.06 * unit)])
+    part.add(jaws, TIN, 185, soft=1.5)
+    body = part.layer()
+    body.box(middle - 0.36 * unit, middle - 0.26 * unit, 0.64 * unit, 0.52 * unit, radius=0.12 * unit)
+    part.add(body, (176, 96, 52), 225, soft=2.0)
+    rim = part.layer()
+    rim.circle(middle - 0.02 * unit, middle, 0.18 * unit)
+    part.add(rim, (58, 44, 40), 235, soft=1.5)
+    core = part.layer()
+    core.circle(middle - 0.02 * unit, middle, 0.12 * unit)
+    part.add(core, (255, 176, 74), 215, soft=2.0)
+    return part
+
+
 PARTS = (("resistor", resistor), ("diode", diode), ("led", led), ("fuse", fuse), ("capacitor", capacitor),
          ("coil", coil), ("transistor", transistor), ("microprocessor", microprocessor),
-         ("transformer", transformer), ("solderer", solderer))
+         ("transformer", transformer), ("solderer", solderer), ("smelter", smelter))
 
 
 def part_files():
@@ -1024,6 +1077,19 @@ def effect_files():
     return {"effects/glow.png": png(glow)}
 
 
+def font_files():
+    """Return the letters of the silkscreen as lines, x then y of each point, Y down, and their accents."""
+    glyphs = dict(GLYPHS)
+    for letter in ACCENTED:
+        base, accent = unicodedata.normalize("NFD", letter)
+        glyphs[letter] = GLYPHS[base] + ACCENTS[accent]
+    lines = [f'    {json.dumps(letter, ensure_ascii=False)}: '
+             + json.dumps([[value for point in line for value in point] for line in strokes])
+             for letter, strokes in sorted(glyphs.items())]
+    return {"fonts/silk.json": ('{\n  "format": "game.font",\n  "version": 1,\n  "width": 4,\n  "height": 6,\n'
+                                + '  "glyphs": {\n' + ",\n".join(lines) + "\n  }\n}\n").encode("utf-8")}
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Files
 
@@ -1043,6 +1109,7 @@ def generate(resources):
     parts, sheet = part_files()
     files.update(parts)
     files.update(effect_files())
+    files.update(font_files())
     themes = read_themes(resources)
     boards = sorted(SOURCES.glob("*.json"))
     if not boards:
@@ -1057,6 +1124,7 @@ def generate(resources):
     files["boards/provenance.json"] = provenance(written, comment)
     files["parts/provenance.json"] = provenance(["parts.png", "parts-normal.png", "parts.json"], comment)
     files["effects/provenance.json"] = provenance(["glow.png"], comment)
+    files["fonts/provenance.json"] = provenance(["silk.json"], comment)
     return files, previews
 
 

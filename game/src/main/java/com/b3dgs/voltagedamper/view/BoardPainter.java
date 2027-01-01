@@ -16,15 +16,12 @@
  */
 package com.b3dgs.voltagedamper.view;
 
-import java.util.List;
-
 import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
-import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Pulses;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 
@@ -117,8 +114,6 @@ public final class BoardPainter
     private final Shapes shapes;
     /** The theme of the colors. */
     private final Theme theme;
-    /** The pictures of the components in place, in their order. */
-    private final PartPicture[] pictures;
 
     /**
      * Create the painter.
@@ -137,12 +132,6 @@ public final class BoardPainter
         this.textures = textures;
         this.shapes = shapes;
         this.theme = theme;
-        final List<Placement> placements = board.placements();
-        pictures = new PartPicture[placements.size()];
-        for (int i = 0; i < pictures.length; i++)
-        {
-            pictures[i] = textures.getPart(placements.get(i).part());
-        }
     }
 
     /**
@@ -172,11 +161,14 @@ public final class BoardPainter
                         .layer(LAYER_BOARD);
             }
         }
-        final List<Placement> placements = board.placements();
-        for (int i = 0; i < pictures.length; i++)
+        for (int i = 0; i < grid.size(); i++)
         {
-            final PartPicture picture = pictures[i];
-            final Footprint footprint = placements.get(i).footprint();
+            if (grid.isEmpty(i))
+            {
+                continue;
+            }
+            final PartPicture picture = textures.getPart(grid.getPart(i));
+            final Footprint footprint = grid.getFootprint(i);
             commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
                     .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
                     .position(view.toViewX(footprint.getCenterX()), view.toViewY(footprint.getCenterY()))
@@ -213,17 +205,15 @@ public final class BoardPainter
                        theme.lamp(),
                        LAMP_INTENSITY)
                 .lightHeight((float) (radius * LAMP_HEIGHT));
-        final List<Placement> placements = board.placements();
         int leds = 0;
-        for (int i = 0; i < pictures.length; i++)
+        for (int i = 0; i < grid.size(); i++)
         {
-            final Placement placement = placements.get(i);
-            final Footprint footprint = placement.footprint();
+            final Footprint footprint = grid.getFootprint(i);
             if (!grid.isPowered(i))
             {
                 continue;
             }
-            if (LED.equals(placement.part()))
+            if (LED.equals(grid.getPart(i)))
             {
                 final double beat = HALF + HALF * Angles.sin(time * LED_BEAT + leds * LED_SHIFT);
                 commands.light(view.toViewX(footprint.getCenterX()),

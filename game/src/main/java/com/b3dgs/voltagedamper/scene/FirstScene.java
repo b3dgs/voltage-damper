@@ -17,7 +17,9 @@
 package com.b3dgs.voltagedamper.scene;
 
 import java.util.List;
+import java.util.Locale;
 
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.Platform;
@@ -30,6 +32,7 @@ import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Pulses;
 import com.b3dgs.voltagedamper.input.Commander;
 import com.b3dgs.voltagedamper.input.Controls;
+import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.view.BoardScreen;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Marks;
@@ -68,6 +71,8 @@ public final class FirstScene implements Scene
     private final Controls controls;
     /** The orders of the player. */
     private final Commander commander;
+    /** The texts, in the language of the player. */
+    private final StringTable strings;
     /** The themes of the colors. */
     private final List<Theme> themes;
     /** The rank of the current theme. */
@@ -97,6 +102,7 @@ public final class FirstScene implements Scene
         pulses = new Pulses(board);
         view = new BoardView(board.width(), board.height());
         world = new World(board);
+        strings = Strings.load(resources, Locale.getDefault().getLanguage());
         themes = Themes.load(resources);
         controls = new Controls(resources);
         commander = new Commander(controls.getInput(), world);
@@ -264,7 +270,8 @@ public final class FirstScene implements Scene
                                                     board,
                                                     world,
                                                     themes.get(themeRank),
-                                                    themes.get((themeRank + 1) % themes.size()));
+                                                    themes.get((themeRank + 1) % themes.size()),
+                                                    strings);
         created.getHud().resize(view.getFrameHeight());
         return created;
     }

@@ -34,13 +34,10 @@ public final class Strings
     public static final String REFERENCE = "en";
     /** The languages of the game, the reference first. */
     public static final List<String> LANGUAGES = List.of(REFERENCE, "fr", "es", "de", "pt", "it");
-    /**
-     * The characters the bitmap font of the game must have, each once, in the order of its cells: printable ASCII,
-     * then the letters and signs of {@link #LANGUAGES}. A text may use no other character.
-     */
-    public static final String FONT_CHARACTERS = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
-                                                 + "abcdefghijklmnopqrstuvwxyz{|}~"
-                                                 + "ÀÁÂÃÄÇÈÉÊËÌÍÎÏÑÒÓÔÕÖÙÚÛÜßàáâãäçèéêëìíîïñòóôõöùúûüŒœ¡¿«»€’…ºª";
+    /** Key of the current: the whole amperes of the load, its tenths, then the amperes of the supply. */
+    public static final String CURRENT = "hud.current";
+    /** Start of the key of the name of a component or of a unit. */
+    private static final String PART = "part.";
     /** Folder of the strings files in the game resources. */
     public static final String FOLDER = "strings";
 
@@ -53,6 +50,17 @@ public final class Strings
     public static ResourceKey key(String language)
     {
         return new ResourceKey(FOLDER + "/" + language + ".json");
+    }
+
+    /**
+     * Get the key of the name of a component or of a unit.
+     * 
+     * @param part The name of its picture.
+     * @return The key of the text.
+     */
+    public static String getPartKey(String part)
+    {
+        return PART + part;
     }
 
     /**

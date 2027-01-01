@@ -34,6 +34,9 @@ import com.b3dgs.lionengine.StringTableBuilder;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StringTableLoader;
 import com.b3dgs.voltagedamper.Game;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
+import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.view.StrokeFont;
 
 /**
  * Test {@link Strings} and the strings files of every language.
@@ -84,18 +87,20 @@ final class StringsTest
     /**
      * Get the characters of a table the font lacks.
      * 
+     * @param font The font.
      * @param table The texts.
      * @return The missing characters, with their key.
      */
-    private static List<String> missingCharacters(StringTable table)
+    private static List<String> missingCharacters(StrokeFont font, StringTable table)
     {
         final List<String> missing = new ArrayList<>();
         for (final String key : table.getKeys())
         {
             for (final String form : forms(table, key))
             {
-                form.codePoints()
-                    .filter(c -> Strings.FONT_CHARACTERS.indexOf(c) < 0)
+                form.replaceAll("\\{\\w+\\}", "")
+                    .codePoints()
+                    .filter(c -> !font.has((char) c))
                     .forEach(c -> missing.add(table.getLanguage() + " " + key + " U+" + Integer.toHexString(c)));
             }
         }
@@ -126,6 +131,15 @@ final class StringsTest
     {
         final StringTable reference = loadFile(Strings.REFERENCE);
         assertTrue(reference.has(Strings.TITLE));
+        assertTrue(reference.has(Strings.CURRENT));
+        for (final ComponentKind kind : ComponentKind.values())
+        {
+            assertTrue(reference.has(Strings.getPartKey(kind.getPart())), kind.getPart());
+        }
+        for (final UnitKind kind : UnitKind.values())
+        {
+            assertTrue(reference.has(Strings.getPartKey(kind.getPart())), kind.getPart());
+        }
         for (final String language : Strings.LANGUAGES)
         {
             final StringTable table = loadFile(language);
@@ -138,18 +152,18 @@ final class StringsTest
     }
 
     /**
-     * Test that the font has every character of every text, each character once.
+     * Test that the font has every character of every text.
      */
     @Test
     void testFontHasEveryCharacter()
     {
+        final StrokeFont font = StrokeFont.load(Game.createResources());
         for (final String language : Strings.LANGUAGES)
         {
-            assertEquals(List.of(), missingCharacters(loadFile(language)));
+            assertEquals(List.of(), missingCharacters(font, loadFile(language)));
         }
-        assertEquals(Strings.FONT_CHARACTERS.length(), Strings.FONT_CHARACTERS.chars().distinct().count());
         final StringTable table = new StringTableBuilder("en").put("a", "\u4e2d").build();
-        assertEquals(List.of("en a U+4e2d"), missingCharacters(table));
+        assertEquals(List.of("en a U+4e2d"), missingCharacters(font, table));
     }
 
     /**

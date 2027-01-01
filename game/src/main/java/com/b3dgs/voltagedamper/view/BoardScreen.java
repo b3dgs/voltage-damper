@@ -16,6 +16,7 @@
  */
 package com.b3dgs.voltagedamper.view;
 
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -38,8 +39,12 @@ public final class BoardScreen implements AutoCloseable
     private final FieldPainter field;
     /** The painter of the units. */
     private final UnitPainter units;
+    /** The painter of what is built and extracted. */
+    private final SitePainter sites;
     /** The interface. */
     private final Hud hud;
+    /** The painter of what the player spends and orders. */
+    private final OrderPainter orders;
 
     /**
      * Load the pictures of a board. A failure releases what was loaded.
@@ -50,17 +55,21 @@ public final class BoardScreen implements AutoCloseable
      * @param world The match played on it.
      * @param theme The theme of its colors.
      * @param next The theme the interface offers to change to.
+     * @param strings The texts.
      * @throws com.b3dgs.lionengine.DefinitionException If a file is invalid.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a file cannot be read.
      */
-    public BoardScreen(Resources resources, TextureStore store, Board board, World world, Theme theme, Theme next)
+    public BoardScreen(Resources resources, TextureStore store, Board board, World world, Theme theme, Theme next,
+                       StringTable strings)
     {
         super();
         textures = new BoardTextures(resources, store, board, theme.name());
         painter = new BoardPainter(board, world.getGrid(), textures, textures.getShapes(), theme);
         field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
         units = new UnitPainter(world, textures, textures.getShapes());
+        sites = new SitePainter(world, textures);
         hud = new Hud(board, world, textures, textures.getShapes(), theme, next);
+        orders = new OrderPainter(world, textures, strings, Theme.opaque(theme.accent()));
     }
 
     /**
@@ -86,10 +95,12 @@ public final class BoardScreen implements AutoCloseable
     {
         commands.setViewport(view.getViewport());
         painter.render(commands, view, pulses, time);
+        sites.render(commands, view, marks, time);
         units.render(commands, view, marks);
         field.render(commands, view, time);
         commands.resetViewport();
         hud.render(commands, view);
+        orders.render(commands, view, marks);
     }
 
     /**

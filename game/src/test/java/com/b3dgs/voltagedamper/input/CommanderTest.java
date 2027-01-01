@@ -20,6 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.input.GamepadAxis;
@@ -30,11 +33,15 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
-import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.board.Footprint;
+import com.b3dgs.voltagedamper.board.Placement;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
+import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.view.Theme;
 import com.b3dgs.voltagedamper.view.Marks;
+import com.b3dgs.voltagedamper.view.Ring;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
@@ -50,10 +57,16 @@ final class CommanderTest
     private static final double PRECISION = 1.0E-6;
     /** Duration of a step, in seconds. */
     private static final double STEP = 1.0 / Game.RATE;
-    /** A relay of the board of the game, horizontally, in cells. */
-    private static final double RELAY_X = 29.0;
-    /** A relay of the board of the game, vertically, in cells. */
-    private static final double RELAY_Y = 21.5;
+    /** An empty small footprint of the board of the game in the field, horizontally, in cells. */
+    private static final double FREE_X = 20.5;
+    /** The same footprint, vertically, in cells. */
+    private static final double FREE_Y = 20.0;
+    /** A chip with copper, horizontally, in cells. */
+    private static final double CHIP_X = 24.0;
+    /** The same chip, vertically, in cells. */
+    private static final double CHIP_Y = 16.0;
+    /** The rank of the Smelter. */
+    private static final int SMELTER = 2;
 
     /** The game resources. */
     private final Resources resources = Game.createResources();
@@ -75,6 +88,8 @@ final class CommanderTest
     private final Commander commander = new Commander(input, world);
     /** What the player points at. */
     private final Marks marks = commander.getMarks();
+    /** What can be ordered on a footprint. */
+    private final Ring ring = marks.getRing();
 
     /**
      * Create the test.
@@ -169,18 +184,7 @@ final class CommanderTest
     }
 
     /**
-     * Check if the relay is switched off.
-     * 
-     * @return <code>true</code> if it is.
-     */
-    private boolean isRelayOff()
-    {
-        final PowerGrid grid = world.getGrid();
-        return grid.isOff(grid.findRelay(RELAY_X, RELAY_Y, 0.0));
-    }
-
-    /**
-     * Test the mouse: the left button selects a unit, switches a relay and selects nothing on the bare board, the
+     * Test the mouse: the left button selects a unit, opens the ring of a footprint and selects nothing on the bare board, the
      * right one orders.
      */
     @Test
@@ -201,14 +205,15 @@ final class CommanderTest
         assertEquals(24.5, unit.getPathY(unit.getPathLength() - 1), PRECISION);
         assertEquals(0.0, marks.getRefusal(), PRECISION);
 
-        click(PointerButton.LEFT, RELAY_X, RELAY_Y);
+        click(PointerButton.LEFT, FREE_X, FREE_Y);
 
-        assertTrue(isRelayOff());
+        assertTrue(ring.isOpen());
         assertEquals(0, marks.getSelected());
 
-        click(PointerButton.LEFT, RELAY_X, RELAY_Y);
+        click(PointerButton.LEFT, 25.0, 23.0);
 
-        assertFalse(isRelayOff());
+        assertFalse(ring.isOpen());
+        assertEquals(0, marks.getSelected());
 
         click(PointerButton.LEFT, 25.0, 23.0);
 
@@ -249,7 +254,8 @@ final class CommanderTest
     }
 
     /**
-     * Test the touch screen: a tap selects a unit, a tap of the bare board orders it, a tap of a relay switches it.
+     * Test the touch screen: a tap selects a unit, a tap of the bare board orders it, a tap of a footprint opens its
+     * ring, and one out of the open ring only closes it.
      */
     @Test
     void testTouch()
@@ -268,9 +274,15 @@ final class CommanderTest
         assertTrue(unit.isMoving());
         assertEquals(19.5, unit.getPathX(unit.getPathLength() - 1), PRECISION);
 
-        tap(RELAY_X + 1.3, RELAY_Y);
+        final double goal = unit.getPathX(unit.getPathLength() - 1);
+        tap(FREE_X + 0.9, FREE_Y);
 
-        assertTrue(isRelayOff());
+        assertTrue(ring.isOpen());
+
+        tap(25.0, 23.0);
+
+        assertFalse(ring.isOpen());
+        assertEquals(goal, unit.getPathX(unit.getPathLength() - 1), PRECISION);
     }
 
     /**
@@ -313,14 +325,23 @@ final class CommanderTest
 
         assertEquals(World.NONE, marks.getSelected());
 
-        marks.showCursor(RELAY_X + 1.2, RELAY_Y);
+        marks.showCursor(FREE_X + 0.9, FREE_Y);
         step(Game.RATE);
 
-        assertEquals(RELAY_X, marks.getCursorX(), 0.01);
+        assertEquals(FREE_X, marks.getCursorX(), 0.01);
 
         press(GamepadButton.A);
 
-        assertTrue(isRelayOff());
+        assertTrue(ring.isOpen());
+
+        press(GamepadButton.B);
+
+        assertFalse(ring.isOpen());
+
+        marks.select(0);
+        press(GamepadButton.B);
+
+        assertEquals(World.NONE, marks.getSelected());
 
         input.setPointer(0, 100.0, 100.0, true);
         step(1);
@@ -401,5 +422,165 @@ final class CommanderTest
         tap(view.toCellX(386.0), view.toCellY(684.0));
 
         assertTrue(unit.isMoving());
+    }
+
+    /**
+     * Press a choice of the open ring with the left button of the mouse.
+     * 
+     * @param choice The rank of the choice.
+     */
+    private void choose(int choice)
+    {
+        input.setPointer(0, ring.getX(choice), ring.getY(choice), true);
+        input.press(PointerButton.LEFT);
+        step(1);
+        input.release(PointerButton.LEFT);
+        step(1);
+    }
+
+    /**
+     * Test the building with the mouse: a press of a footprint, then of a choice, sends a Solderer without selecting it.
+     */
+    @Test
+    void testBuildWithMouse()
+    {
+        final int footprint = world.getGrid().find(FREE_X, FREE_Y, 0.0);
+        click(PointerButton.LEFT, FREE_X, FREE_Y);
+        choose(0);
+
+        assertFalse(ring.isOpen());
+        assertEquals(ComponentKind.RELAY, world.getSite(footprint).getKind());
+        assertEquals(footprint, unit.getTarget());
+
+        click(PointerButton.LEFT, FREE_X, FREE_Y);
+
+        assertFalse(ring.isOpen());
+
+        marks.select(1);
+        click(PointerButton.RIGHT, FREE_X, FREE_Y);
+
+        assertEquals(footprint, world.getUnit(1).getTarget());
+    }
+
+    /**
+     * Test the building with a finger on a choice, and the copper extracted by a tap of the chip.
+     */
+    @Test
+    void testBuildWithFinger()
+    {
+        final int footprint = world.getGrid().find(FREE_X, FREE_Y, 0.0);
+        tap(FREE_X, FREE_Y);
+        tap(view.toCellX(ring.getX(0) + 20.0), view.toCellY(ring.getY(0)));
+
+        assertEquals(ComponentKind.RELAY, world.getSite(footprint).getKind());
+
+        marks.select(SMELTER);
+        tap(CHIP_X, CHIP_Y);
+
+        assertEquals(world.getGrid().find(CHIP_X, CHIP_Y, 0.0), world.getUnit(SMELTER).getTarget());
+    }
+
+    /**
+     * Test the building with the gamepad: the stick chooses in the open ring without moving the cursor, and a choice
+     * out of reach of the copper shows it and keeps the ring.
+     */
+    @Test
+    void testBuildWithGamepad()
+    {
+        world.getGrid().place(world.getGrid().find(36.0, 17.5, 0.0), ComponentKind.RELAY);
+        view.center(36.0, 16.0);
+        marks.showCursor(41.0, 16.0);
+        press(GamepadButton.A);
+
+        assertEquals(2, ring.size());
+
+        final double x = marks.getCursorX();
+        input.setAxis(GamepadAxis.LEFT_X, 1.0);
+        step(Game.RATE / 4);
+
+        assertEquals(1, ring.getCurrent());
+
+        input.setAxis(GamepadAxis.LEFT_X, -1.0);
+        step(Game.RATE / 4);
+        input.setAxis(GamepadAxis.LEFT_X, 0.0);
+        step(1);
+
+        assertEquals(0, ring.getCurrent());
+        assertEquals(x, marks.getCursorX(), PRECISION);
+        assertEquals(ComponentKind.TRANSFORMER, ring.getChoice(0));
+
+        press(GamepadButton.A);
+
+        assertTrue(ring.isOpen());
+        assertTrue(marks.getShortage() > 0.0);
+        assertEquals(0.0, marks.getRefusal(), PRECISION);
+
+        press(GamepadButton.B);
+        marks.showCursor(FREE_X, FREE_Y);
+        view.center(24.0, 16.0);
+        press(GamepadButton.A);
+        press(GamepadButton.A);
+
+        assertEquals(ComponentKind.RELAY, world.getSite(world.getGrid().find(FREE_X, FREE_Y, 0.0)).getKind());
+    }
+
+    /**
+     * Test that a press of a Microprocessor of the player opens the ring of its units, which stays open to order more.
+     */
+    @Test
+    void testMakeUnits()
+    {
+        final Footprint place = board.footprints().get(world.getGrid().find(24.0, 27.0, 0.0));
+        final List<Placement> placements = new ArrayList<>(board.placements());
+        placements.add(new Placement(place, "microprocessor", true, 0));
+        final World other = new World(new Board(board.name(),
+                                                board.width(),
+                                                board.height(),
+                                                board.footprints(),
+                                                board.traces(),
+                                                placements,
+                                                board.sources(),
+                                                board.units()));
+        final Commander orders = new Commander(input, other);
+        final int maker = other.getGrid().find(24.0, 27.0, 0.0);
+        final Ring units = orders.getMarks().getRing();
+
+        assertTrue(units.open(other, maker));
+
+        units.update(other, view);
+        for (int i = 0; i < 2; i++)
+        {
+            input.setPointer(0, units.getX(1), units.getY(1), true);
+            input.press(PointerButton.LEFT);
+            input.advance();
+            orders.update(view, hud, STEP);
+            input.release(PointerButton.LEFT);
+            input.advance();
+            orders.update(view, hud, STEP);
+
+            assertTrue(units.isOpen());
+            assertEquals(i + 1, other.getWorkshop(maker).getCount());
+        }
+        assertEquals(UnitKind.SMELTER, other.getWorkshop(maker).getCurrent());
+    }
+
+    /**
+     * Test that the choice of a component no Solderer can go and build shows it, and costs nothing.
+     */
+    @Test
+    void testNoSolderer()
+    {
+        assertTrue(world.order(0, 30.5, 20.5));
+        assertTrue(world.order(1, 30.5, 22.5));
+        for (int i = 0; i < 6 * Game.RATE; i++)
+        {
+            world.update(STEP);
+        }
+        click(PointerButton.LEFT, FREE_X, FREE_Y);
+        choose(0);
+
+        assertTrue(ring.isOpen());
+        assertTrue(marks.getRefusal() > 0.0);
+        assertEquals(World.START_COPPER, world.getCopper());
     }
 }

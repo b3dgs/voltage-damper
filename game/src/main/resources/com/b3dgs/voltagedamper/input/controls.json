@@ -13,6 +13,7 @@
     "cursor_y": ["-GAMEPAD_AXIS_LEFT_Y"],
     "cursor_select": ["GAMEPAD_A"],
     "cursor_order": ["GAMEPAD_X"],
+    "cancel": ["KEY_ESCAPE", "GAMEPAD_B"],
     "home": ["KEY_HOME", "KEY_SPACE", "GAMEPAD_Y"],
     "theme": ["KEY_T", "GAMEPAD_BACK"]
   }

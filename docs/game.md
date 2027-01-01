@@ -3,9 +3,11 @@
 ## REQ-01 Initial scene
 
 The first playable frame shows the board `radio` under its zooming view, lit, with pulses of current running on its
-traces, the field of power of the player and two Solderers, and the interface over it: the map of the board with the
-units and the frame of the view, the gauge of the zoom and the button of the themes of colors. The player selects a Solderer, orders it, and switches the
-relay diodes: see [No power, no control](#no-power-no-control). There is no goal, no text and no sound yet. The operating system controls exit.
+traces, the field of power of the player, two Solderers and a Smelter, and the interface over it: the two counters of copper
+and current, the map of the board with the units and the frame of the view, the gauge of the zoom and the button of the
+themes of colors. The player selects a unit, orders it, builds components, extracts copper and makes units: see
+[No power, no control](#no-power-no-control) and [Copper, building and current](#copper-building-and-current). There is
+no goal, no overcurrent and no sound yet. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android, in landscape, fills the
 activity window, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
@@ -52,10 +54,11 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | `board`, `world`, `view`, `input`, the engine |
 | `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`) and the current that runs in it (`Pulses`). No drawing | The engine |
-| `com.b3dgs.voltagedamper.power` | What is powered on a board and the fields where the units obey: `PowerGrid`. No drawing | `board` |
-| `com.b3dgs.voltagedamper.world` | The match on a board: its units, their orders and their charge (`World`, `Unit`), the ground they move on (`Ground`). No drawing | `board`, `power`, the engine |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the field of power (`FieldPainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), all held by `BoardScreen` | `board`, `power`, `world`, the engine |
-| `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `power`, `world`, `view`, the engine |
+| `com.b3dgs.voltagedamper.roster` | What the player builds, with the cost, the time, the current and the field of each one: the components (`ComponentKind`) and the units (`UnitKind`). No drawing | `board` |
+| `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board, what is powered there and the fields where the units obey: `PowerGrid`. No drawing | `board`, `roster` |
+| `com.b3dgs.voltagedamper.world` | The match on a board: its units, their orders and their charge, the copper and the current (`World`, `Unit`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the field of power (`FieldPainter`), what is built and extracted (`SitePainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), the counters (`Counters`) and the ring of what can be ordered (`Ring`, `RingPainter`), its letters (`StrokeFont`), all held by `BoardScreen` | `board`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`,
@@ -140,31 +143,70 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Next theme of colors | T | press the button next to the gauge | Back | press the button next to the gauge |
 | Point | | pointer | left stick moves a cursor | finger |
 | Select a unit | | left click | A | tap |
-| Order the selected unit | | right click, on the board or on the map | X | tap the bare board |
-| Switch a relay diode | | left click | A | tap |
+| Order the selected unit to go to a place, or to work on a footprint | | right click, on the board or on the map | X | tap the place or the footprint |
+| Open the ring of a footprint | | left click | A | tap |
+| Choose in the ring | | left click | left stick, then A | tap |
+| Close the ring, or select nothing | Escape | left click elsewhere | B | tap elsewhere |
 | Select nothing | | left click on the bare board | A on the bare board | |
 
 A finger and the cursor reach wider than the mouse. The cursor appears in the middle of the view at the first use of
-the gamepad, goes by itself to the unit or the relay next to it once its stick is released, follows that unit, and
-hides when the pointer moves.
+the gamepad, goes by itself to the unit or the footprint next to it once its stick is released, follows that unit, and
+hides when the pointer moves. A press inside a footprint is for the footprint, even with a unit close to it.
 
 ## No power, no control
 
 The rule of REQ-20 to REQ-22 of [design.md](design.md), in `PowerGrid`, `World` and `Unit`, which change only in the
-update step and by the orders of the player. There is one player, who owns everything on the board.
+update step and by the orders of the player. There is one player. What stands on the board at the start is a part of the
+device itself, but the Transformer of the player.
 
-- **Power.** A Transformer joined to a source by a trace is powered. The power goes on along the traces, whatever their
-  way, through every component in place, and stops at an empty footprint.
+- **Power.** A Transformer of the player joined to a source by a trace is powered. The power goes on along the traces,
+  whatever their way, through every component in place, the player's or the device's, and stops at an empty footprint.
 - **Field.** A powered Transformer gives a field of 15 cells around it, a powered relay diode one of 5. The field of the
-  player is all of them together: a line of current runs along its edge, and the board is darker out of it.
-- **Relay.** The player switches a relay diode off and on. Off, it is as one destroyed: it gives no field, and what was
-  fed through it alone is fed no more. Its light is blue when it gives its field, red when it is off.
+  player is all of them together: a line of current runs along its edge, and the board is darker out of it. A component
+  of the device gives no field. A powered relay diode shows a blue light.
 - **Order.** A unit obeys only in the field. It goes at 5 cells per second by the shortest way along 8 directions, around
-  the components, to the free cell nearest to the place, where no other unit stands or goes. The place can be out of
+  the footprints, empty or not, to the free cell nearest to the place, where no other unit stands or goes. The place can be out of
   the field: its mark is then amber. An order the unit does not obey shows a red cross.
 - **Out of the field.** A unit ends its order, then holds for what is left of its charge, 20 seconds when full, its gauge
   over it. At the end of the charge it goes dormant where it is, its order lost.
 - **Covered again.** In a field again, the unit obeys at once, dormant or not, and wins 4 seconds of charge each second.
+
+## Copper, building and current
+
+The rules of REQ-03, REQ-05 and REQ-12 to REQ-16 of [design.md](design.md) that the game has, in `World`, with the
+values of `ComponentKind` and `UnitKind`, the one place of each. The player starts with 300 copper.
+
+| Component | Footprint | Copper | Time (s) | Current (A) |
+|---|---|---|---|---|
+| Transformer | Large, joined to a source | 700 | 10 | gives 15 |
+| Relay diode | Small, linked | 50 | 3 | draws 0.1 |
+| Microprocessor | Large, linked | 600 | 8 | draws 2 while it makes a unit |
+
+| Unit | Copper | Time (s) | Current (A) |
+|---|---|---|---|
+| Solderer | 100 | 4 | draws 0.1, a quarter of it at rest |
+| Smelter | 125 | 5 | draws 0.1, a quarter of it at rest |
+
+- **Copper.** A microcontroller of the device holds copper, 3000 each on the board `radio`, written on it. A Smelter
+  ordered on one goes beside it and extracts 4 copper every half second, straight into the stock, in a field of power
+  only, until none is left. Several Smelters can work on the same one.
+- **Where to build.** A component takes an empty footprint of its size that a trace joins to a powered component, or to a
+  source for a Transformer. These footprints show blue corners, brighter while a Solderer is selected. The footprint can
+  be out of the field: the Solderer then works on its charge.
+- **Ring.** A press of such a footprint opens a ring around it with the components it takes, their picture, their name
+  and their cost, red when the copper is missing. A press of a powered Microprocessor of the player opens the one of the
+  units. The ring has the same size on the frame at every zoom and stays inside it.
+- **Building.** The component is paid when it is chosen. The selected Solderer goes, otherwise the nearest one that obeys
+  and has no work. It solders beside the footprint, a gauge over it, and the component works once soldered. Several
+  Solderers go as many times faster. A component no Solderer has begun is given up, and its copper given back, when
+  none goes to it any more; one that was begun waits for a Solderer ordered on it.
+- **Units.** A Microprocessor makes up to 5 units ordered in advance, one after the other, each paid when ordered. It
+  waits without power. A unit comes out along it, in the field of power if there is a place there.
+- **Current.** The counter shows the current drawn against the one the powered Transformers give, with a bar: amber from
+  90 %, red over 100 %. A unit out of the field draws nothing, it lives on its charge. A load over the supply has no
+  effect yet.
+
+Copper and milliamperes are counted in whole numbers, so that every system counts the same.
 
 ## Strings
 
@@ -173,11 +215,11 @@ One strings file per language (`en`, `fr`, `es`, `de`, `pt`, `it`) in
 loaded by `Strings.load` with the engine `StringTableLoader` from the class
 path, or from the files of the web page. English is the reference and the fallback. `StringsTest`
 checks identical keys and placeholders with `StringTable.findProblems`, both ways,
-and that every character is in `Strings.FONT_CHARACTERS`. The engine ships no font and no character set (the
-agent pack says so), so the character set is the game's own choice: the one the
-bitmap font must have, in cell order, printable ASCII then the letters of these
-languages. The game draws no text yet.
-The font itself is TO BE DEFINED.
+and that the font has every character. The engine ships no font. The one of the game, `StrokeFont`, is the lettering of
+the silkscreen of the boards: each letter is a few lines, in `fonts/silk.json` (format `game.font`), drawn by the shapes
+of the engine at any height, sharp on every display, where a `BitmapFont` grows by whole steps only. It has capitals
+only, which the small letters take too, the digits, the accents of these languages and a few signs: a text with another
+character adds it to `GLYPHS` of the script of the boards.
 
 ## Assets
 
@@ -193,7 +235,8 @@ The pictures of the boards, of the components and of the glow are written by
 [generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the sources of the boards,
 `game/src/assets/boards/<name>.json`, the one file of a board written by hand: its size in cells, its
 footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, the components
-in place, and, when it has some, its sources of power and the units in place. A source also holds what only the
+in place, `owned` when it is the player's and with the `copper` it holds, and, when it has some, its sources of power
+and the units in place. A source also holds what only the
 pictures need: `nets`, each a trace the script routes between two points around the footprints and the other traces,
 `decor` (labels, vias, test points, mounting holes, rows of pins and small soldered components, which block nothing),
 and `fill`, the seed and the density of the decor the script scatters over the free places. The script writes the
@@ -202,7 +245,7 @@ and draws each board at 64 pixels per cell in squares of 16 cells, once for each
 (`boards/<name>-<theme>-<column>-<row>.png`), with one normal map for all of them, its small map at 4
 pixels per cell for each theme, and the sheet of the components and of the units with its normal map and
 `parts/parts.json` (format `game.parts`),
-the place of each one. Run it after a change of a source, of a theme or of a drawing; `--check` compares with the committed
+the place of each one, and the letters of the silkscreen. Run it after a change of a source, of a theme or of a drawing; `--check` compares with the committed
 files, `--preview <folder>` writes each board whole with its components, and
 [test_generate_board.py](../scripts/test_generate_board.py) checks it against the committed files and the sizes the
 game reads. The icons of the
@@ -235,21 +278,31 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 
 ## TO BE DEFINED
 
-- The bitmap font, and where the player chooses the language.
+- Where the player chooses the language.
 - The zoom between whole ratios of the pictures: it waits for the smooth sampling of lionengine issue 1534. Until
   then, whether the wheel should stop on exact ratios only is open.
 - The values of the view are those of the proof, not decided: closest zoom 64 pixels per cell of the 720 frame,
   margin of two cells past the board, speed of 22 cells per second, a notch of the wheel of 1.25.
-- The switch of a relay diode stands for its soldering and its destruction, until the player builds and fights: whether
-  a relay can still be switched by hand then is open.
+- The player cannot take a component away, nor get copper back for one.
+- The numbers the design does not give are those of a start of the balancing: 300 copper at the start, 3000 in a
+  microcontroller, 8 copper per second for a Smelter, the times of each component and unit within those of P-01, a
+  quarter of the current at rest, 5 units in advance.
+- With the currents of the design, one Transformer feeds about a hundred units at work: the load will rarely reach the
+  supply until more components draw current or the values change. To settle with the overcurrent (REQ-13).
+- The components of the device draw nothing from the player, whose power goes through them. As they already join most of
+  the board, nearly every empty footprint is linked from the start: what holds the player back is the field and the
+  charge of a Solderer, not the traces.
+- The medium footprints take nothing until the game has a component of their size. Whether a footprint out of the field
+  can be built on, and whether extracted copper must be carried instead of counted at once, are open.
 - Whether the power needs the traces, as it does here, or only the field of another powered component; and whether a
   diode lets the power through one way only.
 - The values of a unit are not decided: speed of 5 cells per second, 4 seconds of charge won per second in a field. The
-  traces are not faster roads yet (P-04), and a unit draws no current yet (REQ-12).
+  traces are not faster roads yet (P-04).
 - The dormant units cannot be salvaged yet (REQ-22), and the units do not defend themselves: there is no fight.
 - The button that orders by touch is the one that selects, so a unit cannot be sent closer than 1.4 cells to another
-  unit, or within half a cell of a relay, with a finger.
-- The editor has no schema, preview or reader for the formats `game.board`, `game.parts` and `game.themes`: it checks
+  unit, or within half a cell of a footprint that opens a ring, with a finger.
+- The editor has no schema, preview or reader for the formats `game.board`, `game.parts`,
+  `game.font` and `game.themes`: it checks
   them as JSON only.
 - The themes are those of the proof, not decided: green, blue, red, black and purple. The chosen theme is not saved,
   the button of the themes is a bare square of color until the game has its menus, and whether a theme belongs to the

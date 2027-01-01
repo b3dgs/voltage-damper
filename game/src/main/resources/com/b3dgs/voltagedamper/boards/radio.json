@@ -1699,15 +1699,18 @@
  "parts": [
   {
    "footprint": "T1",
-   "part": "transformer"
+   "part": "transformer",
+   "owned": true
   },
   {
    "footprint": "U1",
-   "part": "microprocessor"
+   "part": "microprocessor",
+   "copper": 3000
   },
   {
    "footprint": "U2",
-   "part": "microprocessor"
+   "part": "microprocessor",
+   "copper": 3000
   },
   {
    "footprint": "C1",
@@ -1746,36 +1749,8 @@
    "part": "resistor"
   },
   {
-   "footprint": "D1",
-   "part": "diode"
-  },
-  {
-   "footprint": "D2",
-   "part": "diode"
-  },
-  {
-   "footprint": "R3",
-   "part": "diode"
-  },
-  {
-   "footprint": "D3",
-   "part": "diode"
-  },
-  {
-   "footprint": "D4",
-   "part": "diode"
-  },
-  {
    "footprint": "D5",
    "part": "led"
-  },
-  {
-   "footprint": "D6",
-   "part": "diode"
-  },
-  {
-   "footprint": "R5",
-   "part": "resistor"
   },
   {
    "footprint": "R6",
@@ -1788,10 +1763,6 @@
   {
    "footprint": "D9",
    "part": "led"
-  },
-  {
-   "footprint": "R8",
-   "part": "diode"
   },
   {
    "footprint": "R9",
@@ -1896,6 +1867,11 @@
    "kind": "solderer",
    "x": 14,
    "y": 13
+  },
+  {
+   "kind": "smelter",
+   "x": 18,
+   "y": 14
   }
  ]
 }

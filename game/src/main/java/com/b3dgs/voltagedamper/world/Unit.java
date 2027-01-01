@@ -17,12 +17,12 @@
 package com.b3dgs.voltagedamper.world;
 
 import com.b3dgs.lionengine.pathfinding.GridPath;
-import com.b3dgs.voltagedamper.board.UnitStart;
+import com.b3dgs.voltagedamper.roster.UnitKind;
 
 /**
- * A unit: its place, the path of its order and its charge. In a field of power it obeys and charges. Out of every
- * field it still belongs to its player: it ends its order, then holds on its charge, then goes dormant where it is
- * until a field covers it again.
+ * A unit: its place, the path of its order, the footprint it works on and its charge. In a field of power it obeys and
+ * charges. Out of every field it still belongs to its player: it ends its order, then holds on its charge, then goes
+ * dormant where it is until a field covers it again.
  */
 public final class Unit
 {
@@ -32,11 +32,13 @@ public final class Unit
     public static final double FULL_CHARGE = 20.0;
     /** Seconds of charge won by each second in a field. */
     public static final double REFILL = 4.0;
+    /** No footprint to work on. */
+    public static final int NONE = -1;
     /** The center of a cell. */
-    private static final double CENTER = 0.5;
+    private static final double CENTER = Router.CENTER;
 
-    /** The name of the unit. */
-    private final String kind;
+    /** What the unit is. */
+    private final UnitKind kind;
     /** The path of the order, its first cell the one the unit was in. */
     private final GridPath path;
     /** The cell of the path the unit goes to. */
@@ -53,21 +55,29 @@ public final class Unit
     private double charge = FULL_CHARGE;
     /** <code>true</code> in a field of power. */
     private boolean controlled;
+    /** The footprint the unit works on, or goes to for it. */
+    private int target = NONE;
+    /** <code>true</code> if the unit worked in the last step. */
+    private boolean working;
+    /** The time worked since the last copper came, in seconds. */
+    private double beat;
 
     /**
      * Create the unit at the center of its first cell, fully charged.
      * 
-     * @param start Its start.
+     * @param kind What the unit is.
+     * @param cellX Its cell, horizontally.
+     * @param cellY Its cell, vertically.
      * @param cells The number of cells of the board.
      * @param controlled <code>true</code> if it starts in a field of power.
      */
-    Unit(UnitStart start, int cells, boolean controlled)
+    Unit(UnitKind kind, int cellX, int cellY, int cells, boolean controlled)
     {
         super();
-        kind = start.kind();
+        this.kind = kind;
         path = new GridPath(cells);
-        x = start.x() + CENTER;
-        y = start.y() + CENTER;
+        x = cellX + CENTER;
+        y = cellY + CENTER;
         this.controlled = controlled;
     }
 
@@ -147,11 +157,88 @@ public final class Unit
     }
 
     /**
-     * Get the name of the unit, which is the one of its picture.
+     * Give the unit a footprint to work on.
      * 
-     * @return The name.
+     * @param footprint The footprint, {@link #NONE} for none.
      */
-    public String getKind()
+    void setTarget(int footprint)
+    {
+        target = footprint;
+        beat = 0.0;
+    }
+
+    /**
+     * Tell if the unit works in this step.
+     * 
+     * @param working <code>true</code> if it does.
+     */
+    void setWorking(boolean working)
+    {
+        this.working = working;
+    }
+
+    /**
+     * Count the time worked, and check if it is the one of a beat, which starts again then.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     * @param period The time of a beat, in seconds.
+     * @return <code>true</code> at the end of a beat.
+     */
+    boolean beat(double stepSeconds, double period)
+    {
+        beat += stepSeconds;
+        final boolean ended = beat >= period;
+        if (ended)
+        {
+            beat -= period;
+        }
+        return ended;
+    }
+
+    /**
+     * Turn the unit to a place.
+     * 
+     * @param placeX The place, horizontally, in cells.
+     * @param placeY The place, vertically, in cells.
+     */
+    void face(double placeX, double placeY)
+    {
+        final double dx = placeX - x;
+        final double dy = placeY - y;
+        final double distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance > 0.0)
+        {
+            facingX = dx / distance;
+            facingY = dy / distance;
+        }
+    }
+
+    /**
+     * Get the footprint the unit works on, or goes to for it.
+     * 
+     * @return The rank of the footprint, {@link #NONE} if none.
+     */
+    public int getTarget()
+    {
+        return target;
+    }
+
+    /**
+     * Check if the unit worked in the last step.
+     * 
+     * @return <code>true</code> if it did.
+     */
+    public boolean isWorking()
+    {
+        return working;
+    }
+
+    /**
+     * Get what the unit is.
+     * 
+     * @return The unit.
+     */
+    public UnitKind getKind()
     {
         return kind;
     }

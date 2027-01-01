@@ -37,6 +37,8 @@ import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.UnitStart;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
+import com.b3dgs.voltagedamper.roster.UnitKind;
 
 /**
  * The textures of a board in the colors of a theme, written by {@code game/src/assets/generate-board.py}: the board
@@ -97,6 +99,8 @@ public final class BoardTextures implements AutoCloseable
     private final int glow;
     /** The shapes. */
     private final Shapes shapes;
+    /** The font. */
+    private final StrokeFont font;
 
     /**
      * Load the textures of a board. A failure releases those already created.
@@ -105,13 +109,14 @@ public final class BoardTextures implements AutoCloseable
      * @param store The store of the renderer.
      * @param board The board.
      * @param theme The name of the theme of its pictures.
-     * @throws DefinitionException If a file is invalid, or a component or a unit in place has no picture.
+     * @throws DefinitionException If a file is invalid, or a component or a unit has no picture.
      * @throws ResourceException If a file cannot be read.
      */
     public BoardTextures(Resources resources, TextureStore store, Board board, String theme)
     {
         super();
         this.store = store;
+        font = StrokeFont.load(resources);
         columns = (board.width() + CHUNK - 1) / CHUNK;
         rows = (board.height() + CHUNK - 1) / CHUNK;
         chunks = new int[columns * rows];
@@ -137,14 +142,7 @@ public final class BoardTextures implements AutoCloseable
             sheetRelief = load(resources, SHEET_RELIEF);
             glow = load(resources, GLOW_PICTURE);
             readParts(resources);
-            for (final Placement placement : board.placements())
-            {
-                getPart(placement.part());
-            }
-            for (final UnitStart unit : board.units())
-            {
-                getPart(unit.kind());
-            }
+            checkPictures(board);
             loaded = true;
         }
         finally
@@ -251,6 +249,16 @@ public final class BoardTextures implements AutoCloseable
     }
 
     /**
+     * Get the font.
+     * 
+     * @return The font, which the shapes draw.
+     */
+    public StrokeFont getFont()
+    {
+        return font;
+    }
+
+    /**
      * Get the place of a component in the sheet.
      * 
      * @param name The name of the component.
@@ -282,6 +290,32 @@ public final class BoardTextures implements AutoCloseable
         {
             closed = true;
             shapes.close();
+        }
+    }
+
+    /**
+     * Check that the sheet has the pictures of what a board holds and of what the player builds.
+     * 
+     * @param board The board.
+     * @throws DefinitionException If one is missing.
+     */
+    private void checkPictures(Board board)
+    {
+        for (final Placement placement : board.placements())
+        {
+            getPart(placement.part());
+        }
+        for (final UnitStart unit : board.units())
+        {
+            getPart(unit.kind());
+        }
+        for (final ComponentKind kind : ComponentKind.values())
+        {
+            getPart(kind.getPart());
+        }
+        for (final UnitKind kind : UnitKind.values())
+        {
+            getPart(kind.getPart());
         }
     }
 

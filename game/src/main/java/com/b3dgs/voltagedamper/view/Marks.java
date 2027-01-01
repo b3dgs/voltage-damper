@@ -19,7 +19,8 @@ package com.b3dgs.voltagedamper.view;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * What the player points at on the board: the selected unit, the cursor of the gamepad, and the last order refused.
+ * What the player points at on the board: the selected unit, the cursor of the gamepad, the ring of what
+ * can be ordered on a footprint, and the last order refused.
  * The controls change it, the painters read it.
  */
 public final class Marks
@@ -27,6 +28,8 @@ public final class Marks
     /** Time a refused order shows, in seconds. */
     public static final double REFUSAL_TIME = 0.6;
 
+    /** What can be ordered on a footprint. */
+    private final Ring ring = new Ring();
     /** The rank of the selected unit. */
     private int selected = World.NONE;
     /** <code>true</code> while the gamepad is used. */
@@ -41,6 +44,8 @@ public final class Marks
     private double refusedX;
     /** The place of the refused order, vertically, in cells. */
     private double refusedY;
+    /** What is left of the time the missing copper shows, in seconds. */
+    private double shortage;
 
     /**
      * Create the marks: no unit selected, no cursor.
@@ -58,6 +63,7 @@ public final class Marks
     public void update(double stepSeconds)
     {
         refusal = Math.max(0.0, refusal - stepSeconds);
+        shortage = Math.max(0.0, shortage - stepSeconds);
     }
 
     /**
@@ -84,6 +90,14 @@ public final class Marks
     }
 
     /**
+     * Show that the copper is missing for an order.
+     */
+    public void lack()
+    {
+        shortage = REFUSAL_TIME;
+    }
+
+    /**
      * Show the cursor of the gamepad at a place.
      * 
      * @param x The place, horizontally, in cells.
@@ -102,6 +116,26 @@ public final class Marks
     public void hideCursor()
     {
         cursorShown = false;
+    }
+
+    /**
+     * Get the ring of what can be ordered on a footprint.
+     * 
+     * @return The ring.
+     */
+    public Ring getRing()
+    {
+        return ring;
+    }
+
+    /**
+     * Get how much of the missing copper still shows.
+     * 
+     * @return The share of its time left, from 1 to 0 for none.
+     */
+    public double getShortage()
+    {
+        return shortage / REFUSAL_TIME;
     }
 
     /**
