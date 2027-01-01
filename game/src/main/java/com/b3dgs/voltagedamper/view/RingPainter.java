@@ -23,10 +23,12 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.strings.Strings;
+import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.Workshop;
 import com.b3dgs.voltagedamper.world.World;
 
@@ -71,8 +73,8 @@ final class RingPainter
     /** Height of the digits of the number of units to make, in reference pixels. */
     private static final double COUNT = 22.0;
 
-    /** The match. */
-    private final World world;
+    /** What the player has. */
+    private final Colony player;
     /** The textures. */
     private final BoardTextures textures;
     /** The shapes. */
@@ -99,7 +101,7 @@ final class RingPainter
     RingPainter(World world, BoardTextures textures, StringTable strings, Theme theme)
     {
         super();
-        this.world = world;
+        player = world.getColony(Side.PLAYER);
         this.textures = textures;
         font = textures.getFont();
         shapes = textures.getShapes();
@@ -139,7 +141,7 @@ final class RingPainter
                       .circle(commands, x, y, radius);
                 renderChoice(commands, ring.getChoice(i), x, y, unit);
             }
-            final Workshop workshop = world.getWorkshop(ring.getFootprint());
+            final Workshop workshop = player.getWorkshop(ring.getFootprint());
             if (workshop != null && workshop.getCount() > 0)
             {
                 final double top = ring.getCenterY() - COUNT * unit / 2.0;
@@ -159,7 +161,7 @@ final class RingPainter
      */
     private void renderChoice(CommandBuffer commands, Buildable choice, double x, double y, double unit)
     {
-        final boolean paid = world.getCopper() >= choice.getCost();
+        final boolean paid = player.getCopper() >= choice.getCost();
         final PartPicture picture = textures.getPart(choice.getPart());
         final float scale = (float) (PICTURE * unit / Math.max(picture.width(), picture.height()));
         commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())

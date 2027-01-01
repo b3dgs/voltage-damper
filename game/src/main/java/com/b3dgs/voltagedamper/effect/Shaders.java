@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
  * The shaders of the game on a renderer, registered once. What the renderer cannot run is left out, and the board is
  * drawn without it.
  */
-public final class Effects
+public final class Shaders
 {
     /** The renderer. */
     private final RenderBackend renderer;
@@ -42,28 +42,28 @@ public final class Effects
      * Register the shaders, and compile them now rather than in the middle of the game.
      * 
      * @param renderer The renderer.
-     * @return The effects.
+     * @return The shaders.
      */
-    public static Effects register(RenderBackend renderer)
+    public static Shaders register(RenderBackend renderer)
     {
         if (!renderer.isSupported(Bloom.FILTER))
         {
             renderer.register(new Bloom());
         }
         renderer.prepare(Bloom.FILTER);
-        final Effects effects = new Effects(renderer);
-        effects.register(effects.partGloss);
-        effects.register(effects.boardGloss);
-        effects.register(effects.solder);
-        return effects;
+        final Shaders shaders = new Shaders(renderer);
+        shaders.register(shaders.partGloss);
+        shaders.register(shaders.boardGloss);
+        shaders.register(shaders.solder);
+        return shaders;
     }
 
     /**
-     * Create the effects.
+     * Create the shaders.
      * 
      * @param renderer The renderer.
      */
-    private Effects(RenderBackend renderer)
+    private Shaders(RenderBackend renderer)
     {
         super();
         this.renderer = renderer;
@@ -110,10 +110,10 @@ public final class Effects
     {
         final Material gloss = relief.large() ? boardGloss : partGloss;
         gloss.setDetail(relief.texture());
-        gloss.setValue(Gloss.RELIEF_X.name(), relief.x());
-        gloss.setValue(Gloss.RELIEF_Y.name(), relief.y());
-        gloss.setValue(Gloss.RELIEF_WIDTH.name(), relief.width());
-        gloss.setValue(Gloss.RELIEF_HEIGHT.name(), relief.height());
+        gloss.setValue(Gloss.RELIEF_X.name(), (float) relief.x());
+        gloss.setValue(Gloss.RELIEF_Y.name(), (float) relief.y());
+        gloss.setValue(Gloss.RELIEF_WIDTH.name(), (float) relief.width());
+        gloss.setValue(Gloss.RELIEF_HEIGHT.name(), (float) relief.height());
         gloss.setValue(Gloss.LAMP_X.name(), (float) lampX);
         gloss.setValue(Gloss.LAMP_Y.name(), (float) lampY);
         gloss.setValue(Gloss.LAMP_HEIGHT.name(), (float) lampHeight);

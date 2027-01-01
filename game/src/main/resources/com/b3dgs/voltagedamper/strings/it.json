@@ -13,6 +13,12 @@
     "part.fuse": "Fusibile",
     "part.microprocessor": "Microprocessore",
     "part.solderer": "Saldatore",
-    "part.smelter": "Fonditore"
+    "part.smelter": "Fonditore",
+    "part.static": "Statico",
+    "part.arc-caster": "Lancia-archi",
+    "part.spark-gap": "Spinterometro",
+    "match.victory": "Vittoria",
+    "match.defeat": "Sconfitta",
+    "match.again": "Premi per giocare ancora"
   }
 }

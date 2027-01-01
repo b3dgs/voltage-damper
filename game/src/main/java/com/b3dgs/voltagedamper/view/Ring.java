@@ -19,8 +19,10 @@ package com.b3dgs.voltagedamper.view;
 import java.util.List;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.Buildable;
+import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -73,8 +75,9 @@ public final class Ring
     public boolean open(World world, int opened)
     {
         footprint = opened;
-        choices = world.getChoices(opened);
-        changes = world.getGrid().getChanges();
+        final Colony player = world.getColony(Side.PLAYER);
+        choices = player.getChoices(opened);
+        changes = player.getGrid().getChanges();
         current = 0;
         if (choices.isEmpty())
         {
@@ -100,7 +103,7 @@ public final class Ring
      */
     public void update(World world, BoardView view)
     {
-        final PowerGrid grid = world.getGrid();
+        final PowerGrid grid = world.getColony(Side.PLAYER).getGrid();
         if (isOpen() && (world.getSite(footprint) != null || changes != grid.getChanges()))
         {
             final int kept = current;

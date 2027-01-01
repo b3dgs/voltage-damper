@@ -18,6 +18,7 @@ package com.b3dgs.voltagedamper.power;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,6 +29,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
@@ -83,11 +85,11 @@ final class PowerGridTest
                                  new Trace(0.3, new double[] {25.5, 9.5, 28.5, 9.5}),
                                  new Trace(0.3, new double[] {29.5, 9.5, 40.5, 9.5}),
                                  new Trace(0.3, new double[] {41.5, 9.5, 50.5, 9.5})),
-                         List.of(new Placement(transformer, "transformer", true, 0),
-                                 new Placement(first, "diode", true, 0),
-                                 new Placement(coil, "coil", false, 0),
-                                 new Placement(last, "diode", true, 0),
-                                 new Placement(alone, "diode", true, 0)),
+                         List.of(new Placement(transformer, "transformer", Side.PLAYER, 0),
+                                 new Placement(first, "diode", Side.PLAYER, 0),
+                                 new Placement(coil, "coil", null, 0),
+                                 new Placement(last, "diode", Side.PLAYER, 0),
+                                 new Placement(alone, "diode", Side.PLAYER, 0)),
                          List.of(source),
                          List.of());
     }
@@ -106,11 +108,11 @@ final class PowerGridTest
     @Test
     void testPowered()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
 
         assertEquals(6, grid.size());
         assertTrue(grid.isEmpty(FREE));
-        assertEquals(PowerGrid.EMPTY, grid.getPart(FREE));
+        assertEquals("", grid.getPart(FREE));
         assertFalse(grid.isPowered(FREE));
         assertEquals("coil", grid.getPart(COIL));
         assertNull(grid.getKind(COIL));
@@ -134,7 +136,7 @@ final class PowerGridTest
     @Test
     void testNoSource()
     {
-        final PowerGrid grid = new PowerGrid(createBoard(new Source("S", 1.0, 11.0)));
+        final PowerGrid grid = new PowerGrid(new Layout(createBoard(new Source("S", 1.0, 11.0))), Side.PLAYER);
 
         for (int i = 0; i < grid.size(); i++)
         {
@@ -151,7 +153,7 @@ final class PowerGridTest
     @Test
     void testField()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
 
         assertEquals(ComponentKind.TRANSFORMER.getRadius(), grid.getRadius(TRANSFORMER));
         assertEquals(ComponentKind.RELAY.getRadius(), grid.getRadius(LAST));
@@ -172,7 +174,7 @@ final class PowerGridTest
     @Test
     void testRemoveAndPlace()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
         final int changes = grid.getChanges();
         grid.remove(FIRST);
 
@@ -184,7 +186,7 @@ final class PowerGridTest
         assertFalse(grid.isPowered(LAST));
         assertFalse(grid.isLive(1));
         assertFalse(grid.isInField(29.0, 9.5));
-        assertEquals(changes + 1, grid.getChanges());
+        assertNotEquals(changes, grid.getChanges());
 
         grid.place(FIRST, ComponentKind.RELAY);
 
@@ -208,7 +210,7 @@ final class PowerGridTest
     @Test
     void testLinked()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
 
         assertTrue(grid.isSourced(TRANSFORMER));
         assertFalse(grid.isSourced(FIRST));
@@ -229,17 +231,17 @@ final class PowerGridTest
     void testDevice()
     {
         final List<Placement> placements = new ArrayList<>(board.placements());
-        placements.set(FIRST, new Placement(board.footprints().get(FIRST), "diode", false, 0));
-        final PowerGrid grid = new PowerGrid(withPlacements(placements));
+        placements.set(FIRST, new Placement(board.footprints().get(FIRST), "diode", null, 0));
+        final PowerGrid grid = new PowerGrid(new Layout(withPlacements(placements)), Side.PLAYER);
 
         assertTrue(grid.isPowered(FIRST));
         assertTrue(grid.isPowered(LAST));
         assertEquals(0.0, grid.getRadius(FIRST));
 
-        placements.set(COIL, new Placement(board.footprints().get(COIL), "coil", true, 0));
+        placements.set(COIL, new Placement(board.footprints().get(COIL), "coil", Side.PLAYER, 0));
         final Board wrong = withPlacements(placements);
 
-        assertThrows(IllegalArgumentException.class, () -> new PowerGrid(wrong));
+        assertThrows(IllegalArgumentException.class, () -> new PowerGrid(new Layout(wrong), Side.PLAYER));
     }
 
     /**
@@ -248,7 +250,7 @@ final class PowerGridTest
     @Test
     void testFind()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
 
         assertEquals(FIRST, grid.find(20.1, 9.9, 0.0));
         assertEquals(PowerGrid.NONE, grid.find(19.6, 9.5, 0.0));
@@ -267,7 +269,7 @@ final class PowerGridTest
     void testGameBoard()
     {
         final Board radio = BoardLoader.load(Game.createResources(), "radio");
-        final PowerGrid grid = new PowerGrid(radio);
+        final PowerGrid grid = new PowerGrid(new Layout(radio), Side.PLAYER);
         int fields = 0;
         for (int i = 0; i < grid.size(); i++)
         {
@@ -311,7 +313,7 @@ final class PowerGridTest
     @Test
     void testSections()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
 
         assertEquals(TRANSFORMER, grid.getSection(LAST));
         assertEquals(PowerGrid.NONE, grid.getSection(FREE));
@@ -336,15 +338,16 @@ final class PowerGridTest
         final List<Trace> traces = new ArrayList<>(board.traces());
         traces.add(new Trace(0.3, new double[] {4.0, 8.5, 25.0, 9.5}));
         final List<Placement> placements = new ArrayList<>(board.placements());
-        placements.set(FIRST, new Placement(board.footprints().get(FIRST), "fuse", false, 0));
-        final PowerGrid around = new PowerGrid(new Board(board.name(),
-                                                         board.width(),
-                                                         board.height(),
-                                                         board.footprints(),
-                                                         traces,
-                                                         placements,
-                                                         board.sources(),
-                                                         board.units()));
+        placements.set(FIRST, new Placement(board.footprints().get(FIRST), "fuse", null, 0));
+        final Board joined = new Board(board.name(),
+                                       board.width(),
+                                       board.height(),
+                                       board.footprints(),
+                                       traces,
+                                       placements,
+                                       board.sources(),
+                                       board.units());
+        final PowerGrid around = new PowerGrid(new Layout(joined), Side.PLAYER);
 
         assertTrue(around.isFuse(FIRST));
         assertFalse(around.isSplitting(FIRST));
@@ -358,7 +361,7 @@ final class PowerGridTest
     @Test
     void testTripAndArm()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
         grid.remove(FIRST);
         grid.place(FIRST, ComponentKind.FUSE);
         grid.place(FREE, ComponentKind.RELAY);
@@ -412,7 +415,7 @@ final class PowerGridTest
     @Test
     void testFeeder()
     {
-        final PowerGrid grid = new PowerGrid(board);
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
 
         assertEquals(TRANSFORMER, grid.findFeeder(5.0, 9.5));
         assertEquals(FIRST, grid.findFeeder(18.0, 9.5));

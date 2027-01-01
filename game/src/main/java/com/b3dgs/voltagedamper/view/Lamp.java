@@ -39,7 +39,7 @@ final class Lamp
     /** The place, vertically, in pixels of the pictures from the top of the view. */
     private double y;
     /** The radius of the light, in pixels of the pictures. */
-    private double radius = 1.0;
+    private double reach = 1.0;
 
     /**
      * Create the lamp.
@@ -61,7 +61,7 @@ final class Lamp
         final double high = view.getCellsHigh() * BoardView.ART;
         x = wide * (HALF + DRIFT * Angles.cos(time * TURN));
         y = high * (HALF + DRIFT * Angles.sin(time * TURN));
-        radius = Math.max(wide, high) * RADIUS;
+        reach = Math.max(wide, high) * RADIUS;
     }
 
     /**
@@ -91,7 +91,7 @@ final class Lamp
      */
     double getRadius()
     {
-        return radius;
+        return reach;
     }
 
     /**
@@ -101,6 +101,6 @@ final class Lamp
      */
     double getHeight()
     {
-        return radius * HEIGHT;
+        return reach * HEIGHT;
     }
 }

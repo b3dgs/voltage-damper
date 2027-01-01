@@ -18,6 +18,7 @@ package com.b3dgs.voltagedamper.input;
 
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.TouchGesture;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
@@ -26,16 +27,21 @@ import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.view.Ring;
+import com.b3dgs.voltagedamper.view.Selection;
+import com.b3dgs.voltagedamper.world.Colony;
+import com.b3dgs.voltagedamper.world.Target;
+import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
  * The orders of the player, from each device. With the left button, a finger or the cursor of the gamepad, a press of a
- * unit selects it, and a press of a footprint opens the ring of what can be ordered there, whose choices are pressed
- * the same way. The right button, a finger elsewhere and the other button of the gamepad order the selected unit: to
- * work on the footprint when it has work there, to go to the place otherwise. The cursor of the gamepad keeps the view
- * around it, and goes by itself to the unit or the footprint next to it once its stick is released; while the ring is
- * open, the stick chooses in it. One action, or a press of the button of the interface, resets what an
- * overload tripped.
+ * unit selects it, with those of its kind around it when it fights, and a press of a footprint opens the ring of what
+ * can be ordered there, whose choices are pressed the same way. The right button, a finger elsewhere and the other
+ * button of the gamepad order the selected units: to fight the enemy there, to work on the footprint when they have
+ * work there, to go to the place otherwise. One action, or the button of the interface, selects all the units that
+ * fight. The cursor of the gamepad keeps the view around it, and goes by itself to the unit or the footprint next to it
+ * once its stick is released; while the ring is open, the stick chooses in it. One action, or a press of the button of
+ * the interface, resets what an overload tripped. Once the match is over, a press plays again.
  */
 public final class Commander
 {
@@ -53,6 +59,10 @@ public final class Commander
     private static final double SNAP = 12.0;
     /** How close to an edge of the frame the cursor goes before the view follows it, in cells. */
     private static final double EDGE = 3.0;
+    /** How far from each other the units of a squad are, in cells. */
+    private static final double SQUAD = 3.0;
+    /** The time the end of a match shows before a press plays again, in seconds. */
+    private static final double END_TIME = 1.5;
     /** How far the stick is pushed to choose in the ring. */
     private static final double AIMED = 0.5;
 
@@ -60,6 +70,8 @@ public final class Commander
     private final InputState input;
     /** The match. */
     private final World world;
+    /** What the player has. */
+    private final Colony player;
     /** What the player points at. */
     private final Marks marks = new Marks();
     /** What can be ordered on a footprint. */
@@ -70,6 +82,12 @@ public final class Commander
     private boolean onMap;
     /** <code>true</code> if the gesture started on the button of the reset. */
     private boolean onReset;
+    /** <code>true</code> if the gesture started on the button of the army. */
+    private boolean onArmy;
+    /** The time since the end of the match, in seconds. */
+    private double ended;
+    /** <code>true</code> once the player asked to play again. */
+    private boolean again;
     /** The last place of the pointer, horizontally. */
     private double lastX;
     /** The last place of the pointer, vertically. */
@@ -86,6 +104,7 @@ public final class Commander
         super();
         this.input = input;
         this.world = world;
+        player = world.getColony(Side.PLAYER);
     }
 
     /**
@@ -108,6 +127,53 @@ public final class Commander
     public void update(BoardView view, Hud hud, double stepSeconds)
     {
         marks.update(stepSeconds);
+        marks.getSelection().update(world);
+        if (world.getWinner() == null)
+        {
+            command(view, hud, stepSeconds);
+        }
+        else
+        {
+            end(stepSeconds);
+        }
+    }
+
+    /**
+     * Check if the player asked to play again, once the match is over.
+     * 
+     * @return <code>true</code> if it did.
+     */
+    public boolean isAgain()
+    {
+        return again;
+    }
+
+    /**
+     * Wait for a press once the match is over.
+     * 
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void end(double stepSeconds)
+    {
+        ring.close();
+        marks.select(World.NONE);
+        ended += stepSeconds;
+        gesture.update(input, stepSeconds);
+        final boolean pressed = gesture.wasTapped()
+                                || input.wasPressed(Controls.CURSOR_SELECT)
+                                || input.wasPressed(Controls.RESET);
+        again |= pressed && ended >= END_TIME;
+    }
+
+    /**
+     * Give the orders of one fixed step while the match goes on.
+     * 
+     * @param view The view, which follows the cursor of the gamepad.
+     * @param hud The interface, whose map takes an order too.
+     * @param stepSeconds The duration of the step, in seconds.
+     */
+    private void command(BoardView view, Hud hud, double stepSeconds)
+    {
         ring.update(world, view);
         point(view, hud, stepSeconds);
         react();
@@ -148,8 +214,67 @@ public final class Commander
         }
         if (input.wasPressed(Controls.RESET))
         {
-            world.reset();
+            player.reset();
         }
+        if (input.wasPressed(Controls.ARMY))
+        {
+            selectArmy();
+        }
+    }
+
+    /**
+     * Select all the units of the player that fight and obey.
+     */
+    private void selectArmy()
+    {
+        ring.close();
+        marks.select(World.NONE);
+        for (int i = 0; i < world.getUnitCount(); i++)
+        {
+            final Unit unit = world.getUnit(i);
+            if (isFighter(unit) && unit.isControlled())
+            {
+                marks.getSelection().add(i);
+            }
+        }
+    }
+
+    /**
+     * Select a unit, with its squad if it fights: those of its kind, each one near another. A press of a squad that is
+     * selected keeps the one that is pressed alone.
+     * 
+     * @param unit The rank of the unit.
+     */
+    private void select(int unit)
+    {
+        final Selection selection = marks.getSelection();
+        final boolean alone = !isFighter(world.getUnit(unit)) || selection.size() > 1 && selection.contains(unit);
+        marks.select(unit);
+        for (int i = 0; !alone && i < selection.size(); i++)
+        {
+            final Unit near = world.getUnit(selection.get(i));
+            for (int j = 0; j < world.getUnitCount(); j++)
+            {
+                final Unit other = world.getUnit(j);
+                final double dx = other.getX() - near.getX();
+                final double dy = other.getY() - near.getY();
+                if (isFighter(other) && other.getKind() == near.getKind() && dx * dx + dy * dy <= SQUAD * SQUAD)
+                {
+                    selection.add(j);
+                }
+            }
+        }
+    }
+
+    /**
+     * Check if a unit is one of the player that fights.
+     * 
+     * @param unit The unit.
+     * @return <code>true</code> if it is.
+     */
+    private static boolean isFighter(Unit unit)
+    {
+        return unit.getSide() == Side.PLAYER && !unit.isLost() && unit.getFight() != null;
     }
 
     /**
@@ -170,7 +295,7 @@ public final class Commander
         }
         if (orders)
         {
-            order(marks.getCursorX(), marks.getCursorY(), WIDE_MARGIN);
+            order(marks.getCursorX(), marks.getCursorY(), WIDE_REACH, WIDE_MARGIN);
         }
     }
 
@@ -227,6 +352,7 @@ public final class Commander
             onReset = hud.isOnResetButton(gesture.getStartX(), gesture.getStartY());
             onMap = hud.isOnMap(gesture.getStartX(), gesture.getStartY())
                     || hud.isOnThemeButton(gesture.getStartX(), gesture.getStartY());
+            onArmy = hud.isOnArmyButton(gesture.getStartX(), gesture.getStartY());
         }
         if (gesture.wasTapped())
         {
@@ -252,7 +378,11 @@ public final class Commander
         }
         else if (onReset)
         {
-            world.reset();
+            player.reset();
+        }
+        else if (onArmy)
+        {
+            selectArmy();
         }
         else if (!onMap)
         {
@@ -272,11 +402,11 @@ public final class Commander
     {
         if (hud.isOnMap(x, y))
         {
-            order(hud.toCellX(x), hud.toCellY(y), MOUSE_MARGIN);
+            order(hud.toCellX(x), hud.toCellY(y), WIDE_REACH, MOUSE_MARGIN);
         }
         else
         {
-            order(view.toCellX(x), view.toCellY(y), MOUSE_MARGIN);
+            order(view.toCellX(x), view.toCellY(y), MOUSE_REACH, MOUSE_MARGIN);
         }
     }
 
@@ -300,7 +430,7 @@ public final class Commander
         }
         else if (!press(x, y, WIDE_REACH, WIDE_MARGIN) && !closes)
         {
-            order(x, y, WIDE_MARGIN);
+            order(x, y, WIDE_REACH, WIDE_MARGIN);
         }
     }
 
@@ -317,14 +447,14 @@ public final class Commander
     private boolean press(double x, double y, double reach, double margin)
     {
         ring.close();
-        final PowerGrid grid = world.getGrid();
+        final PowerGrid grid = player.getGrid();
         boolean pressed = open(grid.find(x, y, 0.0));
         if (!pressed)
         {
-            final int unit = world.findUnit(x, y, reach);
+            final int unit = world.findUnit(Side.PLAYER, x, y, reach);
             if (unit != World.NONE)
             {
-                marks.select(unit);
+                select(unit);
                 pressed = true;
             }
             else
@@ -360,7 +490,7 @@ public final class Commander
         ring.point(choice);
         if (wanted instanceof final ComponentKind component)
         {
-            ordered = world.build(marks.getSelected(), footprint, component);
+            ordered = player.build(marks.getSelected(), footprint, component);
             if (ordered)
             {
                 ring.close();
@@ -368,42 +498,91 @@ public final class Commander
         }
         else
         {
-            ordered = world.make(footprint, (UnitKind) wanted);
+            ordered = player.make(footprint, (UnitKind) wanted);
         }
         if (!ordered)
         {
-            if (world.getCopper() < wanted.getCost())
+            if (player.getCopper() < wanted.getCost())
             {
                 marks.lack();
             }
             else
             {
-                marks.refuse(world.getGrid().getX(footprint), world.getGrid().getY(footprint));
+                marks.refuse(player.getGrid().getX(footprint), player.getGrid().getY(footprint));
             }
         }
     }
 
     /**
-     * Order the selected unit to work at a place, or to go there, and show it when it does not obey.
+     * Order the selected units to fight or to work at a place, or to go there, and show it when none obeys.
      * 
      * @param x The place, horizontally, in cells.
      * @param y The place, vertically, in cells.
+     * @param reach How far an enemy unit is still found, in cells.
      * @param margin How far around it a footprint is still found, in cells.
      */
-    private void order(double x, double y, double margin)
+    private void order(double x, double y, double reach, double margin)
     {
-        final int unit = marks.getSelected();
+        final Selection selection = marks.getSelection();
         ring.close();
-        if (unit != World.NONE)
+        if (selection.size() > 0)
         {
-            final int footprint = world.getGrid().find(x, y, margin);
-            final boolean works = footprint != PowerGrid.NONE && world.hasWork(unit, footprint);
-            final boolean obeys = works ? world.work(unit, footprint) : world.order(unit, x, y);
-            if (!obeys)
+            final int target = findTarget(x, y, reach, margin);
+            boolean obeyed = false;
+            for (int i = 0; i < selection.size(); i++)
+            {
+                obeyed |= order(selection.get(i), target, x, y);
+            }
+            if (!obeyed)
             {
                 marks.refuse(x, y);
             }
         }
+    }
+
+    /**
+     * Order a unit to fight or to work on a target, or to go to a place without any use for it.
+     * 
+     * @param unit The rank of the unit.
+     * @param target The target, {@link Target#NONE} for none.
+     * @param x The place, horizontally, in cells.
+     * @param y The place, vertically, in cells.
+     * @return <code>true</code> if the unit obeys.
+     */
+    private boolean order(int unit, int target, double x, double y)
+    {
+        final boolean obeys;
+        if (target != Target.NONE && player.hasWork(unit, target))
+        {
+            obeys = player.work(unit, target);
+        }
+        else if (world.getUnit(unit).getFight() != null && world.isStanding(target, Side.OPPONENT))
+        {
+            obeys = player.attack(unit, target);
+        }
+        else
+        {
+            obeys = player.order(unit, x, y);
+        }
+        return obeys;
+    }
+
+    /**
+     * Find what an order at a place is about: a unit of the enemy, or a footprint. A place on a footprint is for it,
+     * even with a unit close to it.
+     * 
+     * @param x The place, horizontally, in cells.
+     * @param y The place, vertically, in cells.
+     * @param reach How far a unit is still found, in cells.
+     * @param margin How far around it a footprint is still found, in cells.
+     * @return The target, {@link Target#NONE} if none.
+     */
+    private int findTarget(double x, double y, double reach, double margin)
+    {
+        final PowerGrid grid = player.getGrid();
+        final int on = grid.find(x, y, 0.0);
+        final int enemy = on == PowerGrid.NONE ? world.findUnit(Side.OPPONENT, x, y, reach) : World.NONE;
+        return enemy == World.NONE ? grid.find(x, y, margin) : Target.ofUnit(enemy);
     }
 
     /**
@@ -427,10 +606,12 @@ public final class Commander
         }
         else
         {
-            final PowerGrid grid = world.getGrid();
+            final PowerGrid grid = player.getGrid();
             final int footprint = grid.find(x, y, WIDE_MARGIN);
             final boolean useful = footprint != PowerGrid.NONE && isUseful(footprint);
-            final int unit = world.findUnit(x, y, WIDE_REACH);
+            final int own = world.findUnit(Side.PLAYER, x, y, WIDE_REACH);
+            final boolean fights = own == World.NONE && marks.getSelection().hasFighter(world);
+            final int unit = fights ? world.findUnit(Side.OPPONENT, x, y, WIDE_REACH) : own;
             if (useful && (unit == World.NONE || grid.getFootprint(footprint).contains(x, y, 0.0)))
             {
                 x += (grid.getX(footprint) - x) * snap;
@@ -456,9 +637,9 @@ public final class Commander
     private boolean isUseful(int footprint)
     {
         final int unit = marks.getSelected();
-        return world.isBuildable(footprint)
-               || world.getWorkshop(footprint) != null
-               || unit != World.NONE && world.hasWork(unit, footprint);
+        final boolean works = unit != World.NONE && player.hasWork(unit, footprint);
+        final boolean fights = marks.getSelection().hasFighter(world) && world.isStanding(footprint, Side.OPPONENT);
+        return works || fights || player.isBuildable(footprint) || player.getWorkshop(footprint) != null;
     }
 
     /**

@@ -42,6 +42,12 @@ public final class Strings
     public static final String OVERLOAD = "hud.overload";
     /** Key of the reset. */
     public static final String RESET = "hud.reset";
+    /** Key of the victory of the player. */
+    public static final String VICTORY = "match.victory";
+    /** Key of its defeat. */
+    public static final String DEFEAT = "match.defeat";
+    /** Key of how to play again. */
+    public static final String AGAIN = "match.again";
     /** Start of the key of the name of a component or of a unit. */
     private static final String PART = "part.";
     /** Folder of the strings files in the game resources. */

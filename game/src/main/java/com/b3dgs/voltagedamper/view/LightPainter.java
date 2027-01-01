@@ -24,9 +24,13 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Occluder;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.power.Layout;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.world.Colony;
+import com.b3dgs.voltagedamper.world.Effects;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
@@ -61,8 +65,6 @@ final class LightPainter
     private static final double CORE_LOW = 0.25;
     /** Strongest light of a large component. */
     private static final double CORE_HIGH = 0.6;
-    /** Color of the light of a relay. */
-    private static final int RELAY_COLOR = 0x60F0FF;
     /** Color of what starts or waits for it. */
     private static final int START_COLOR = 0xFFB030;
     /** Color of what tripped. */
@@ -87,6 +89,18 @@ final class LightPainter
     private static final double WORK_BEAT = 1_500.0;
     /** Distance from a unit to its light, in cells. */
     private static final double WORK_TIP = 0.75;
+    /** Color of the heat of a burst. */
+    private static final int HEAT_COLOR = 0xFFA040;
+    /** Radius of the light of an arc where it strikes, in cells. */
+    private static final double ARC_RADIUS = 4.5;
+    /** Strength of this light. */
+    private static final double ARC_INTENSITY = 1.3;
+    /** Radius of the light of a burst, for each cell of its size. */
+    private static final double BURST_RADIUS = 3.0;
+    /** Strongest light of a burst. */
+    private static final double BURST_INTENSITY = 2.2;
+    /** The color without its opacity. */
+    private static final int RGB = 0xFFFFFF;
     /** Radius of the light of a pulse, in cells. */
     private static final double PULSE_RADIUS = 2.2;
     /** Strength of the light of a pulse. */
@@ -112,8 +126,10 @@ final class LightPainter
 
     /** The match. */
     private final World world;
-    /** The grid of power. */
-    private final PowerGrid grid;
+    /** The components on the board. */
+    private final Layout layout;
+    /** What each player has. */
+    private final Colony[] colonies;
     /** The textures. */
     private final BoardTextures textures;
     /** The theme of the colors. */
@@ -138,7 +154,8 @@ final class LightPainter
         this.textures = textures;
         this.theme = theme;
         this.lamp = lamp;
-        grid = world.getGrid();
+        layout = world.getLayout();
+        colonies = new Colony[] {world.getColony(Side.PLAYER), world.getColony(Side.OPPONENT)};
     }
 
     /**
@@ -152,6 +169,30 @@ final class LightPainter
     private static double beat(double turn, double low, double high)
     {
         return low + (high - low) * (1.0 + Angles.sin(turn)) / 2.0;
+    }
+
+    /**
+     * Get the player of a component, or for one of the device a player that powers it.
+     * 
+     * @param footprint The rank of its footprint.
+     * @return What this player has.
+     */
+    private Colony getOwner(int footprint)
+    {
+        final Side side = layout.getSide(footprint);
+        final boolean first = side == null ? colonies[0].getGrid().isPowered(footprint) : side == Side.PLAYER;
+        return colonies[first ? 0 : 1];
+    }
+
+    /**
+     * Check if a player powers a component.
+     * 
+     * @param footprint The rank of its footprint.
+     * @return <code>true</code> if one does.
+     */
+    private boolean isPowered(int footprint)
+    {
+        return colonies[0].getGrid().isPowered(footprint) || colonies[1].getGrid().isPowered(footprint);
     }
 
     /**
@@ -169,21 +210,23 @@ final class LightPainter
                 .lightHeight((float) lamp.getHeight())
                 .lightShadows(false);
         int leds = 0;
-        for (int i = 0; i < grid.size(); i++)
+        for (int i = 0; i < layout.size(); i++)
         {
-            if (LED.equals(grid.getPart(i)) && grid.isPowered(i))
+            if (LED.equals(layout.getPart(i)) && isPowered(i))
             {
+                final Footprint footprint = layout.getFootprint(i);
                 final double strength = beat(time * LED_BEAT + leds * SHIFT, LED_LOW, LED_HIGH);
                 final int color = LED_COLORS[leds % LED_COLORS.length];
-                small(commands, view, grid.getX(i), grid.getY(i), LED_RADIUS, color, strength);
+                small(commands, view, footprint.getCenterX(), footprint.getCenterY(), LED_RADIUS, color, strength);
                 leds++;
             }
             else
             {
-                renderComponent(commands, view, i, time);
+                renderComponent(commands, view, getOwner(i), i, time);
             }
         }
         renderWork(commands, view, time);
+        renderFights(commands, view);
         renderPulses(commands, view, pulses);
         renderBodies(commands, view);
     }
@@ -200,7 +243,7 @@ final class LightPainter
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             final Unit unit = world.getUnit(i);
-            if (unit.isWorking())
+            if (unit.isWorking() && unit.getFight() == null)
             {
                 small(commands,
                       view,
@@ -209,6 +252,37 @@ final class LightPainter
                       WORK_RADIUS,
                       unit.getKind() == UnitKind.SOLDERER ? SPARK_COLOR : MELT_COLOR,
                       WORK_INTENSITY * beat(time * WORK_BEAT + i * SHIFT, WORK_LOW, 1.0));
+            }
+        }
+    }
+
+    /**
+     * Add the lights of the fights, which fade with what they come from: an arc where it strikes, which nothing stops,
+     * and the burst of what is lost, which throws shadows.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     */
+    private void renderFights(CommandBuffer commands, BoardView view)
+    {
+        final Effects effects = world.getEffects();
+        for (int i = 0; i < Effects.CAPACITY; i++)
+        {
+            final double left = effects.getLeft(i);
+            final double x = effects.getToX(i);
+            final double y = effects.getToY(i);
+            if (left > 0.0 && view.isSeen(x, y, MARGIN))
+            {
+                if (effects.isBurst(i))
+                {
+                    small(commands, view, x, y, BURST_RADIUS * effects.getSize(i), HEAT_COLOR, BURST_INTENSITY * left);
+                }
+                else
+                {
+                    final int color = SideColors.get(effects.getSide(i)) & RGB;
+                    small(commands, view, x, y, ARC_RADIUS, color, ARC_INTENSITY * left);
+                    commands.lightShadows(false);
+                }
             }
         }
     }
@@ -224,7 +298,7 @@ final class LightPainter
     {
         for (int i = 0; i < pulses.size(); i++)
         {
-            if (pulses.isRunning(i) && grid.isLive(i))
+            if (pulses.isRunning(i) && (colonies[0].getGrid().isLive(i) || colonies[1].getGrid().isLive(i)))
             {
                 small(commands,
                       view,
@@ -243,11 +317,17 @@ final class LightPainter
      * 
      * @param commands The commands of the frame.
      * @param view The view.
+     * @param colony What its player has.
      * @param footprint The rank of its footprint.
      * @param time The simulated time, in seconds.
      */
-    private void renderComponent(CommandBuffer commands, BoardView view, int footprint, double time)
+    private static void renderComponent(CommandBuffer commands,
+                                        BoardView view,
+                                        Colony colony,
+                                        int footprint,
+                                        double time)
     {
+        final PowerGrid grid = colony.getGrid();
         final double x = grid.getX(footprint);
         final double y = grid.getY(footprint);
         if (grid.isTripped(footprint))
@@ -258,7 +338,7 @@ final class LightPainter
         }
         else if (grid.isPowered(footprint))
         {
-            if (world.getBreaker().isStarting(footprint))
+            if (colony.getBreaker().isStarting(footprint))
             {
                 small(commands, view, x, y, CORE_RADIUS, START_COLOR, 1.0);
                 commands.lightShadows(false);
@@ -271,7 +351,7 @@ final class LightPainter
             }
             else if (grid.getKind(footprint) == ComponentKind.RELAY)
             {
-                small(commands, view, x, y, STATE_RADIUS, RELAY_COLOR, STATE_INTENSITY);
+                small(commands, view, x, y, STATE_RADIUS, SideColors.get(colony.getSide()) & RGB, STATE_INTENSITY);
             }
         }
     }
@@ -312,12 +392,12 @@ final class LightPainter
      */
     private void renderBodies(CommandBuffer commands, BoardView view)
     {
-        for (int i = 0; i < grid.size(); i++)
+        for (int i = 0; i < layout.size(); i++)
         {
-            final Footprint footprint = grid.getFootprint(i);
-            if (!grid.isEmpty(i) && view.isSeen(footprint.getCenterX(), footprint.getCenterY(), MARGIN))
+            final Footprint footprint = layout.getFootprint(i);
+            if (!layout.isEmpty(i) && view.isSeen(footprint.getCenterX(), footprint.getCenterY(), MARGIN))
             {
-                final Occluder body = getBody(grid.getPart(i));
+                final Occluder body = getBody(layout.getPart(i));
                 if (body.getEdgeCount() > 0)
                 {
                     commands.occluder(body,
@@ -330,7 +410,7 @@ final class LightPainter
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             final Unit unit = world.getUnit(i);
-            if (view.isSeen(unit.getX(), unit.getY(), MARGIN))
+            if (!unit.isLost() && view.isSeen(unit.getX(), unit.getY(), MARGIN))
             {
                 commands.occluder(getBody(unit.getKind().getPart()),
                                   view.toViewX(unit.getX()),

@@ -20,9 +20,10 @@ package com.b3dgs.voltagedamper.board;
  * A unit that stands on the board when the match starts.
  * 
  * @param kind The name of the unit, which is the one of its picture.
+ * @param side Whose it is.
  * @param x Its horizontal cell.
  * @param y Its vertical cell.
  */
-public record UnitStart(String kind, int x, int y)
+public record UnitStart(String kind, Side side, int x, int y)
 {
 }

@@ -21,9 +21,11 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Footprint;
-import com.b3dgs.voltagedamper.effect.Effects;
+import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.effect.Shaders;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.Site;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.Workshop;
@@ -67,7 +69,7 @@ final class SitePainter
     /** Distance from a footprint up to its gauge, in cells. */
     private static final double GAUGE_UP = 0.3;
     /** Digits of the copper left. */
-    private static final int DIGITS = 4;
+    private static final int DIGITS = 5;
     /** Height of the digits of the copper left, in cells. */
     private static final double LETTERS = 0.55;
     /** Distance from the bottom of a chip up to its number, in cells. */
@@ -93,8 +95,10 @@ final class SitePainter
     private final BoardTextures textures;
     /** The shapes. */
     private final Shapes shapes;
-    /** The painter of the lights of the components. */
-    private final LampPainter lamps;
+    /** What the player has. */
+    private final Colony player;
+    /** The painters of the lights of the components of each player. */
+    private final LampPainter[] lamps;
     /** The painter of the copper left. */
     private final Display display;
     /** The color of the lit segments. */
@@ -115,7 +119,9 @@ final class SitePainter
         display = new Display(textures, textures.getShapes(), BoardPainter.LAYER_MARKS);
         lit = Theme.opaque(theme.display());
         shapes = textures.getShapes();
-        lamps = new LampPainter(world, textures);
+        player = world.getColony(Side.PLAYER);
+        lamps = new LampPainter[] {new LampPainter(player, textures),
+                                   new LampPainter(world.getColony(Side.OPPONENT), textures)};
     }
 
     /**
@@ -124,35 +130,38 @@ final class SitePainter
      * @param commands The commands of the frame.
      * @param view The view.
      * @param marks What the player points at.
-     * @param effects The shaders of the game.
+     * @param shaders The shaders of the game.
      * @param time The simulated time, in seconds.
      */
-    void render(CommandBuffer commands, BoardView view, Marks marks, Effects effects, double time)
+    void render(CommandBuffer commands, BoardView view, Marks marks, Shaders shaders, double time)
     {
         final boolean builds = marks.getSelected() != World.NONE
                                && world.getUnit(marks.getSelected()).getKind() == UnitKind.SOLDERER;
         final double wave = (1.0 + Angles.sin(time * BEAT)) / 2.0;
         final double opacity = builds ? CALM + (1.0 - CALM) * wave : CALM;
-        final PowerGrid grid = world.getGrid();
+        final PowerGrid grid = player.getGrid();
         for (int i = 0; i < grid.size(); i++)
         {
-            if (world.isBuildable(i))
+            if (player.isBuildable(i))
             {
                 renderCorners(commands, view, grid.getFootprint(i), opacity);
             }
             else
             {
-                renderComponent(commands, view, i, effects);
+                renderComponent(commands, view, i, shaders);
             }
         }
         for (int i = 0; i < world.getUnitCount(); i++)
         {
-            if (world.getUnit(i).isWorking())
+            if (world.getUnit(i).isWorking() && world.getUnit(i).getFight() == null)
             {
                 renderWork(commands, view, world.getUnit(i), (1.0 + Angles.sin(time * FLICKER + i * SHIFT)) / 2.0);
             }
         }
-        lamps.render(commands, view, time);
+        for (final LampPainter lamp : lamps)
+        {
+            lamp.render(commands, view, time);
+        }
     }
 
     /**
@@ -161,16 +170,16 @@ final class SitePainter
      * @param commands The commands of the frame.
      * @param view The view.
      * @param rank The rank of its footprint.
-     * @param effects The shaders of the game.
+     * @param shaders The shaders of the game.
      */
-    private void renderComponent(CommandBuffer commands, BoardView view, int rank, Effects effects)
+    private void renderComponent(CommandBuffer commands, BoardView view, int rank, Shaders shaders)
     {
-        final Footprint footprint = world.getGrid().getFootprint(rank);
+        final Footprint footprint = player.getGrid().getFootprint(rank);
         final Site site = world.getSite(rank);
-        final Workshop workshop = world.getWorkshop(rank);
+        final Workshop workshop = player.getWorkshop(rank);
         if (site != null)
         {
-            renderSite(commands, view, footprint, site, effects);
+            renderSite(commands, view, footprint, site, shaders);
         }
         else if (workshop != null && workshop.getCount() > 0)
         {
@@ -189,9 +198,9 @@ final class SitePainter
      * @param view The view.
      * @param footprint Its footprint.
      * @param site The site.
-     * @param effects The shaders of the game.
+     * @param shaders The shaders of the game.
      */
-    private void renderSite(CommandBuffer commands, BoardView view, Footprint footprint, Site site, Effects effects)
+    private void renderSite(CommandBuffer commands, BoardView view, Footprint footprint, Site site, Shaders shaders)
     {
         final PartPicture picture = textures.getPart(site.getKind().getPart());
         commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
@@ -200,7 +209,7 @@ final class SitePainter
                 .rotation(footprint.turned() ? QUARTER : 0.0F)
                 .normalMap(textures.getSheetRelief())
                 .layer(BoardPainter.LAYER_PARTS);
-        effects.solder(commands, textures.getNoise(), site.getProgress());
+        shaders.solder(commands, textures.getNoise(), site.getProgress());
         renderGauge(commands, view, footprint, site.getProgress());
     }
 

@@ -22,7 +22,8 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Pulses;
-import com.b3dgs.voltagedamper.effect.Effects;
+import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.effect.Shaders;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.world.World;
 
@@ -73,8 +74,10 @@ public final class BoardPainter
 
     /** The board. */
     private final Board board;
-    /** The grid of power. */
+    /** The grid of power of the player. */
     private final PowerGrid grid;
+    /** The grid of power of the opponent. */
+    private final PowerGrid enemy;
     /** The textures. */
     private final BoardTextures textures;
     /** The shapes. */
@@ -92,7 +95,7 @@ public final class BoardPainter
      * Create the painter.
      * 
      * @param board The board.
-     * @param world The match, which lights its components.
+     * @param world The match, whose grids of power light the components.
      * @param textures The textures of the board.
      * @param shapes The shapes, closed by their owner.
      * @param theme The theme of the colors.
@@ -101,7 +104,8 @@ public final class BoardPainter
     {
         super();
         this.board = board;
-        grid = world.getGrid();
+        grid = world.getColony(Side.PLAYER).getGrid();
+        enemy = world.getColony(Side.OPPONENT).getGrid();
         this.textures = textures;
         this.shapes = shapes;
         this.theme = theme;
@@ -116,10 +120,10 @@ public final class BoardPainter
      * @param commands The commands of the frame.
      * @param view The view.
      * @param pulses The pulses of current.
-     * @param effects The shaders of the game.
+     * @param shaders The shaders of the game.
      * @param time The simulated time, in seconds.
      */
-    public void render(CommandBuffer commands, BoardView view, Pulses pulses, Effects effects, double time)
+    public void render(CommandBuffer commands, BoardView view, Pulses pulses, Shaders shaders, double time)
     {
         lamp.move(view, time);
         shapes.color(Theme.opaque(theme.bench())).layer(LAYER_BOARD).blend(BlendMode.NORMAL);
@@ -138,7 +142,7 @@ public final class BoardPainter
                         .position(x, y)
                         .normalMap(textures.getRelief(column, row))
                         .layer(LAYER_BOARD);
-                effects.shine(commands,
+                shaders.shine(commands,
                               textures.getChunkRelief(column, row),
                               lamp.getX() - x,
                               lamp.getY() - y,
@@ -149,31 +153,43 @@ public final class BoardPainter
         shadows.renderParts(commands, view);
         for (int i = 0; i < grid.size(); i++)
         {
-            if (grid.isEmpty(i))
+            if (!grid.isEmpty(i))
             {
-                continue;
-            }
-            final PartPicture picture = textures.getPart(grid.getPart(i));
-            final Footprint footprint = grid.getFootprint(i);
-            commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
-                    .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
-                    .position(view.toViewX(footprint.getCenterX()), view.toViewY(footprint.getCenterY()))
-                    .rotation(footprint.turned() ? QUARTER : 0.0F)
-                    .normalMap(textures.getSheetRelief())
-                    .layer(LAYER_PARTS);
-            if (view.isSeen(footprint.getCenterX(), footprint.getCenterY(), MARGIN))
-            {
-                shine(commands, view, footprint, grid.getPart(i), effects);
+                renderPart(commands, view, i, shaders);
             }
         }
         shadows.renderUnits(commands, view);
         lights.render(commands, view, pulses, time);
         for (int i = 0; i < pulses.size(); i++)
         {
-            if (pulses.isRunning(i) && grid.isLive(i))
+            if (pulses.isRunning(i) && (grid.isLive(i) || enemy.isLive(i)))
             {
                 glow(commands, view, pulses, i);
             }
+        }
+    }
+
+    /**
+     * Add a component, with its gloss if the view can show it.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param rank The rank of its footprint.
+     * @param shaders The shaders of the game.
+     */
+    private void renderPart(CommandBuffer commands, BoardView view, int rank, Shaders shaders)
+    {
+        final PartPicture picture = textures.getPart(grid.getPart(rank));
+        final Footprint footprint = grid.getFootprint(rank);
+        commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
+                .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
+                .position(view.toViewX(footprint.getCenterX()), view.toViewY(footprint.getCenterY()))
+                .rotation(footprint.turned() ? QUARTER : 0.0F)
+                .normalMap(textures.getSheetRelief())
+                .layer(LAYER_PARTS);
+        if (view.isSeen(footprint.getCenterX(), footprint.getCenterY(), MARGIN))
+        {
+            shine(commands, view, footprint, grid.getPart(rank), shaders);
         }
     }
 
@@ -184,19 +200,19 @@ public final class BoardPainter
      * @param view The view.
      * @param footprint Its footprint.
      * @param part The name of its picture.
-     * @param effects The shaders of the game.
+     * @param shaders The shaders of the game.
      */
     private void shine(CommandBuffer commands,
                        BoardView view,
                        Footprint footprint,
                        String part,
-                       Effects effects)
+                       Shaders shaders)
     {
         final PartPicture picture = textures.getPart(part);
         final double asideX = lamp.getX() - view.toViewX(footprint.getCenterX());
         final double asideY = lamp.getY() - view.toViewY(footprint.getCenterY());
         final boolean turned = footprint.turned();
-        effects.shine(commands,
+        shaders.shine(commands,
                       textures.getPartRelief(part),
                       picture.width() / 2.0 + (turned ? -asideY : asideX),
                       picture.height() / 2.0 + (turned ? asideX : asideY),
@@ -216,12 +232,14 @@ public final class BoardPainter
     {
         final boolean power = pulses.isPower(pulse);
         final double scale = (power ? POWER_GLOW : SIGNAL_GLOW) * BoardView.ART / BoardTextures.GLOW_SIZE;
+        final int current = Theme.opaque(power ? theme.power() : theme.signal());
+        final int color = grid.isLive(pulse) ? current : SideColors.OPPONENT;
         double alpha = 1.0;
         for (int i = 0; i < TRAIL; i++)
         {
             final double behind = Math.min(i * TRAIL_STEP, pulses.getDistance(pulse));
             add(commands, view, pulses.getX(pulse, behind), pulses.getY(pulse, behind), scale);
-            commands.tint(Theme.opaque(power ? theme.power() : theme.signal())).alpha((float) alpha);
+            commands.tint(color).alpha((float) alpha);
             alpha *= TRAIL_FADE;
         }
         add(commands, view, pulses.getX(pulse, 0.0), pulses.getY(pulse, 0.0), scale * HEART_GLOW);

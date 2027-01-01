@@ -16,20 +16,15 @@
  */
 package com.b3dgs.voltagedamper.power;
 
-import java.util.Arrays;
-import java.util.List;
-
-import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
-import com.b3dgs.voltagedamper.board.Placement;
-import com.b3dgs.voltagedamper.board.Source;
-import com.b3dgs.voltagedamper.board.Trace;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 
 /**
- * The grid of the player over the footprints of a board. A Transformer of the player joined to a source by a trace is
- * powered, and the power goes on along the traces through every component in place, the player's or the device's. The
- * powered components of the player give a field, a disc around them where its units obey: no power, no control.
+ * The grid of a player over the footprints of a board. A Transformer of the player joined to a source by a trace is
+ * powered, and the power goes on along the traces through every component in place, the player's or the device's, but
+ * not the enemy's: each of the two players has its own grid, and the parts of the device carry both. The powered
+ * components of the player give a field, a disc around them where its units obey: no power, no control.
  * 
  * <p>The fuses split the grid into sections: the components that the traces join without going through a fuse. A
  * section that trips carries no power until it is armed again, and what it fed then starts in stages. A footprint
@@ -40,26 +35,12 @@ import com.b3dgs.voltagedamper.roster.ComponentKind;
 public final class PowerGrid
 {
     /** No footprint. */
-    public static final int NONE = -1;
-    /** The name of the component on an empty footprint. */
-    public static final String EMPTY = "";
-    /** The end of a trace that is on a source. */
-    private static final int SOURCE = -2;
-    /** How far the end of a trace can be from a source it joins, in cells. */
-    private static final double JOINED = 0.1;
+    public static final int NONE = Layout.NONE;
 
-    /** The footprints. */
-    private final List<Footprint> footprints;
-    /** The footprint at the first end of each trace, or {@link #NONE} or {@link #SOURCE}. */
-    private final int[] starts;
-    /** The footprint at the last end of each trace, or {@link #NONE} or {@link #SOURCE}. */
-    private final int[] ends;
-    /** The name of the component on each footprint, {@link #EMPTY} for none. */
-    private final String[] parts;
-    /** The component of the player on each footprint, <code>null</code> for none. */
-    private final ComponentKind[] kinds;
-    /** What is joined to a source. */
-    private final boolean[] sourced;
+    /** What stands on the footprints. */
+    private final Layout layout;
+    /** The player. */
+    private final Side side;
     /** What the power reaches. */
     private final boolean[] fed;
     /** What is powered: what the power reaches, once it is started. */
@@ -76,43 +57,22 @@ public final class PowerGrid
     private int changes;
 
     /**
-     * Create the grid of a board with the components in place at the start.
+     * Create the grid of a player.
      * 
-     * @param board The board.
-     * @throws IllegalArgumentException If a component of the player is not one it builds.
+     * @param layout What stands on the board.
+     * @param side The player.
      */
-    public PowerGrid(Board board)
+    public PowerGrid(Layout layout, Side side)
     {
         super();
-        footprints = board.footprints();
-        parts = new String[footprints.size()];
-        Arrays.fill(parts, EMPTY);
-        kinds = new ComponentKind[parts.length];
-        sourced = new boolean[parts.length];
-        fed = new boolean[parts.length];
-        powered = new boolean[parts.length];
-        tripped = new boolean[parts.length];
-        waiting = new boolean[parts.length];
-        sections = new int[parts.length];
-        circuits = new int[parts.length];
-        for (final Placement placement : board.placements())
-        {
-            final int footprint = footprints.indexOf(placement.footprint());
-            parts[footprint] = placement.part();
-            kinds[footprint] = placement.owned() ? ComponentKind.of(placement.part()) : null;
-        }
-        final List<Trace> traces = board.traces();
-        starts = new int[traces.size()];
-        ends = new int[traces.size()];
-        for (int i = 0; i < starts.length; i++)
-        {
-            final Trace trace = traces.get(i);
-            final double length = trace.getLength();
-            starts[i] = findEnd(board.sources(), trace.getX(0.0), trace.getY(0.0));
-            ends[i] = findEnd(board.sources(), trace.getX(length), trace.getY(length));
-            join(starts[i], ends[i]);
-            join(ends[i], starts[i]);
-        }
+        this.layout = layout;
+        this.side = side;
+        fed = new boolean[layout.size()];
+        powered = new boolean[fed.length];
+        tripped = new boolean[fed.length];
+        waiting = new boolean[fed.length];
+        sections = new int[fed.length];
+        circuits = new int[fed.length];
         compute();
     }
 
@@ -125,12 +85,7 @@ public final class PowerGrid
      */
     public void place(int footprint, ComponentKind kind)
     {
-        if (!isEmpty(footprint) || kind.getSize() != footprints.get(footprint).size())
-        {
-            throw new IllegalArgumentException("No place for " + kind + " on " + footprints.get(footprint));
-        }
-        parts[footprint] = kind.getPart();
-        kinds[footprint] = kind;
+        layout.place(footprint, side, kind);
         compute();
     }
 
@@ -142,12 +97,7 @@ public final class PowerGrid
      */
     public void remove(int footprint)
     {
-        if (kinds[footprint] == null)
-        {
-            throw new IllegalArgumentException("Nothing of the player on " + footprints.get(footprint));
-        }
-        parts[footprint] = EMPTY;
-        kinds[footprint] = null;
+        layout.remove(footprint, side);
         tripped[footprint] = false;
         compute();
     }
@@ -182,7 +132,7 @@ public final class PowerGrid
         spread();
         for (int i = 0; i < waiting.length; i++)
         {
-            waiting[i] |= fed[i] && !before[i] && kinds[i] != null && kinds[i].getDraw() > 0;
+            waiting[i] |= fed[i] && !before[i] && draws(i);
         }
         compute();
     }
@@ -253,7 +203,7 @@ public final class PowerGrid
             final double dx = x - getX(i);
             final double dy = y - getY(i);
             final double distance = dx * dx + dy * dy;
-            if (distance < best && footprints.get(i).contains(x, y, margin))
+            if (distance < best && layout.getFootprint(i).contains(x, y, margin))
             {
                 best = distance;
                 found = i;
@@ -280,7 +230,7 @@ public final class PowerGrid
      */
     public Footprint getFootprint(int footprint)
     {
-        return footprints.get(footprint);
+        return layout.getFootprint(footprint);
     }
 
     /**
@@ -291,29 +241,29 @@ public final class PowerGrid
      */
     public boolean isEmpty(int footprint)
     {
-        return parts[footprint].isEmpty();
+        return layout.isEmpty(footprint);
     }
 
     /**
      * Get the name of the component on a footprint.
      * 
      * @param footprint The footprint.
-     * @return The name, {@link #EMPTY} if none.
+     * @return The name, empty if none.
      */
     public String getPart(int footprint)
     {
-        return parts[footprint];
+        return layout.getPart(footprint);
     }
 
     /**
      * Get the component of the player on a footprint.
      * 
      * @param footprint The footprint.
-     * @return The component, <code>null</code> if the footprint is empty or holds a part of the device.
+     * @return The component, <code>null</code> if the player has none there.
      */
     public ComponentKind getKind(int footprint)
     {
-        return kinds[footprint];
+        return layout.getSide(footprint) == side ? layout.getKind(footprint) : null;
     }
 
     /**
@@ -372,14 +322,14 @@ public final class PowerGrid
     }
 
     /**
-     * Check if a footprint holds a fuse, the player's or the device's.
+     * Check if a footprint holds a fuse the power can go through, the player's or the device's.
      * 
      * @param footprint The footprint.
      * @return <code>true</code> if it does.
      */
     public boolean isFuse(int footprint)
     {
-        return ComponentKind.FUSE.getPart().equals(parts[footprint]);
+        return isOpen(footprint) && ComponentKind.FUSE.getPart().equals(layout.getPart(footprint));
     }
 
     /**
@@ -392,9 +342,9 @@ public final class PowerGrid
     {
         int first = NONE;
         boolean splits = false;
-        for (int i = 0; i < starts.length && !splits; i++)
+        for (int i = 0; i < layout.getTraceCount() && !splits; i++)
         {
-            final int other = getOther(i, footprint);
+            final int other = layout.getOther(i, footprint);
             final int section = other >= 0 ? sections[other] : NONE;
             splits = section != NONE && first != NONE && section != first;
             first = section == NONE ? first : section;
@@ -411,9 +361,9 @@ public final class PowerGrid
     public boolean isBlown(int footprint)
     {
         boolean blown = false;
-        for (int i = 0; i < starts.length && !blown; i++)
+        for (int i = 0; i < layout.getTraceCount() && !blown; i++)
         {
-            final int other = getOther(i, footprint);
+            final int other = layout.getOther(i, footprint);
             blown = other >= 0 && tripped[other];
         }
         return blown && isSplitting(footprint);
@@ -427,7 +377,7 @@ public final class PowerGrid
      */
     public boolean isSourced(int footprint)
     {
-        return sourced[footprint];
+        return layout.isSourced(footprint);
     }
 
     /**
@@ -439,9 +389,10 @@ public final class PowerGrid
     public boolean isLinked(int footprint)
     {
         boolean linked = false;
-        for (int i = 0; i < starts.length && !linked; i++)
+        for (int i = 0; i < layout.getTraceCount() && !linked; i++)
         {
-            linked = starts[i] == footprint && isOn(ends[i]) || ends[i] == footprint && isOn(starts[i]);
+            final int other = layout.getOther(i, footprint);
+            linked = isOn(other);
         }
         return linked;
     }
@@ -454,8 +405,8 @@ public final class PowerGrid
      */
     public boolean isLive(int trace)
     {
-        final int start = starts[trace];
-        final int end = ends[trace];
+        final int start = layout.getStart(trace);
+        final int end = layout.getEnd(trace);
         return isLive(start, end) || isLive(end, start);
     }
 
@@ -467,7 +418,8 @@ public final class PowerGrid
      */
     public double getRadius(int footprint)
     {
-        return powered[footprint] && kinds[footprint] != null ? kinds[footprint].getRadius() : 0.0;
+        final ComponentKind kind = getKind(footprint);
+        return powered[footprint] && kind != null ? kind.getRadius() : 0.0;
     }
 
     /**
@@ -478,7 +430,7 @@ public final class PowerGrid
      */
     public double getX(int footprint)
     {
-        return footprints.get(footprint).getCenterX();
+        return layout.getFootprint(footprint).getCenterX();
     }
 
     /**
@@ -489,80 +441,18 @@ public final class PowerGrid
      */
     public double getY(int footprint)
     {
-        return footprints.get(footprint).getCenterY();
+        return layout.getFootprint(footprint).getCenterY();
     }
 
     /**
-     * Get the number of times the grid changed: what is drawn from its fields is the same while this is.
+     * Get the number of times the grid changed, or what the enemy has on the board: what is drawn and can be ordered is
+     * the same while this is.
      * 
      * @return The count, 1 at the start.
      */
     public int getChanges()
     {
-        return changes;
-    }
-
-    /**
-     * Find what is at an end of a trace.
-     * 
-     * @param sources The sources of the board.
-     * @param x The end, horizontally, in cells.
-     * @param y The end, vertically, in cells.
-     * @return The footprint, {@link #SOURCE} or {@link #NONE}.
-     */
-    private int findEnd(List<Source> sources, double x, double y)
-    {
-        int found = NONE;
-        for (final Source source : sources)
-        {
-            if (Math.abs(source.x() - x) <= JOINED && Math.abs(source.y() - y) <= JOINED)
-            {
-                found = SOURCE;
-            }
-        }
-        for (int i = 0; i < parts.length && found == NONE; i++)
-        {
-            if (footprints.get(i).contains(x, y, 0.0))
-            {
-                found = i;
-            }
-        }
-        return found;
-    }
-
-    /**
-     * Note a footprint joined to a source.
-     * 
-     * @param source An end of a trace.
-     * @param footprint The other end.
-     */
-    private void join(int source, int footprint)
-    {
-        if (source == SOURCE && footprint >= 0)
-        {
-            sourced[footprint] = true;
-        }
-    }
-
-    /**
-     * Get what is at the other end of a trace.
-     * 
-     * @param trace The rank of the trace.
-     * @param footprint The footprint at one end.
-     * @return The other end, {@link #NONE} if the trace does not join this footprint.
-     */
-    private int getOther(int trace, int footprint)
-    {
-        int other = NONE;
-        if (starts[trace] == footprint)
-        {
-            other = ends[trace];
-        }
-        else if (ends[trace] == footprint)
-        {
-            other = starts[trace];
-        }
-        return other;
+        return changes + layout.getChanges();
     }
 
     /**
@@ -575,7 +465,7 @@ public final class PowerGrid
         {
             waiting[i] &= fed[i];
             powered[i] = fed[i] && !waiting[i];
-            sections[i] = isEmpty(i) || isFuse(i) ? NONE : i;
+            sections[i] = !isOpen(i) || isFuse(i) ? NONE : i;
             circuits[i] = fed[i] ? i : NONE;
         }
         gather(sections);
@@ -594,15 +484,17 @@ public final class PowerGrid
         while (gathers)
         {
             gathers = false;
-            for (int i = 0; i < starts.length; i++)
+            for (int i = 0; i < layout.getTraceCount(); i++)
             {
-                final int start = starts[i] >= 0 ? groups[starts[i]] : NONE;
-                final int end = ends[i] >= 0 ? groups[ends[i]] : NONE;
+                final int first = layout.getStart(i);
+                final int last = layout.getEnd(i);
+                final int start = first >= 0 ? groups[first] : NONE;
+                final int end = last >= 0 ? groups[last] : NONE;
                 if (start != end && start != NONE && end != NONE)
                 {
                     final int lowest = Math.min(start, end);
-                    groups[starts[i]] = lowest;
-                    groups[ends[i]] = lowest;
+                    groups[first] = lowest;
+                    groups[last] = lowest;
                     gathers = true;
                 }
             }
@@ -617,15 +509,15 @@ public final class PowerGrid
     {
         for (int i = 0; i < fed.length; i++)
         {
-            fed[i] = sourced[i] && kinds[i] == ComponentKind.TRANSFORMER && !tripped[i];
+            fed[i] = layout.isSourced(i) && getKind(i) == ComponentKind.TRANSFORMER && !tripped[i];
         }
         boolean spreads = true;
         while (spreads)
         {
             spreads = false;
-            for (int i = 0; i < starts.length; i++)
+            for (int i = 0; i < layout.getTraceCount(); i++)
             {
-                if (spread(starts[i], ends[i]) || spread(ends[i], starts[i]))
+                if (spread(layout.getStart(i), layout.getEnd(i)) || spread(layout.getEnd(i), layout.getStart(i)))
                 {
                     spreads = true;
                 }
@@ -651,6 +543,29 @@ public final class PowerGrid
     }
 
     /**
+     * Check if a footprint is of the grid: it holds a component, the player's or the device's.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if it does.
+     */
+    private boolean isOpen(int footprint)
+    {
+        return !isEmpty(footprint) && layout.getSide(footprint) != side.getOther();
+    }
+
+    /**
+     * Check if a footprint holds a component of the player that draws current.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if it does.
+     */
+    private boolean draws(int footprint)
+    {
+        final ComponentKind kind = getKind(footprint);
+        return kind != null && kind.getDraw() > 0;
+    }
+
+    /**
      * Check if the power can go through a footprint: it holds a component that is not tripped.
      * 
      * @param footprint The footprint.
@@ -658,7 +573,7 @@ public final class PowerGrid
      */
     private boolean carries(int footprint)
     {
-        return !isEmpty(footprint) && !tripped[footprint];
+        return isOpen(footprint) && !tripped[footprint];
     }
 
     /**
@@ -681,6 +596,6 @@ public final class PowerGrid
      */
     private boolean isLive(int from, int to)
     {
-        return isOn(to) && (from == SOURCE || isOn(from));
+        return isOn(to) && (from == Layout.SOURCE || isOn(from));
     }
 }

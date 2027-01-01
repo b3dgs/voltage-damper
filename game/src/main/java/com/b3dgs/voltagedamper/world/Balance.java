@@ -19,6 +19,7 @@ package com.b3dgs.voltagedamper.world;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
@@ -33,6 +34,8 @@ final class Balance
     /** No section. */
     static final int NONE = PowerGrid.NONE;
 
+    /** The player. */
+    private final Side side;
     /** The grid of power. */
     private final PowerGrid grid;
     /** The current given to each circuit, in milliamperes, at its number. */
@@ -53,11 +56,13 @@ final class Balance
     /**
      * Create the balance, nothing measured yet.
      * 
+     * @param side The player.
      * @param grid The grid of power.
      */
-    Balance(PowerGrid grid)
+    Balance(Side side, PowerGrid grid)
     {
         super();
+        this.side = side;
         this.grid = grid;
         supplies = new int[grid.size()];
         demands = new int[grid.size()];
@@ -67,15 +72,15 @@ final class Balance
     }
 
     /**
-     * Measure the current given and drawn. A Microprocessor draws its current while it makes a unit, any other
-     * component while it is powered, and each one draws its peak when it starts again. A unit draws its own from the
-     * component whose field feeds it: it lives on its charge elsewhere.
+     * Measure the current given and drawn. A Microprocessor draws its current while it makes a unit, a spark gap while
+     * it arcs, any other component while it is powered, and each one draws its peak when it starts again. A unit draws
+     * its own from the component whose field feeds it: it lives on its charge elsewhere.
      * 
-     * @param units The units.
-     * @param workshops The workshops of the Microprocessors.
+     * @param units The units of both players.
+     * @param idle What has nothing to do on each footprint, and draws nothing.
      * @param breaker What starts again.
      */
-    void measure(List<Unit> units, Workshop[] workshops, Breaker breaker)
+    void measure(List<Unit> units, boolean[] idle, Breaker breaker)
     {
         Arrays.fill(supplies, 0);
         Arrays.fill(demands, 0);
@@ -91,13 +96,24 @@ final class Balance
                 supply += kind.getSupply();
                 supplies[grid.getCircuit(i)] += kind.getSupply();
                 giving[grid.getSection(i)] |= kind.getSupply() > 0;
-                draw(i, getDraw(i, kind, workshops[i], breaker));
+                draw(i, getDraw(i, kind, idle[i], breaker));
             }
         }
+        measureUnits(units);
+    }
+
+    /**
+     * Measure the current the units of the player draw.
+     * 
+     * @param units The units of both players.
+     */
+    private void measureUnits(List<Unit> units)
+    {
         for (int i = 0; i < units.size(); i++)
         {
             final Unit unit = units.get(i);
-            final int feeder = unit.isControlled() ? grid.findFeeder(unit.getX(), unit.getY()) : NONE;
+            final boolean fed = unit.getSide() == side && !unit.isLost() && unit.isControlled();
+            final int feeder = fed ? grid.findFeeder(unit.getX(), unit.getY()) : NONE;
             if (feeder != NONE)
             {
                 final UnitKind kind = unit.getKind();
@@ -192,11 +208,11 @@ final class Balance
      * 
      * @param footprint Its footprint.
      * @param kind The component.
-     * @param workshop Its workshop, <code>null</code> for none.
+     * @param idle <code>true</code> if it has nothing to do.
      * @param breaker What starts again.
      * @return The current in milliamperes.
      */
-    private static int getDraw(int footprint, ComponentKind kind, Workshop workshop, Breaker breaker)
+    private static int getDraw(int footprint, ComponentKind kind, boolean idle, Breaker breaker)
     {
         final int draw;
         if (breaker.isStarting(footprint))
@@ -205,7 +221,7 @@ final class Balance
         }
         else
         {
-            draw = workshop == null || workshop.getCount() > 0 ? kind.getDraw() : 0;
+            draw = idle ? 0 : kind.getDraw();
         }
         return draw;
     }

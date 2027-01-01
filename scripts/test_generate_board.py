@@ -145,16 +145,21 @@ class GenerateBoardTest(unittest.TestCase):
         self.assertEqual(sheet.size, (data["width"], data["height"]))
         self.assertEqual("game.parts", data["format"])
         self.assertEqual(GENERATOR.ART, data["art"])
+        radii = {name: radius for name, radius, _ in GENERATOR.DISCS}
         right = 0
         for name, place in data["parts"].items():
             self.assertEqual(right, place["x"], name)
-            self.assertEqual(place["cells"][0] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["width"], name)
-            self.assertEqual(place["cells"][1] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["height"], name)
+            if name in radii:
+                self.assertEqual(place["width"], place["height"], name)
+                self.assertGreater(place["width"], 2 * radii[name] * GENERATOR.ART, name)
+            else:
+                self.assertEqual(place["cells"][0] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["width"], name)
+                self.assertEqual(place["cells"][1] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["height"], name)
             self.assertLessEqual(place["y"] + place["height"], sheet.size[1], name)
             box = (place["x"], place["y"], place["x"] + place["width"], place["y"] + place["height"])
             self.assertIsNotNone(sheet.crop(box).getchannel("A").getbbox(), name)
-            self.assertGreater(place["rise"], 0, name)
-            self.assertGreater(shadows.crop(box).getchannel("A").getextrema()[1], 200, name)
+            self.assertEqual(name not in radii, place["rise"] > 0, name)
+            self.assertEqual(name not in radii, shadows.crop(box).getchannel("A").getextrema()[1] > 200, name)
             self.assertEqual(((0, 0),) * 3, shadows.crop(box).getextrema()[:3], name)
             right += place["width"]
         self.assertEqual(sheet.size[0], right)

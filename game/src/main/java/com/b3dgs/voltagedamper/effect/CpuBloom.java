@@ -75,15 +75,15 @@ final class CpuBloom implements CpuFilter
     /** The number of rows of squares, one more than the frame needs. */
     private int rows;
     /** The red gathered in the current square. */
-    private int red;
+    private int reds;
     /** The green gathered in the current square. */
-    private int green;
+    private int greens;
     /** The blue gathered in the current square. */
     private int blue;
     /** The light of the squares, channel after channel. */
     private int[] light = {};
     /** The light of the squares while it spreads. */
-    private int[] spread = {};
+    private int[] halo = {};
     /** The light of the squares along the current row of pixels. */
     private int[] line = {};
     /** How far each column is from the middle of the frame. */
@@ -135,8 +135,8 @@ final class CpuBloom implements CpuFilter
     {
         resize(targetWidth, targetHeight);
         gather(source, targetWidth, targetHeight);
-        spread(light, spread, CHANNELS, columns, rows, columns * CHANNELS);
-        spread(spread, light, columns * CHANNELS, rows, columns, CHANNELS);
+        spread(light, halo, CHANNELS, columns, rows, columns * CHANNELS);
+        spread(halo, light, columns * CHANNELS, rows, columns, CHANNELS);
         for (int y = 0; y < targetHeight; y++)
         {
             readLine(y);
@@ -167,7 +167,7 @@ final class CpuBloom implements CpuFilter
             columns = wide;
             rows = high;
             light = new int[wide * high * CHANNELS];
-            spread = new int[light.length];
+            halo = new int[light.length];
             line = new int[wide * CHANNELS];
         }
         if (fade.length != width)
@@ -193,15 +193,15 @@ final class CpuBloom implements CpuFilter
         {
             final int left = square % columns * SQUARE;
             final int top = square / columns * SQUARE;
-            red = 0;
-            green = 0;
+            reds = 0;
+            greens = 0;
             blue = 0;
             for (int y = top; y < Math.min(top + SQUARE, height); y += STRIDE)
             {
                 gatherLine(source, y * width + left, y * width + Math.min(left + SQUARE, width));
             }
-            light[square * CHANNELS] = red / READ;
-            light[square * CHANNELS + 1] = green / READ;
+            light[square * CHANNELS] = reds / READ;
+            light[square * CHANNELS + 1] = greens / READ;
             light[square * CHANNELS + 2] = blue / READ;
         }
     }
@@ -222,8 +222,8 @@ final class CpuBloom implements CpuFilter
             if (most > threshold)
             {
                 final int share = (most - threshold) * ONE / most;
-                red += (color >> RED & CHANNEL) * share;
-                green += (color >> GREEN & CHANNEL) * share;
+                reds += (color >> RED & CHANNEL) * share;
+                greens += (color >> GREEN & CHANNEL) * share;
                 blue += (color & CHANNEL) * share;
             }
         }
@@ -295,11 +295,33 @@ final class CpuBloom implements CpuFilter
         for (int x = 0; x < width; x++)
         {
             final int place = x + aside;
-            final int first = source[row + Math.max(0, Math.min(last, place + split))] & CHANNEL << RED;
-            final int second = source[row + Math.max(0, Math.min(last, place))] & CHANNEL << GREEN;
-            final int third = source[row + Math.max(0, Math.min(last, place - split))] & CHANNEL;
+            final int first = source[row + limit(place + split, last)] & CHANNEL << RED;
+            final int second = source[row + limit(place, last)] & CHANNEL << GREEN;
+            final int third = source[row + limit(place - split, last)] & CHANNEL;
             target[row + x] = OPAQUE | first | second | third;
         }
+    }
+
+    /**
+     * Keep the place of a pixel in its row. Written here: <code>Math.clamp</code> is missing on a part of the
+     * platforms.
+     * 
+     * @param place The place.
+     * @param last The last one of the row.
+     * @return The nearest place in the row.
+     */
+    private static int limit(int place, int last)
+    {
+        int kept = place;
+        if (place < 0)
+        {
+            kept = 0;
+        }
+        else if (place > last)
+        {
+            kept = last;
+        }
+        return kept;
     }
 
     /**

@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Pulses;
-import com.b3dgs.voltagedamper.effect.Effects;
+import com.b3dgs.voltagedamper.effect.Shaders;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -66,7 +66,7 @@ public final class BoardScreen implements AutoCloseable
         super();
         textures = new BoardTextures(resources, store, board, theme.name());
         painter = new BoardPainter(board, world, textures, textures.getShapes(), theme);
-        field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
+        field = new FieldPainter(board, world, store, textures.getShapes());
         units = new UnitPainter(world, textures, textures.getShapes());
         sites = new SitePainter(world, textures, theme);
         hud = new Hud(board, world, textures, textures.getShapes(), theme, next);
@@ -90,22 +90,22 @@ public final class BoardScreen implements AutoCloseable
      * @param view The view.
      * @param pulses The pulses of current.
      * @param marks What the player points at.
-     * @param effects The shaders of the game.
+     * @param shaders The shaders of the game.
      * @param time The simulated time, in seconds.
      */
     public void render(CommandBuffer commands,
                        BoardView view,
                        Pulses pulses,
                        Marks marks,
-                       Effects effects,
+                       Shaders shaders,
                        double time)
     {
         commands.setViewport(view.getViewport());
-        painter.render(commands, view, pulses, effects, time);
-        sites.render(commands, view, marks, effects, time);
-        units.render(commands, view, marks);
+        painter.render(commands, view, pulses, shaders, time);
+        sites.render(commands, view, marks, shaders, time);
+        units.render(commands, view, marks, time);
         field.render(commands, view, time);
-        effects.bloom(commands, BoardPainter.LAYER_GLOW);
+        shaders.bloom(commands, BoardPainter.LAYER_GLOW);
         commands.resetViewport();
         hud.render(commands, view);
         orders.render(commands, view, marks, time);

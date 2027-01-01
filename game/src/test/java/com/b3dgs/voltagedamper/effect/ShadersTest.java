@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.voltagedamper.Game;
 
 /**
- * Test {@link Effects}, {@link Gloss}, {@link Solder} and {@link Bloom}.
+ * Test {@link Shaders}, {@link Gloss}, {@link Solder} and {@link Bloom}.
  */
 final class ShadersTest
 {
@@ -232,18 +232,18 @@ final class ShadersTest
     void testEffects()
     {
         final RecordingBackend renderer = new RecordingBackend();
-        Effects.register(renderer);
-        final Effects effects = Effects.register(renderer);
+        Shaders.register(renderer);
+        final Shaders shaders = Shaders.register(renderer);
         final CommandBuffer commands = new CommandBuffer(320, 180, 4);
         final RenderCommand command = new RenderCommand();
         final int texture = renderer.getTextureStore().create(1, 1, new int[1]);
 
         commands.add(texture, 0, 0, 1, 1);
-        effects.shine(commands, Relief.ofSquare(texture, 1), 1.0, 2.0, 3.0, 0.5);
+        shaders.shine(commands, Relief.ofSquare(texture, 1), 1.0, 2.0, 3.0, 0.5);
         commands.add(texture, 0, 0, 1, 1);
-        effects.solder(commands, texture, 0.5);
-        effects.update(true, 0.1);
-        effects.bloom(commands, 0);
+        shaders.solder(commands, texture, 0.5);
+        shaders.update(true, 0.1);
+        shaders.bloom(commands, 0);
 
         commands.read(0, command);
         assertEquals(Gloss.class, command.getShader().getClass());

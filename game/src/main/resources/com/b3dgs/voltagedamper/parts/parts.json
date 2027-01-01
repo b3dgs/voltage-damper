@@ -3,7 +3,7 @@
   "version": 1,
   "art": 64,
   "margin": 16,
-  "width": 1888,
+  "width": 2444,
   "height": 288,
   "parts": {
     "resistor": {
@@ -126,6 +126,61 @@
         1
       ],
       "rise": 22
+    },
+    "static": {
+      "x": 1888,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "cells": [
+        1,
+        1
+      ],
+      "rise": 20
+    },
+    "arc-caster": {
+      "x": 1984,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "cells": [
+        1,
+        1
+      ],
+      "rise": 24
+    },
+    "spark-gap": {
+      "x": 2080,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ],
+      "rise": 20
+    },
+    "side-disc": {
+      "x": 2240,
+      "y": 0,
+      "width": 90,
+      "height": 90,
+      "cells": [
+        1,
+        1
+      ],
+      "rise": 0
+    },
+    "ring": {
+      "x": 2330,
+      "y": 0,
+      "width": 114,
+      "height": 114,
+      "cells": [
+        1,
+        1
+      ],
+      "rise": 0
     }
   }
 }

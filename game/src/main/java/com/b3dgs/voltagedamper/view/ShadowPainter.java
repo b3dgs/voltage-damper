@@ -19,7 +19,7 @@ package com.b3dgs.voltagedamper.view;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.voltagedamper.board.Footprint;
-import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.power.Layout;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
@@ -72,14 +72,14 @@ final class ShadowPainter
      */
     void renderParts(CommandBuffer commands, BoardView view)
     {
-        final PowerGrid grid = world.getGrid();
-        for (int i = 0; i < grid.size(); i++)
+        final Layout layout = world.getLayout();
+        for (int i = 0; i < layout.size(); i++)
         {
-            final Footprint footprint = grid.getFootprint(i);
+            final Footprint footprint = layout.getFootprint(i);
             final boolean site = world.getSite(i) != null;
-            if ((site || !grid.isEmpty(i)) && view.isSeen(footprint.getCenterX(), footprint.getCenterY(), MARGIN))
+            if ((site || !layout.isEmpty(i)) && view.isSeen(footprint.getCenterX(), footprint.getCenterY(), MARGIN))
             {
-                final String part = site ? world.getSite(i).getKind().getPart() : grid.getPart(i);
+                final String part = site ? world.getSite(i).getKind().getPart() : layout.getPart(i);
                 add(commands,
                     view,
                     textures.getPart(part),
@@ -103,7 +103,7 @@ final class ShadowPainter
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             final Unit unit = world.getUnit(i);
-            if (view.isSeen(unit.getX(), unit.getY(), MARGIN))
+            if (!unit.isLost() && view.isSeen(unit.getX(), unit.getY(), MARGIN))
             {
                 add(commands,
                     view,

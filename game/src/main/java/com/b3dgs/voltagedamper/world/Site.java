@@ -16,6 +16,7 @@
  */
 package com.b3dgs.voltagedamper.world;
 
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 
 /**
@@ -23,19 +24,25 @@ import com.b3dgs.voltagedamper.roster.ComponentKind;
  */
 public final class Site
 {
+    /** The player who pays for it. */
+    private final Side side;
     /** The component. */
     private final ComponentKind kind;
     /** The work done, in seconds. */
     private double done;
+    /** <code>true</code> once the enemy undid all the work. */
+    private boolean undone;
 
     /**
      * Create the site, no work done yet.
      * 
+     * @param side The player who pays for it.
      * @param kind The component.
      */
-    Site(ComponentKind kind)
+    Site(Side side, ComponentKind kind)
     {
         super();
+        this.side = side;
         this.kind = kind;
     }
 
@@ -49,6 +56,38 @@ public final class Site
     {
         done += seconds;
         return done >= kind.getTime();
+    }
+
+    /**
+     * Undo some of the work: the damage that would take a share of the life of the component takes this share of the
+     * work.
+     * 
+     * @param damage The damage.
+     */
+    void hurt(int damage)
+    {
+        done = Math.max(0.0, done - damage * kind.getTime() / kind.getLife());
+        undone = done <= 0.0;
+    }
+
+    /**
+     * Check if all the work was undone by the enemy.
+     * 
+     * @return <code>true</code> if it was.
+     */
+    boolean isUndone()
+    {
+        return undone;
+    }
+
+    /**
+     * Get the player who pays for it.
+     * 
+     * @return The player.
+     */
+    public Side getSide()
+    {
+        return side;
     }
 
     /**

@@ -22,9 +22,13 @@ package com.b3dgs.voltagedamper.roster;
 public enum UnitKind implements Buildable
 {
     /** Builds the components. */
-    SOLDERER("solderer", 100, 4.0, 400),
-    /** Extracts the copper of the chips of the device. */
-    SMELTER("smelter", 125, 5.0, 400);
+    SOLDERER("solderer", 100, 4.0, 400, 50, null),
+    /** Extracts the copper of the chips of the device, and melts the dormant units of the enemy. */
+    SMELTER("smelter", 125, 5.0, 400, 55, null),
+    /** Fights at close range. */
+    STATIC("static", 150, 5.0, 600, 70, new Weapon(1.6, 2, 5, 0.4)),
+    /** Fights from afar. */
+    ARC_CASTER("arc-caster", 200, 6.0, 800, 75, new Weapon(5.0, 4, 8, 1.0));
 
     /** The share of its current a unit still draws at rest: one part in this. */
     private static final int REST = 4;
@@ -39,6 +43,10 @@ public enum UnitKind implements Buildable
     private final double time;
     /** The current it draws when it moves or works, in milliamperes. */
     private final int draw;
+    /** The damage it takes before it is lost. */
+    private final int life;
+    /** What it fights with, <code>null</code> if it does not. */
+    private final Weapon weapon;
 
     /**
      * Create the unit.
@@ -46,14 +54,18 @@ public enum UnitKind implements Buildable
      * @param part The name of its picture.
      * @param cost Its cost in copper.
      * @param time The time to make it, in seconds.
-     * @param draw The current it draws when it moves or works, in milliamperes.
+     * @param draw The current it draws when it moves, works or fights, in milliamperes.
+     * @param life The damage it takes before it is lost.
+     * @param weapon What it fights with, <code>null</code> if it does not.
      */
-    UnitKind(String part, int cost, double time, int draw)
+    UnitKind(String part, int cost, double time, int draw, int life, Weapon weapon)
     {
         this.part = part;
         this.cost = cost;
         this.time = time;
         this.draw = draw;
+        this.life = life;
+        this.weapon = weapon;
     }
 
     /**
@@ -83,6 +95,26 @@ public enum UnitKind implements Buildable
     public int getRestDraw()
     {
         return draw / REST;
+    }
+
+    /**
+     * Get the damage it takes before it is lost.
+     * 
+     * @return The life of a unit that is whole.
+     */
+    public int getLife()
+    {
+        return life;
+    }
+
+    /**
+     * Get what it fights with.
+     * 
+     * @return The weapon, <code>null</code> if it does not fight.
+     */
+    public Weapon getWeapon()
+    {
+        return weapon;
     }
 
     @Override

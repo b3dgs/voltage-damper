@@ -19,13 +19,17 @@ package com.b3dgs.voltagedamper.view;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.voltagedamper.board.Footprint;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.world.Fight;
+import com.b3dgs.voltagedamper.world.Target;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * Draws the units and what the player points at: the path of the selected unit, the charge of a unit out of the
- * field, the refused order and the cursor of the gamepad.
+ * Draws the units, their fights and what the player points at: the paths of the selected units, the charge of a unit
+ * out of the field, the refused order and the cursor of the gamepad.
  */
 final class UnitPainter
 {
@@ -53,6 +57,12 @@ final class UnitPainter
     private static final double GAUGE_HEIGHT = 0.16;
     /** What the gauge of an empty charge still shows, as a share of its width. */
     private static final double GAUGE_LEFT = 0.08;
+    /** The picture of the disc under a unit, white to take the color of its player. */
+    private static final String DISC = "side-disc";
+    /** The picture of a ring, white, of the radius {@link #RING}. */
+    private static final String CIRCLE = "ring";
+    /** Distance from a unit down to the gauge of its life, in cells. */
+    private static final double LIFE_DOWN = 0.85;
     /** Distance from a unit to its gauge, in cells. */
     private static final double GAUGE_UP = 1.05;
     /** Half of the size of the cross of a refused order, in cells. */
@@ -68,8 +78,14 @@ final class UnitPainter
     private final BoardTextures textures;
     /** The shapes. */
     private final Shapes shapes;
+    /** The painter of the fights. */
+    private final EffectPainter effects;
     /** The picture of each kind of unit. */
     private final PartPicture[] pictures;
+    /** The picture of the disc under a unit. */
+    private final PartPicture disc;
+    /** The picture of a ring. */
+    private final PartPicture ring;
 
     /**
      * Create the painter.
@@ -84,7 +100,10 @@ final class UnitPainter
         super();
         this.world = world;
         this.textures = textures;
+        effects = new EffectPainter(world, textures);
         this.shapes = shapes;
+        disc = textures.getPart(DISC);
+        ring = textures.getPart(CIRCLE);
         final UnitKind[] kinds = UnitKind.values();
         pictures = new PartPicture[kinds.length];
         for (int i = 0; i < pictures.length; i++)
@@ -99,18 +118,25 @@ final class UnitPainter
      * @param commands The commands of the frame.
      * @param view The view.
      * @param marks What the player points at.
+     * @param time The simulated time, in seconds.
      */
-    void render(CommandBuffer commands, BoardView view, Marks marks)
+    void render(CommandBuffer commands, BoardView view, Marks marks, double time)
     {
+        effects.render(commands, view, time);
         shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL).width(LINE);
-        if (marks.getSelected() != World.NONE)
+        final Selection selection = marks.getSelection();
+        for (int i = 0; i < selection.size(); i++)
         {
-            renderSelected(commands, view, world.getUnit(marks.getSelected()));
+            renderSelected(commands, view, world.getUnit(selection.get(i)), selection.size() == 1);
         }
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             final Unit unit = world.getUnit(i);
-            renderUnit(commands, view, unit, pictures[unit.getKind().ordinal()]);
+            if (!unit.isLost())
+            {
+                renderUnit(commands, view, unit, pictures[unit.getKind().ordinal()]);
+                renderLife(commands, view, unit);
+            }
         }
         if (marks.getRefusal() > 0.0)
         {
@@ -135,36 +161,100 @@ final class UnitPainter
     }
 
     /**
-     * Add the ring of the selected unit, and what is left of its path.
+     * Add the ring of a selected unit and where it goes, with its way there when it is the only one.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
      * @param unit The unit.
+     * @param alone <code>true</code> if no other one is selected.
      */
-    private void renderSelected(CommandBuffer commands, BoardView view, Unit unit)
+    private void renderSelected(CommandBuffer commands, BoardView view, Unit unit, boolean alone)
     {
         shapes.color(getColor(unit));
         circle(commands, view, unit.getX(), unit.getY(), RING);
-        if (unit.isMoving())
+        final Fight fight = unit.getFight();
+        if (fight != null && fight.isOrdered() && world.isStanding(fight.getTarget(), Side.OPPONENT))
+        {
+            renderTarget(commands, view, fight.getTarget());
+        }
+        else if (unit.isMoving())
         {
             final int last = unit.getPathLength() - 1;
             final double goalX = unit.getPathX(last);
             final double goalY = unit.getPathY(last);
-            shapes.color(world.getGrid().isInField(goalX, goalY) ? OBEYS : OUT);
+            shapes.color(world.getColony(Side.PLAYER).getGrid().isInField(goalX, goalY) ? OBEYS : OUT);
             circle(commands, view, goalX, goalY, GOAL);
-            double x = unit.getX();
-            double y = unit.getY();
-            for (int i = unit.getPathNext(); i <= last; i++)
+            if (alone)
             {
-                line(commands, view, x, y, unit.getPathX(i), unit.getPathY(i));
-                x = unit.getPathX(i);
-                y = unit.getPathY(i);
+                renderPath(commands, view, unit);
             }
         }
     }
 
     /**
-     * Add a unit, and the gauge of its charge while it is not full.
+     * Add what is left of the path of a unit.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param unit The unit.
+     */
+    private void renderPath(CommandBuffer commands, BoardView view, Unit unit)
+    {
+        double x = unit.getX();
+        double y = unit.getY();
+        for (int i = unit.getPathNext(); i < unit.getPathLength(); i++)
+        {
+            line(commands, view, x, y, unit.getPathX(i), unit.getPathY(i));
+            x = unit.getPathX(i);
+            y = unit.getPathY(i);
+        }
+    }
+
+    /**
+     * Add the mark of the enemy a unit is ordered to go for.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param target The enemy.
+     */
+    private void renderTarget(CommandBuffer commands, BoardView view, int target)
+    {
+        final boolean isUnit = Target.isUnit(target);
+        final Unit enemy = isUnit ? world.getUnit(Target.getUnit(target)) : null;
+        final Footprint footprint = isUnit ? null : world.getLayout().getFootprint(target);
+        final double x = isUnit ? enemy.getX() : footprint.getCenterX();
+        final double y = isUnit ? enemy.getY() : footprint.getCenterY();
+        final double radius = isUnit ? RING : Math.max(footprint.width(), footprint.height()) / 2.0;
+        shapes.color(OFF);
+        circle(commands, view, x, y, radius);
+        line(commands, view, x - radius - GOAL, y, x - radius + GOAL, y);
+        line(commands, view, x + radius - GOAL, y, x + radius + GOAL, y);
+        line(commands, view, x, y - radius - GOAL, x, y - radius + GOAL);
+        line(commands, view, x, y + radius - GOAL, x, y + radius + GOAL);
+    }
+
+    /**
+     * Add the gauge of the life of a unit under it, once it is hurt.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param unit The unit.
+     */
+    private void renderLife(CommandBuffer commands, BoardView view, Unit unit)
+    {
+        if (unit.getLife() < 1.0)
+        {
+            final double left = unit.getX() - GAUGE;
+            final double top = unit.getY() - LIFE_DOWN;
+            shapes.color(BACK);
+            bar(commands, view, left, top, 2.0 * GAUGE);
+            shapes.color(LampPainter.LIFE);
+            bar(commands, view, left, top, 2.0 * GAUGE * unit.getLife());
+        }
+    }
+
+    /**
+     * Add a unit over a disc in the color of its player, and the gauge of its charge while it is not full.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
@@ -173,6 +263,8 @@ final class UnitPainter
      */
     private void renderUnit(CommandBuffer commands, BoardView view, Unit unit, PartPicture picture)
     {
+        stamp(commands, view, disc, unit.getX(), unit.getY(), 1.0);
+        commands.tint(SideColors.get(unit.getSide())).layer(BoardPainter.LAYER_FIELD);
         commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
                 .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
                 .position(view.toViewX(unit.getX()), view.toViewY(unit.getY()))
@@ -183,7 +275,7 @@ final class UnitPainter
         {
             commands.tint(DORMANT);
         }
-        if (unit.getCharge() < 1.0)
+        if (unit.getCharge() < 1.0 && unit.getSide() == Side.PLAYER)
         {
             final double left = unit.getX() - GAUGE;
             final double top = unit.getY() + GAUGE_UP;
@@ -252,7 +344,7 @@ final class UnitPainter
     }
 
     /**
-     * Add a circle.
+     * Add a ring, in the color of the shapes.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
@@ -262,6 +354,25 @@ final class UnitPainter
      */
     private void circle(CommandBuffer commands, BoardView view, double x, double y, double radius)
     {
-        shapes.circle(commands, view.toViewX(x), view.toViewY(y), (float) (radius * BoardView.ART));
+        stamp(commands, view, ring, x, y, radius / RING);
+        commands.tint(shapes.getColor()).layer(BoardPainter.LAYER_MARKS);
+    }
+
+    /**
+     * Add a white picture of the sheet.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param picture The picture.
+     * @param x Its center, horizontally, in cells.
+     * @param y Its center, vertically, in cells.
+     * @param size What its size is multiplied by.
+     */
+    private void stamp(CommandBuffer commands, BoardView view, PartPicture picture, double x, double y, double size)
+    {
+        commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
+                .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
+                .position(view.toViewX(x), view.toViewY(y))
+                .scale((float) size, (float) size);
     }
 }

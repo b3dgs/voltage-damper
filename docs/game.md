@@ -3,18 +3,21 @@
 ## REQ-01 Initial scene
 
 The first playable frame shows the board `radio` under its zooming view, lit, with pulses of current running on its
-traces, the field of power of the player, two Solderers and a Smelter, and the interface over it: the two counters of copper
-and current, the map of the board with the units and the frame of the view, the gauge of the zoom and the button of the
-themes of colors. The player selects a unit, orders it, builds components, extracts copper and makes units: see
-[No power, no control](#no-power-no-control), [Copper, building and current](#copper-building-and-current) and
-[Overload, fuses and reset](#overload-fuses-and-reset). There is no goal and no sound yet. The operating system controls exit.
+traces, the field of power of each player, two Solderers and a Smelter on each side, and the interface over it: the two counters
+of copper and current, the map of the board with the components and the units of both sides and the frame of the view, the gauge
+of the zoom, the button of the themes of colors and the one that selects the army. The player selects units, orders them, builds
+components, extracts copper, makes units and fights: see
+[No power, no control](#no-power-no-control), [Copper, building and current](#copper-building-and-current),
+[Overload, fuses and reset](#overload-fuses-and-reset) and [Combat](#combat). The other side is played by the
+[computer](#computer-opponent). The match ends with the last Transformer of a player. There is no sound yet. The operating system controls exit.
 Desktop covers the primary display at its current mode. Android, in landscape, fills the
 activity window, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
 [FirstScene](../game/src/main/java/com/b3dgs/voltagedamper/scene/FirstScene.java): it counts
-the update steps and the simulated seconds, advances the pulses, the view and the match, and draws them. It is the
+the update steps and the simulated seconds, advances the pulses, the view and the match, draws them, and starts another match
+after the end of one. It is the
 rendering proof of REQ-36 and REQ-37 of [design.md](design.md): see [Board view](#board-view).
 
 ## Launch
@@ -52,13 +55,14 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene` | `board`, `world`, `view`, `input`, the engine |
-| `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`) and the current that runs in it (`Pulses`). No drawing | The engine |
-| `com.b3dgs.voltagedamper.roster` | What the player builds, with the cost, the time, the current and the field of each one: the components (`ComponentKind`) and the units (`UnitKind`). No drawing | `board` |
-| `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board, what is powered there, the sections the fuses make and the fields where the units obey: `PowerGrid`. No drawing | `board`, `roster` |
-| `com.b3dgs.voltagedamper.world` | The match on a board: its units, their orders and their charge, the copper (`World`, `Unit`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the field of power (`FieldPainter`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`) and what the player points at (`Marks`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `roster`, `power`, `world`, `strings`, the engine |
-| `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Effects`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
+| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene`, and the match it plays with its computer opponent (`Match`) | `board`, `world`, `opponent`, `view`, `effect`, `input`, the engine |
+| `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`, and the two sides of a match, `Side`) and the current that runs in it (`Pulses`). No drawing | The engine |
+| `com.b3dgs.voltagedamper.roster` | What the player builds, with the cost, the time, the current and the field of each one: the components (`ComponentKind`) and the units (`UnitKind`), and what some of them fight with (`Weapon`). No drawing | `board` |
+| `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
+| `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
+| `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`) in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Shaders`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
@@ -130,18 +134,19 @@ All of it is for the eye only: no rule of the game reads a light.
 
 - **Lights** (`LightPainter`): an ambient color and a lamp that drifts over the view (`Lamp`), then a small light for
   each powered light-emitting diode, large component and relay, each component that starts or tripped, each unit at
-  work and each pulse. High components and units (at least 18 pixels of `rise` in `parts/parts.json`) stop the lights
-  of the diodes, of the relays and of the units at work, with a soft border.
+  work, each pulse, each arc where it strikes and each burst of what is lost, for both players. High components and units
+  (at least 18 pixels of `rise` in `parts/parts.json`) stop the lights of the diodes, of the relays, of the units at work
+  and of the bursts, with a soft border.
 - **Shadows** (`ShadowPainter`): each component and unit throws a soft shadow away from the lamp, drawn from
   `parts/parts-shadow.png` and multiplied with what is under it. It is longer as the lamp is far and the component high.
   What is being soldered has a shadow as strong as the work done.
 - **Shaders** (package `effect`, files in `shaders/`), each one with a version in Java for the renderer without a GPU:
   the gloss of the lamp on the relief (`Gloss`), a component being soldered, a pale ghost that molten solder fills
   (`Solder`), and a pass over the whole board (`Bloom`, `CpuBloom`): what is bright glows, the corners are
-  darker, and the picture tears for 0.6 second when a section trips (`Surge`). Without a GPU, the board itself has no
+  darker, and the picture tears for 0.6 second when a section of the player trips (`Surge`). Without a GPU, the board itself has no
   gloss, only the components: the whole frame would cost too much.
 - The marks and the interface are in layers above that pass and stay sharp.
-- `Effects` registers the shaders once for a scene. What a renderer refuses is left out and the board is drawn without.
+- `Shaders` registers the shaders once for a scene. What a renderer refuses is left out and the board is drawn without.
 
 A theme gives the board its colors: `themes/themes.json`, format `game.themes`, lists them (green, blue and red), the default one first,
 each with the colors of its pictures (`mask`, `copper`, `silk`, and `finish`, `tin` or `gold`, for the bare metal),
@@ -170,12 +175,14 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Reset what an overload tripped | Space | press the button under the counters | Y | press the button under the counters |
 | Next theme of colors | T | press the button next to the gauge | Back | press the button next to the gauge |
 | Point | | pointer | left stick moves a cursor | finger |
-| Select a unit | | left click | A | tap |
-| Order the selected unit to go to a place, or to work on a footprint | | right click, on the board or on the map | X | tap the place or the footprint |
+| Select a unit, with those of its kind around it when it fights | | left click | A | tap |
+| Select all the units that fight | F | press the button next to the themes | left shoulder | press the button next to the themes |
+| Order the selected units to go to a place, to work on a footprint or to attack an enemy | | right click, on the board or on the map | X | tap the place, the footprint or the enemy |
 | Open the ring of a footprint | | left click | A | tap |
 | Choose in the ring | | left click | left stick, then A | tap |
 | Close the ring, or select nothing | Escape | left click elsewhere | B | tap elsewhere |
 | Select nothing | | left click on the bare board | A on the bare board | |
+| Start another match, after the end of one | Space | press | A or Y | tap |
 
 A finger and the cursor reach wider than the mouse. The cursor appears in the middle of the view at the first use of
 the gamepad, goes by itself to the unit or the footprint next to it once its stick is released, follows that unit, and
@@ -184,13 +191,16 @@ hides when the pointer moves. A press inside a footprint is for the footprint, e
 ## No power, no control
 
 The rule of REQ-20 to REQ-22 of [design.md](design.md), in `PowerGrid`, `World` and `Unit`, which change only in the
-update step and by the orders of the player. There is one player. What stands on the board at the start is a part of the
-device itself, but the Transformer of the player.
+update step and by the orders of the players. Each of the two players has a grid and a field of its own: the rule is the same for
+both, and "the player" below is either of them. What stands on the board at the start is a part of the device itself, but the
+Transformer of each player.
 
 - **Power.** A Transformer of the player joined to a source by a trace is powered. The power goes on along the traces,
-  whatever their way, through every component in place, the player's or the device's, and stops at an empty footprint.
+  whatever their way, through every component in place, the player's or the device's, and stops at an empty footprint and at a component of the
+  enemy. Both powers can go through the same part of the device.
 - **Field.** A powered Transformer gives a field of 15 cells around it, a powered relay diode one of 5. The field of the
-  player is all of them together: a line of current runs along its edge, and the board is darker out of it. A component
+  player is all of them together: a line of current runs along its edge, in the color of its side, cyan for the player and magenta
+  for the opponent, and the board is darker out of the one of the player. A component
   of the device gives no field. A powered relay diode shows a blue light.
 - **Order.** A unit obeys only in the field. It goes at 5 cells per second by the shortest way along 8 directions, around
   the footprints, empty or not, to the free cell nearest to the place, where no other unit stands or goes. The place can be out of
@@ -202,23 +212,26 @@ device itself, but the Transformer of the player.
 ## Copper, building and current
 
 The rules of REQ-03, REQ-05 and REQ-12 to REQ-16 of [design.md](design.md) that the game has, in `World`, with the
-values of `ComponentKind` and `UnitKind`, the one place of each. The player starts with 300 copper.
+values of `ComponentKind` and `UnitKind`, the one place of each. Each player starts with 300 copper.
 
 | Component | Footprint | Copper | Time (s) | Current (A) |
 |---|---|---|---|---|
-| Transformer | Large, joined to a source | 700 | 10 | gives 8 |
+| Transformer | Large, joined to a source | 700 | 10 | gives 12 |
 | Relay diode | Small, linked | 50 | 3 | draws 0.2 |
 | Fuse | Small, linked | 50 | 3 | |
 | Microprocessor | Large, linked | 600 | 8 | draws 2 while it makes a unit |
+| Spark gap | Medium, linked | 250 | 6 | draws 2 while it arcs |
 
 | Unit | Copper | Time (s) | Current (A) |
 |---|---|---|---|
 | Solderer | 100 | 4 | draws 0.4, a quarter of it at rest |
 | Smelter | 125 | 5 | draws 0.4, a quarter of it at rest |
+| Static | 150 | 5 | draws 0.6, a quarter of it at rest |
+| Arc Caster | 200 | 6 | draws 0.8, a quarter of it at rest |
 
-- **Copper.** A microcontroller of the device holds copper, 3000 each on the board `radio`, written on it. A Smelter
+- **Copper.** A microcontroller of the device holds copper, 16000 each on the board `radio`, written on it. A Smelter
   ordered on one goes beside it and extracts 4 copper every half second, straight into the stock, in a field of power
-  only, until none is left. Several Smelters can work on the same one.
+  only, until none is left. Several Smelters can work on the same one, those of both players too.
 - **Where to build.** A component takes an empty footprint of its size that a trace joins to a powered component, or to a
   source for a Transformer. These footprints show blue corners, brighter while a Solderer is selected. The footprint can
   be out of the field: the Solderer then works on its charge.
@@ -262,6 +275,56 @@ constants hold the values.
   Each one draws twice its current for this half second, a Microprocessor even with nothing to make, so a grid too
   loaded trips again: the units that stand still draw less.
 
+## Combat
+
+The rules of REQ-02 and REQ-22 of [design.md](design.md), in `Combat` and `Labor`, with the values of `UnitKind` and
+`ComponentKind`.
+
+| Fights | Life | Range (cells) | Damage | Every (s) |
+|---|---|---|---|---|
+| Static | 70 | 1.6 | 2 to 5 | 0.4 |
+| Arc Caster | 75 | 5 | 4 to 8 | 1 |
+| Spark gap | 400 | 6 | 8 to 14 | 0.8 |
+
+The others do not fight: Solderer 50 of life, Smelter 55, relay diode 200, fuse 100, Microprocessor 900, Transformer 3000.
+
+- **Arc.** A unit that fights arcs by itself at the enemy in its range, on its way too: the one it goes for, otherwise the
+  nearest unit, otherwise the nearest component. An arc always hits. The damage is drawn by the seeded generator of the match.
+  The arcs of a step are all counted before what has no life left is taken away, so two units can destroy each other.
+- **Guard.** A unit that stands still goes for an enemy up to 7 cells from its place, and comes back when there is none left. It does
+  it on its charge too, out of the field.
+- **Attack.** Ordered on an enemy, a unit follows it until it is in range, then arcs until it is destroyed. The order holds out of
+  the field, as any other, until the charge ends. Without power there, an attack lasts what the charge lasts.
+- **Spark gap.** It arcs at the nearest enemy in its range while it has power, and draws its current only then: a defense is a load
+  on the grid, and an attack on it can trip a section.
+- **Lost.** A destroyed component leaves its footprint empty, for either player, and its power and its field go with it. A component
+  being soldered can be destroyed too, its copper lost. A component of the device cannot be attacked.
+- **Salvage.** A dormant unit does not fight and is left alone by the units that fight. A Smelter ordered on a dormant enemy
+  melts it in 3 seconds, in a field of power, for half of its copper.
+- **End.** A player without any Transformer left loses, and the match stops there. A band shows the victory or the defeat. A press
+  after a second and a half starts another match, with the next seed.
+
+Every unit stands on a disc in the color of its side, every component of a player has the color of its side around it when it is
+the enemy, and the life shows as a gauge once it is hurt. The map shows both sides.
+
+## Computer opponent
+
+REQ-40 of [design.md](design.md), in `Opponent`: it gives the orders a player has, through the same `Colony`, with the same copper,
+current and fields, and no other advantage than to see the whole board. It thinks every half second of the simulation, so that the
+same seed gives the same match on every system.
+
+- **Economy.** It solders a Microprocessor first, then makes up to two Smelters for each microcontroller in its field and two Solderers,
+  and units that fight, one Arc Caster for two Statics. Its relay diodes go where they reach copper, until it has two
+  microcontrollers, or dormant units of its own. It solders two spark gaps near its Transformer once it has three units that fight.
+- **Current.** It makes no unit when all it has, working at once, would draw more than 110 % of its supply. So it seldom trips.
+  It presses the reset as soon as it can.
+- **Fights.** Its units wait in front of its Transformer, and go for the enemy units that enter its field. An attack leaves with four
+  units, the next ones with two more each time, up to fourteen, or with those there are when no more can come. One goes for the
+  component of the player nearest to its Transformer, the next one for the Transformer.
+- **Length.** Two computers against each other on the board `radio`, over 48 seeds, end every match, in 12 minutes on average (6 to
+  19), and each side wins half of them. A player who gives no order loses in a little more than 3 minutes. `OpponentTest` plays a
+  whole match twice and compares them.
+
 ## Strings
 
 One strings file per language (`en`, `fr`, `es`, `de`, `pt`, `it`) in
@@ -289,8 +352,9 @@ The pictures of the boards, of the components, of the glow and of the noise of t
 [generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the sources of the boards,
 `game/src/assets/boards/<name>.json`, the one file of a board written by hand: its size in cells, its
 footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, the components
-in place, `owned` when it is the player's and with the `copper` it holds, and, when it has some, its sources of power
-and the units in place. A source also holds what only the
+in place, with the `side` of its player (`player` or `opponent`, none for a part of the device) and the `copper` it holds, and, when it has some, its sources of power
+and the units in place, each with its `side` too. The board `radio` is the same for both players, turned by half a turn around
+its center: `BoardTest` checks it. A source also holds what only the
 pictures need: `nets`, each a trace the script routes between two points around the footprints and the other traces,
 `decor` (labels, vias, test points, mounting holes, rows of pins and small soldered components, which block nothing),
 and `fill`, the seed and the density of the decor the script scatters over the free places. The script writes the
@@ -340,30 +404,39 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - The strength of the lights, of the shadows, of the bloom and of the surge is a first setting. Whether the player can
   turn the effects down, for a slow phone or for eyes that the surge disturbs, is open: there is no options screen yet.
 - The player cannot take a component away, nor get copper back for one.
-- The numbers the design does not give are those of a start of the balancing: 300 copper at the start, 3000 in a
+- The numbers the design does not give are those of a start of the balancing: 300 copper at the start, 16000 in a
   microcontroller, 8 copper per second for a Smelter, the times of each component and unit within those of P-01, a
   quarter of the current at rest, 5 units in advance.
 - The currents are not those of the first design, where one Transformer feeds about a hundred units at work: a
-  Transformer gives 8 A instead of 15, a unit draws 0.4 A instead of 0.1, a relay diode 0.2 A instead of 0.1. One
-  Transformer then feeds one Microprocessor at work, five relay diodes and about twelve units at work. The other
+  Transformer gives 12 A instead of 15, a unit draws 0.4 to 0.8 A instead of 0.1 to 0.2, a relay diode 0.2 A instead of 0.1. One
+  Transformer then feeds one Microprocessor at work, five relay diodes and about fifteen units at work, and the board has one
+  source for each player. The other
   components of the roster must be set on this scale when they come.
 - The overload: which section trips (the one behind a fuse that draws the most, or the one where the load rose last),
   a reset that waits for the player instead of one that can be ordered during the dark, a tenth of life lost and never
   the last one, the orders of a Microprocessor given up, and half a second for each start.
 - The order of the restart is the one the components were built in: the player cannot set another one yet (REQ-18).
-- Nothing repairs a component yet, and the life left has no other effect until there are fights.
+- Nothing repairs a component or a unit yet.
+- The fights: the values of each weapon, the 3000 of life of a Transformer (1200 in the first design, which ended the matches in half
+  the time), the 7 cells of the guard, arcs that always hit, and a unit that fights chosen by its distance only.
+- The first attack of the computer comes after about a minute and a half, which can be early for a first match: one level of
+  difficulty only. It neither withdraws units nor hides what it sees.
+- Sight (Q-05): both sides see the whole board.
+- The victory is the first half of P-02 only: the board `radio` has two sources, so holding most of them is the same as destroying the
+  enemy Transformer. Both Transformers destroyed at the same step give the match to the player.
+- A match can last without end when neither side has copper nor units left. It did not happen in the matches of two computers.
+- The seeds of the matches are the same at each start of the game: the first match is always the same for the same orders.
 - The load by section (REQ-16) is not written: the counter shows the whole grid, its bar where it is the nearest to an
   overload.
 - The components of the device draw nothing from the player, whose power goes through them. As they already join most of
   the board, nearly every empty footprint is linked from the start: what holds the player back is the field and the
   charge of a Solderer, not the traces.
-- The medium footprints take nothing until the game has a component of their size. Whether a footprint out of the field
+- Whether a footprint out of the field
   can be built on, and whether extracted copper must be carried instead of counted at once, are open.
 - Whether the power needs the traces, as it does here, or only the field of another powered component; and whether a
   diode lets the power through one way only.
 - The values of a unit are not decided: speed of 5 cells per second, 4 seconds of charge won per second in a field. The
   traces are not faster roads yet (P-04).
-- The dormant units cannot be salvaged yet (REQ-22), and the units do not defend themselves: there is no fight.
 - The button that orders by touch is the one that selects, so a unit cannot be sent closer than 1.4 cells to another
   unit, or within half a cell of a footprint that opens a ring, with a finger.
 - The editor has no schema, preview or reader for the formats `game.board`, `game.parts`,

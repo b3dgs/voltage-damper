@@ -24,6 +24,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
@@ -49,7 +50,10 @@ final class WorldTest
     private static final int RELAY = 1;
 
     /** The match: a Transformer whose field ends at 19 cells, and a relay. */
-    private final World world = new World(createBoard(new UnitStart("solderer", 10, 9), new UnitStart("solderer", 10, 5)));
+    private final World world = new World(createBoard(new UnitStart("solderer", Side.PLAYER, 10, 9),
+                                                      new UnitStart("solderer", Side.PLAYER, 10, 5)));
+    /** What the player has. */
+    private final Colony colony = world.getColony(Side.PLAYER);
     /** The first unit. */
     private final Unit unit = world.getUnit(0);
 
@@ -69,8 +73,8 @@ final class WorldTest
                          List.of(transformer, relay),
                          List.of(new Trace(0.3, new double[] {1.0, 10.0, 2.5, 10.0}),
                                  new Trace(0.3, new double[] {5.5, 9.5, 24.5, 9.5})),
-                         List.of(new Placement(transformer, "transformer", true, 0),
-                                 new Placement(relay, "diode", true, 0)),
+                         List.of(new Placement(transformer, "transformer", Side.PLAYER, 0),
+                                 new Placement(relay, "diode", Side.PLAYER, 0)),
                          List.of(new Source("S", 1.0, 10.0)),
                          List.of(units));
     }
@@ -106,7 +110,7 @@ final class WorldTest
         assertTrue(unit.isControlled());
         assertFalse(unit.isMoving());
         assertEquals(UnitKind.SOLDERER, unit.getKind());
-        assertTrue(world.order(0, 15.2, 9.9));
+        assertTrue(colony.order(0, 15.2, 9.9));
         assertTrue(unit.isMoving());
 
         play(0.5);
@@ -129,7 +133,7 @@ final class WorldTest
     @Test
     void testOrderOutOfField()
     {
-        assertTrue(world.order(0, 35.5, 15.5));
+        assertTrue(colony.order(0, 35.5, 15.5));
         play(8.0);
 
         assertEquals(35.5, unit.getX(), PRECISION);
@@ -137,7 +141,7 @@ final class WorldTest
         assertFalse(unit.isMoving());
         assertFalse(unit.isControlled());
         assertFalse(unit.isDormant());
-        assertFalse(world.order(0, 15.5, 9.5));
+        assertFalse(colony.order(0, 15.5, 9.5));
 
         play(1.0);
 
@@ -151,12 +155,12 @@ final class WorldTest
     @Test
     void testDormantAndCoveredAgain()
     {
-        assertTrue(world.order(0, 27.5, 7.5));
+        assertTrue(colony.order(0, 27.5, 7.5));
         play(5.0);
 
         assertTrue(unit.isControlled());
 
-        world.getGrid().remove(RELAY);
+        colony.getGrid().remove(RELAY);
         play(10.0);
 
         assertFalse(unit.isControlled());
@@ -167,11 +171,11 @@ final class WorldTest
 
         assertTrue(unit.isDormant());
         assertEquals(0.0, unit.getCharge(), PRECISION);
-        assertFalse(world.order(0, 15.5, 9.5));
+        assertFalse(colony.order(0, 15.5, 9.5));
 
-        world.getGrid().place(RELAY, ComponentKind.RELAY);
+        colony.getGrid().place(RELAY, ComponentKind.RELAY);
 
-        assertTrue(world.order(0, 15.5, 9.5));
+        assertTrue(colony.order(0, 15.5, 9.5));
 
         play(1.0);
 
@@ -192,20 +196,20 @@ final class WorldTest
     @Test
     void testFieldLostOnTheWay()
     {
-        assertTrue(world.order(0, 27.5, 7.5));
+        assertTrue(colony.order(0, 27.5, 7.5));
         play(2.5);
-        world.getGrid().remove(RELAY);
+        colony.getGrid().remove(RELAY);
         play(3.0);
 
         assertFalse(unit.isControlled());
         assertEquals(27.5, unit.getX(), PRECISION);
 
         play(Unit.FULL_CHARGE - 3.5);
-        world.getGrid().place(RELAY, ComponentKind.RELAY);
+        colony.getGrid().place(RELAY, ComponentKind.RELAY);
 
-        assertTrue(world.order(0, 45.5, 1.5));
+        assertTrue(colony.order(0, 45.5, 1.5));
 
-        world.getGrid().remove(RELAY);
+        colony.getGrid().remove(RELAY);
         play(3.0);
 
         assertTrue(unit.isDormant());
@@ -220,7 +224,7 @@ final class WorldTest
     @Test
     void testAroundComponents()
     {
-        assertTrue(world.order(0, 1.5, 9.5));
+        assertTrue(colony.order(0, 1.5, 9.5));
         boolean on = false;
         for (int i = 0; i < 6 * Game.RATE; i++)
         {
@@ -232,7 +236,7 @@ final class WorldTest
         assertEquals(1.5, unit.getX(), PRECISION);
         assertEquals(9.5, unit.getY(), PRECISION);
 
-        assertTrue(world.order(0, 5.9, 9.6));
+        assertTrue(colony.order(0, 5.9, 9.6));
         play(6.0);
 
         assertEquals(6.5, unit.getX(), PRECISION);
@@ -245,16 +249,16 @@ final class WorldTest
     @Test
     void testCellsApart()
     {
-        assertTrue(world.order(0, 15.5, 7.5));
-        assertTrue(world.order(1, 15.5, 7.5));
+        assertTrue(colony.order(0, 15.5, 7.5));
+        assertTrue(colony.order(1, 15.5, 7.5));
         play(3.0);
 
         assertEquals(15.5, unit.getX(), PRECISION);
         assertTrue(world.getUnit(1).getX() != unit.getX() || world.getUnit(1).getY() != unit.getY());
-        assertTrue(world.order(1, 15.5, 7.5));
+        assertTrue(colony.order(1, 15.5, 7.5));
         play(1.0);
         assertTrue(world.getUnit(1).getX() != unit.getX() || world.getUnit(1).getY() != unit.getY());
-        assertTrue(world.order(0, 10.2, -9.0));
+        assertTrue(colony.order(0, 10.2, -9.0));
 
         play(3.0);
 
@@ -268,10 +272,10 @@ final class WorldTest
     @Test
     void testOrderToItsCell()
     {
-        assertTrue(world.order(0, 15.5, 9.5));
+        assertTrue(colony.order(0, 15.5, 9.5));
         play(0.25);
 
-        assertTrue(world.order(0, unit.getX(), unit.getY()));
+        assertTrue(colony.order(0, unit.getX(), unit.getY()));
 
         play(1.0);
 
@@ -286,9 +290,9 @@ final class WorldTest
     void testFindUnit()
     {
         assertEquals(2, world.getUnitCount());
-        assertEquals(0, world.findUnit(10.5, 8.0, 5.0));
-        assertEquals(1, world.findUnit(10.5, 7.0, 5.0));
-        assertEquals(World.NONE, world.findUnit(10.5, 7.5, 1.0));
+        assertEquals(0, world.findUnit(Side.PLAYER, 10.5, 8.0, 5.0));
+        assertEquals(1, world.findUnit(Side.PLAYER, 10.5, 7.0, 5.0));
+        assertEquals(World.NONE, world.findUnit(Side.PLAYER, 10.5, 7.5, 1.0));
     }
 
     /**
@@ -304,24 +308,24 @@ final class WorldTest
         final World second = new World(radio);
         for (final World played : List.of(first, second))
         {
-            assertTrue(played.order(0, 45.3, 28.1));
+            assertTrue(played.getColony(Side.PLAYER).order(0, 45.3, 28.1));
             for (int i = 0; i < 2 * Game.RATE; i++)
             {
                 played.update(STEP);
             }
-            assertTrue(played.build(1, relay, ComponentKind.RELAY));
-            assertTrue(played.work(2, chip));
+            assertTrue(played.getColony(Side.PLAYER).build(1, relay, ComponentKind.RELAY));
+            assertTrue(played.getColony(Side.PLAYER).work(2, chip));
             for (int i = 0; i < 12 * Game.RATE; i++)
             {
                 played.update(STEP);
             }
         }
 
-        assertTrue(first.getGrid().isPowered(relay));
-        assertTrue(first.getCopper() > World.START_COPPER - ComponentKind.RELAY.getCost());
-        assertEquals(first.getCopper(), second.getCopper());
+        assertTrue(first.getColony(Side.PLAYER).getGrid().isPowered(relay));
+        assertTrue(first.getColony(Side.PLAYER).getCopper() > Colony.START_COPPER - ComponentKind.RELAY.getCost());
+        assertEquals(first.getColony(Side.PLAYER).getCopper(), second.getColony(Side.PLAYER).getCopper());
         assertEquals(first.getDeposit(chip), second.getDeposit(chip));
-        assertEquals(first.getLoad(), second.getLoad());
+        assertEquals(first.getColony(Side.PLAYER).getLoad(), second.getColony(Side.PLAYER).getLoad());
         for (int i = 0; i < first.getUnitCount(); i++)
         {
             final Unit one = first.getUnit(i);

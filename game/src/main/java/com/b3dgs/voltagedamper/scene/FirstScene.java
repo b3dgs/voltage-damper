@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Pulses;
-import com.b3dgs.voltagedamper.effect.Effects;
-import com.b3dgs.voltagedamper.input.Commander;
+import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.effect.Shaders;
 import com.b3dgs.voltagedamper.input.Controls;
 import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.view.BoardScreen;
@@ -59,7 +59,7 @@ public final class FirstScene implements Scene
     /** The store of the renderer. */
     private final TextureStore store;
     /** The shaders of the game. */
-    private final Effects effects;
+    private final Shaders shaders;
     /** The game resources. */
     private final Resources resources;
     /** The board. */
@@ -69,11 +69,11 @@ public final class FirstScene implements Scene
     /** The view. */
     private final BoardView view;
     /** The match played on the board. */
-    private final World world;
+    private Match match;
+    /** The number of matches played before this one. */
+    private int matches;
     /** The controls of the view. */
     private final Controls controls;
-    /** The orders of the player. */
-    private final Commander commander;
     /** The texts, in the language of the player. */
     private final StringTable strings;
     /** The themes of the colors. */
@@ -100,16 +100,15 @@ public final class FirstScene implements Scene
         platform = context.getPlatform();
         commands = context.getWiring().getCommands();
         store = context.getRenderer().getTextureStore();
-        effects = Effects.register(context.getRenderer());
+        shaders = Shaders.register(context.getRenderer());
         resources = context.getOptions().shaders();
         board = BoardLoader.load(resources, BOARD_NAME);
         pulses = new Pulses(board);
         view = new BoardView(board.width(), board.height());
-        world = new World(board);
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         themes = Themes.load(resources);
         controls = new Controls(resources);
-        commander = new Commander(controls.getInput(), world);
+        match = new Match(board, controls.getInput(), World.SEED);
         context.addInput(controls.getInput());
     }
 
@@ -140,18 +139,20 @@ public final class FirstScene implements Scene
         {
             fitFrame();
             controls.update(view, screen.getHud(), stepSeconds);
-            commander.update(view, screen.getHud(), stepSeconds);
+            match.command(view, screen.getHud(), stepSeconds);
+            if (match.getCommander().isAgain())
+            {
+                restart();
+                refresh();
+            }
             if (controls.takeThemeChange())
             {
                 themeRank = (themeRank + 1) % themes.size();
-                screen.close();
-                screen = null;
-                screen = createScreen();
-                fitFrame();
+                refresh();
             }
         }
-        world.update(stepSeconds);
-        effects.update(world.getBreaker().isTripped(), stepSeconds);
+        match.update(stepSeconds);
+        shaders.update(getWorld().getColony(Side.PLAYER).getBreaker().isTripped(), stepSeconds);
     }
 
     /**
@@ -166,7 +167,7 @@ public final class FirstScene implements Scene
         if (screen != null)
         {
             fitFrame();
-            screen.render(commands, view, pulses, commander.getMarks(), effects, time);
+            screen.render(commands, view, pulses, match.getCommander().getMarks(), shaders, time);
         }
     }
 
@@ -240,7 +241,7 @@ public final class FirstScene implements Scene
      */
     public World getWorld()
     {
-        return world;
+        return match.getWorld();
     }
 
     /**
@@ -250,7 +251,7 @@ public final class FirstScene implements Scene
      */
     public Marks getMarks()
     {
-        return commander.getMarks();
+        return match.getCommander().getMarks();
     }
 
     /**
@@ -264,6 +265,27 @@ public final class FirstScene implements Scene
     }
 
     /**
+     * Start a new match on the same board, with other chances. Nothing of the last one is kept but the theme.
+     */
+    private void restart()
+    {
+        matches++;
+        match = new Match(board, controls.getInput(), World.SEED + matches);
+        view.home();
+    }
+
+    /**
+     * Load again what the board shows, for another match or another theme.
+     */
+    private void refresh()
+    {
+        screen.close();
+        screen = null;
+        screen = createScreen();
+        fitFrame();
+    }
+
+    /**
      * Load what the board shows in the current theme.
      * 
      * @return What the board shows.
@@ -273,7 +295,7 @@ public final class FirstScene implements Scene
         final BoardScreen created = new BoardScreen(resources,
                                                     store,
                                                     board,
-                                                    world,
+                                                    match.getWorld(),
                                                     themes.get(themeRank),
                                                     themes.get((themeRank + 1) % themes.size()),
                                                     strings);
