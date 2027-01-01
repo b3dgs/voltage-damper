@@ -89,6 +89,10 @@ for control of the circuit. Units obey only inside the field of a powered compon
   repository. The board is seen from straight above, with relief under the lights: components have normal maps,
   under a key light that drifts and the lights of play.
 
+- **REQ-38 An interface of small displays.** The interface looks like micro-electronics: small displays of light-emitting
+  diodes, numbers of seven segments in a dark case, in the color with the best contrast against the color of the
+  board.
+
 ### Opponents
 
 - **REQ-40 Computer opponent.** The first opponent is a computer player, on the same rules as the player.

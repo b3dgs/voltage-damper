@@ -16,7 +16,6 @@
  */
 package com.b3dgs.voltagedamper.view;
 
-import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Board;
@@ -25,8 +24,8 @@ import com.b3dgs.voltagedamper.world.World;
 
 /**
  * The interface over the board, at the same size on the frame whatever the zoom: the small map of the board with its
- * units and the frame of the view, which a pointer moves, the gauge of the zoom, and the button that changes the
- * theme, in the color of the next one. Its sizes are those of a frame
+ * units and the frame of the view, which a pointer moves, the gauge of the zoom, and the key that changes the
+ * theme, in the colors of the next one, all in the cases of small displays. Its sizes are those of a frame
  * {@value BoardView#REFERENCE_HEIGHT} pixels high, and grow with the frame.
  */
 public final class Hud
@@ -38,13 +37,19 @@ public final class Hud
     /** Distance from the edges of the frame, in reference pixels. */
     private static final double EDGE = 14.0;
     /** Space between a panel and what it holds, in reference pixels. */
-    private static final double PADDING = 5.0;
+    private static final double PADDING = Display.BORDER;
     /** Width of the gauge of the zoom, in reference pixels. */
     private static final double GAUGE_WIDTH = 10.0;
     /** Width of the lines, in reference pixels. */
     private static final double LINE = 1.5;
-    /** Color of a panel. */
-    private static final int PANEL = 0xD0101418;
+    /** Segments of the gauge of the zoom. */
+    private static final int SEGMENTS = 20;
+    /** Length of the marks of the default zoom on each side of the gauge, in reference pixels. */
+    private static final double MARK = 4.0;
+    /** Color of the metal of the key of the themes. */
+    private static final int METAL = 0xFF9A9EA6;
+    /** Side of the light of the key of the themes, as a share of the one of the key. */
+    private static final double LIGHT = 0.3;
     /** Color of the frame of the view on the map. */
     private static final int FRAME = 0xFFFFFFFF;
     /** Side of the button of the themes, in reference pixels: what a finger needs. */
@@ -64,10 +69,12 @@ public final class Hud
     private final BoardTextures textures;
     /** The shapes. */
     private final Shapes shapes;
-    /** The theme of the colors. */
-    private final Theme theme;
+    /** The color of the lit segments. */
+    private final int lit;
     /** The theme the button changes to. */
     private final Theme next;
+    /** The painter of the displays. */
+    private final Display display;
     /** The place of the button of the reset. */
     private final ResetButton reset = new ResetButton();
     /** The left of the button of the themes on the frame, in pixels. */
@@ -102,7 +109,8 @@ public final class Hud
         this.world = world;
         this.textures = textures;
         this.shapes = shapes;
-        this.theme = theme;
+        display = new Display(textures, shapes, LAYER);
+        lit = Theme.opaque(theme.display());
         this.next = next;
         resize(REFERENCE_WIDTH, BoardView.REFERENCE_HEIGHT);
     }
@@ -204,9 +212,7 @@ public final class Hud
     public void render(CommandBuffer commands, BoardView view)
     {
         final double pad = PADDING * unit;
-        shapes.layer(LAYER).blend(BlendMode.NORMAL).width((float) (LINE * unit));
-        final double panelHeight = mapHeight + 2.0 * pad;
-        panel(commands, mapX - pad, mapY - pad, mapWidth + 2.0 * pad, panelHeight);
+        display.renderCase(commands, mapX - pad, mapY - pad, mapWidth + 2.0 * pad, mapHeight + 2.0 * pad, unit);
         commands.add(textures.getMap(),
                      0,
                      0,
@@ -234,48 +240,59 @@ public final class Hud
         final double bottom = Math.min(mapY + mapHeight,
                                        mapY + (board.height() - view.getCenterY() + view.getCellsHigh() / 2.0) * cell);
         shapes.color(FRAME)
+              .width((float) (LINE * unit))
               .rectangle(commands, (float) left, (float) top, (float) (right - left), (float) (bottom - top));
-
-        final double gaugeX = mapX + mapWidth + (PADDING + EDGE) * unit;
-        final double gaugeWidth = GAUGE_WIDTH * unit;
-        panel(commands, gaugeX - pad, mapY - pad, gaugeWidth + 2.0 * pad, panelHeight);
-        final double range = Math.log(BoardView.MAX_ZOOM / view.getMinimumZoom());
-        final double level = Math.log(view.getZoom() / view.getMinimumZoom()) / range * mapHeight;
-        final double marked = Math.log(BoardView.DEFAULT_ZOOM / view.getMinimumZoom()) / range;
-        final double mark = mapY + mapHeight - marked * mapHeight;
-        shapes.color(Theme.opaque(theme.signal()))
-              .fillRectangle(commands,
-                             (float) gaugeX,
-                             (float) (mapY + mapHeight - level),
-                             (float) gaugeWidth,
-                             (float) level);
-        shapes.color(Theme.opaque(theme.power()))
-              .line(commands, (float) (gaugeX - pad), (float) mark, (float) (gaugeX + gaugeWidth + pad), (float) mark);
-
-        final double button = BUTTON * unit;
-        final double inner = button - 2.0 * (pad + pad);
-        panel(commands, buttonX, buttonY, button, button);
-        shapes.color(Theme.opaque(next.mask()))
-              .fillRectangle(commands,
-                             (float) (buttonX + pad + pad),
-                             (float) (buttonY + pad + pad),
-                             (float) inner,
-                             (float) inner);
+        renderGauge(commands, view);
+        renderKey(commands);
     }
 
     /**
-     * Add a panel: its background and its border.
+     * Add the gauge of the zoom, with the marks of the default one.
      * 
      * @param commands The commands of the frame.
-     * @param x The left, in pixels.
-     * @param y The top, in pixels.
-     * @param width The width, in pixels.
-     * @param height The height, in pixels.
+     * @param view The view.
      */
-    private void panel(CommandBuffer commands, double x, double y, double width, double height)
+    private void renderGauge(CommandBuffer commands, BoardView view)
     {
-        shapes.color(PANEL).fillRectangle(commands, (float) x, (float) y, (float) width, (float) height);
-        shapes.color(Theme.opaque(theme.accent()))
-              .rectangle(commands, (float) x, (float) y, (float) width, (float) height);
+        final double pad = PADDING * unit;
+        final double gaugeX = mapX + mapWidth + (PADDING + EDGE) * unit;
+        final double gaugeWidth = GAUGE_WIDTH * unit;
+        display.renderCase(commands, gaugeX - pad, mapY - pad, gaugeWidth + 2.0 * pad, mapHeight + 2.0 * pad, unit);
+        final double range = Math.log(BoardView.MAX_ZOOM / view.getMinimumZoom());
+        final double level = Math.log(view.getZoom() / view.getMinimumZoom()) / range;
+        final double marked = Math.log(BoardView.DEFAULT_ZOOM / view.getMinimumZoom()) / range;
+        final double mark = mapY + mapHeight - marked * mapHeight;
+        display.renderBar(commands,
+                          gaugeX,
+                          mapY,
+                          gaugeWidth,
+                          mapHeight,
+                          SEGMENTS,
+                          Math.max(1, (int) Math.round(level * SEGMENTS)),
+                          0,
+                          lit);
+        final double length = MARK * unit;
+        final double thick = LINE * unit;
+        display.fill(commands, Display.PRINTED, gaugeX - pad, mark - thick / 2.0, length, thick);
+        display.fill(commands, Display.PRINTED, gaugeX + gaugeWidth + pad - length, mark - thick / 2.0, length, thick);
+    }
+
+    /**
+     * Add the key of the themes: a small board with its light, in the colors of the next theme.
+     * 
+     * @param commands The commands of the frame.
+     */
+    private void renderKey(CommandBuffer commands)
+    {
+        final double pad = PADDING * unit;
+        final double button = BUTTON * unit;
+        final double inner = button - 2.0 * (pad + pad);
+        final double light = inner * LIGHT;
+        final double place = (button - light) / 2.0;
+        display.renderCase(commands, buttonX, buttonY, button, button, unit);
+        display.fill(commands, METAL, buttonX + pad, buttonY + pad, button - 2.0 * pad, button - 2.0 * pad);
+        display.fill(commands, Theme.opaque(next.mask()), buttonX + pad + pad, buttonY + pad + pad, inner, inner);
+        final int color = Theme.opaque(next.display());
+        display.renderLight(commands, buttonX + place, buttonY + place, light, light, color, true);
     }
 }

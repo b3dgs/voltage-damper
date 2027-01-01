@@ -23,11 +23,11 @@ package com.b3dgs.voltagedamper.view;
 final class ResetButton
 {
     /** Distance from the top of the frame, in reference pixels: what the counters take. */
-    private static final double TOP = 58.0;
+    private static final double TOP = 70.0;
     /** Width, in reference pixels. */
-    private static final double WIDTH = 240.0;
+    private static final double WIDTH = 250.0;
     /** Height, in reference pixels. */
-    private static final double HEIGHT = 46.0;
+    private static final double HEIGHT = 48.0;
 
     /** Pixels of the frame per reference pixel. */
     private double unit = 1.0;

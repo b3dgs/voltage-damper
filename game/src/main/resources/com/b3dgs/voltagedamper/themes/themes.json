@@ -13,7 +13,8 @@
       "lamp": "#fff4e0",
       "power": "#ffb040",
       "signal": "#50e0ff",
-      "accent": "#d6ac4a"
+      "accent": "#d6ac4a",
+      "display": "#ff9a1e"
     },
     {
       "name": "blue",
@@ -26,7 +27,8 @@
       "lamp": "#fff0dc",
       "power": "#ffb040",
       "signal": "#7dffb4",
-      "accent": "#c8d2e0"
+      "accent": "#c8d2e0",
+      "display": "#ffd83a"
     },
     {
       "name": "red",
@@ -39,7 +41,8 @@
       "lamp": "#fff6e8",
       "power": "#ffe070",
       "signal": "#60e8ff",
-      "accent": "#e8c878"
+      "accent": "#e8c878",
+      "display": "#4dff9a"
     }
   ]
 }
