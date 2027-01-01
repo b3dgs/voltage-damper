@@ -45,7 +45,7 @@ final class ThemesTest
     private static final String THEME = "{\"name\":\"one\",\"mask\":\"";
     /** The end of a theme, from the color of its mask. */
     private static final String COLORS = "\",\"bench\":\"#000002\",\"ambient\":\"#000003\",\"lamp\":\"#000004\","
-                                         + "\"power\":\"#000005\",\"signal\":\"#000006\",\"accent\":\"#0000ff\"}";
+                                         + "\"power\":\"#000005\",\"signal\":\"#000006\",\"accent\":\"#0000ff\",\"display\":\"#000007\"}";
 
     /**
      * Load themes written in memory.
@@ -100,7 +100,7 @@ final class ThemesTest
     {
         final Theme theme = load(START + THEME + "#0a0B0c" + COLORS + END).get(0);
 
-        assertEquals(new Theme("one", 0x0A0B0C, 2, 3, 4, 5, 6, 0xFF), theme);
+        assertEquals(new Theme("one", 0x0A0B0C, 2, 3, 4, 5, 6, 0xFF, 7), theme);
         assertEquals(0xFF0A0B0C, Theme.opaque(theme.mask()));
     }
 

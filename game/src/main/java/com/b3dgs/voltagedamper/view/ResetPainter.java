@@ -27,46 +27,50 @@ import com.b3dgs.voltagedamper.world.Breaker;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * Draws the button that resets what an overload tripped, while something is: the seconds left in the dark and a bar
- * that fills with them, then the reset, which beats until it is pressed.
+ * Draws the button that resets what an overload tripped, while something is: a display with the seconds left in the
+ * dark and a bar of segments that fills with them, then a lit key, which beats until it is pressed.
  */
 final class ResetPainter
 {
-    /** Color of the button while it waits. */
-    private static final int PANEL = 0xF0301010;
-    /** Color of the button that can be pressed. */
-    private static final int READY = 0xFFFFB030;
-    /** Color of the letters on the button that can be pressed. */
-    private static final int ON_READY = 0xFF2A1408;
-    /** Color of the beat of the button. */
+    /** Color of the letters on the key. */
+    private static final int ON_READY = 0xFF140A04;
+    /** Color of the beat of the key. */
     private static final int BEAT = 0xFFFFFFFF;
     /** Strongest opacity of the beat. */
     private static final double BEAT_ALPHA = 0.35;
     /** Turn of the beat, in degrees per second. */
     private static final double BEAT_TURN = 360.0;
     /** Height of the letters, in reference pixels. */
-    private static final double LETTERS = 18.0;
+    private static final double LETTERS = 16.0;
+    /** Top of what is written while the button waits, in reference pixels. */
+    private static final double TEXT_TOP = 10.0;
+    /** Height of the digit, in reference pixels. */
+    private static final double DIGITS = 20.0;
+    /** Space between the word and the digit, in reference pixels. */
+    private static final double SPACE = 14.0;
+    /** Space around the bar, in reference pixels. */
+    private static final double PADDING = 9.0;
+    /** Top of the bar, in reference pixels. */
+    private static final double BAR_TOP = 34.0;
     /** Height of the bar, in reference pixels. */
-    private static final double BAR = 5.0;
-    /** Width of the lines, in reference pixels. */
-    private static final double LINE = 2.0;
+    private static final double BAR = 4.0;
 
     /** The breaker. */
     private final Breaker breaker;
+    /** The painter of the display. */
+    private final Display display;
     /** The shapes. */
     private final Shapes shapes;
     /** The font. */
     private final StrokeFont font;
-    /** The texts. */
-    private final StringTable strings;
     /** The button. */
     private final ResetButton button;
+    /** The color of the key. */
+    private final int lit;
     /** The text of the button that can be pressed. */
     private final String reset;
     /** The text of the button that waits. */
-    private final StringBuilder text = new StringBuilder();
-    /** The seconds that are written. */
-    private int seconds = -1;
+    private final String overload;
 
     /**
      * Create the painter.
@@ -75,16 +79,19 @@ final class ResetPainter
      * @param textures The textures, with the shapes and the font.
      * @param strings The texts.
      * @param button The button.
+     * @param lit The color of the key.
      */
-    ResetPainter(World world, BoardTextures textures, StringTable strings, ResetButton button)
+    ResetPainter(World world, BoardTextures textures, StringTable strings, ResetButton button, int lit)
     {
         super();
-        this.strings = strings;
         this.button = button;
+        this.lit = lit;
         breaker = world.getColony(Side.PLAYER).getBreaker();
+        display = new Display(textures, textures.getShapes(), Hud.LAYER);
         shapes = textures.getShapes();
         font = textures.getFont();
         reset = strings.get(Strings.RESET);
+        overload = strings.get(Strings.OVERLOAD);
     }
 
     /**
@@ -97,68 +104,82 @@ final class ResetPainter
     {
         if (breaker.isTripped())
         {
-            final boolean ready = breaker.isReady();
-            shapes.layer(Hud.LAYER).blend(BlendMode.NORMAL).color(ready ? READY : PANEL);
-            fill(commands, button.getWidth(), button.getHeight(), button.getY());
-            if (ready)
+            display.renderCase(commands,
+                               button.getX(),
+                               button.getY(),
+                               button.getWidth(),
+                               button.getHeight(),
+                               button.getUnit());
+            if (breaker.isReady())
             {
-                shapes.color(BEAT);
-                fill(commands, button.getWidth(), button.getHeight(), button.getY());
-                commands.alpha((float) (BEAT_ALPHA * (1.0 + Angles.sin(time * BEAT_TURN)) / 2.0));
+                renderKey(commands, time);
             }
             else
             {
-                final double bar = BAR * button.getUnit();
-                shapes.color(Counters.MISSING);
-                fill(commands,
-                     button.getWidth() * (1.0 - breaker.getDark() / Breaker.DARK_TIME),
-                     bar,
-                     button.getY() + button.getHeight() - bar);
-                write();
+                renderWait(commands);
             }
-            shapes.color(ready ? READY : Counters.MISSING)
-                  .width((float) (LINE * button.getUnit()))
-                  .rectangle(commands,
-                             (float) button.getX(),
-                             (float) button.getY(),
-                             (float) button.getWidth(),
-                             (float) button.getHeight());
-            final CharSequence shown = ready ? reset : text;
-            final double size = LETTERS * button.getUnit();
-            shapes.color(ready ? ON_READY : Counters.MISSING);
-            font.draw(commands,
-                      shapes,
-                      shown,
-                      button.getX() + (button.getWidth() - font.getWidth(shown, size)) / 2.0,
-                      button.getY() + (button.getHeight() - size) / 2.0,
-                      size);
         }
     }
 
     /**
-     * Write the seconds left when they changed.
-     */
-    private void write()
-    {
-        final int left = (int) Math.ceil(breaker.getDark());
-        if (seconds != left)
-        {
-            seconds = left;
-            text.setLength(0);
-            strings.append(text, Strings.OVERLOAD, Integer.toString(left));
-        }
-    }
-
-    /**
-     * Add a filled rectangle from the left of the button.
+     * Add the key that can be pressed.
      * 
      * @param commands The commands of the frame.
-     * @param width Its width, in pixels.
-     * @param height Its height, in pixels.
-     * @param top Its top, in pixels.
+     * @param time The simulated time, in seconds.
      */
-    private void fill(CommandBuffer commands, double width, double height, double top)
+    private void renderKey(CommandBuffer commands, double time)
     {
-        shapes.fillRectangle(commands, (float) button.getX(), (float) top, (float) width, (float) height);
+        final double border = Display.BORDER * button.getUnit();
+        final double x = button.getX() + border;
+        final double y = button.getY() + border;
+        final double width = button.getWidth() - 2.0 * border;
+        final double height = button.getHeight() - 2.0 * border;
+        final double centerX = x + width / 2.0;
+        final double centerY = y + height / 2.0;
+        display.fill(commands, lit, x, y, width, height);
+        display.fill(commands, BEAT, x, y, width, height);
+        commands.alpha((float) (BEAT_ALPHA * (1.0 + Angles.sin(time * BEAT_TURN)) / 2.0));
+        display.renderGlow(commands, centerX, centerY, width + width / 2.0, height * 2.0, lit);
+        final double size = LETTERS * button.getUnit();
+        shapes.blend(BlendMode.NORMAL).color(ON_READY);
+        font.draw(commands, shapes, reset, centerX - font.getWidth(reset, size) / 2.0, centerY - size / 2.0, size);
+    }
+
+    /**
+     * Add the display of the seconds left.
+     * 
+     * @param commands The commands of the frame.
+     */
+    private void renderWait(CommandBuffer commands)
+    {
+        final double unit = button.getUnit();
+        final double size = LETTERS * unit;
+        final double digits = DIGITS * unit;
+        final double word = font.getWidth(overload, size);
+        final double left = button.getX()
+                            + (button.getWidth() - word - SPACE * unit - Display.getWidth(1, digits)) / 2.0;
+        final double top = button.getY() + TEXT_TOP * unit;
+        shapes.color(Display.ALERT);
+        font.draw(commands, shapes, overload, left, top + (digits - size) / 2.0, size);
+        display.renderGlow(commands, left + word / 2.0, top + digits / 2.0, word + digits, digits * 2.0, Display.ALERT);
+        display.renderNumber(commands,
+                             (int) Math.ceil(breaker.getDark()),
+                             1,
+                             0,
+                             left + word + SPACE * unit,
+                             top,
+                             digits,
+                             Display.ALERT);
+        final int seconds = (int) Breaker.DARK_TIME;
+        final double around = (Display.BORDER + PADDING) * unit;
+        display.renderBar(commands,
+                          button.getX() + around,
+                          button.getY() + BAR_TOP * unit,
+                          button.getWidth() - 2.0 * around,
+                          BAR * unit,
+                          seconds,
+                          Display.getLit(1.0 - breaker.getDark() / Breaker.DARK_TIME, seconds),
+                          seconds,
+                          Display.ALERT);
     }
 }

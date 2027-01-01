@@ -34,8 +34,6 @@ final class OrderPainter
     private final ResetPainter reset;
     /** The painter of the end of the match. */
     private final OutcomePainter outcome;
-    /** The color of the borders. */
-    private final int accent;
 
     /**
      * Create the painter.
@@ -44,15 +42,15 @@ final class OrderPainter
      * @param textures The textures, with the shapes and the font.
      * @param strings The texts.
      * @param button The button that resets.
-     * @param accent The color of the borders.
+     * @param theme The theme of the colors.
      */
-    OrderPainter(World world, BoardTextures textures, StringTable strings, ResetButton button, int accent)
+    OrderPainter(World world, BoardTextures textures, StringTable strings, ResetButton button, Theme theme)
     {
         super();
-        this.accent = accent;
-        counters = new Counters(world, textures, strings);
-        ring = new RingPainter(world, textures, strings);
-        reset = new ResetPainter(world, textures, strings, button);
+        final int lit = Theme.opaque(theme.display());
+        counters = new Counters(world, textures, strings, lit);
+        ring = new RingPainter(world, textures, strings, theme);
+        reset = new ResetPainter(world, textures, strings, button, lit);
         outcome = new OutcomePainter(world, textures, strings);
     }
 
@@ -66,9 +64,9 @@ final class OrderPainter
      */
     void render(CommandBuffer commands, BoardView view, Marks marks, double time)
     {
-        counters.render(commands, view, marks, accent);
+        counters.render(commands, view, marks);
         reset.render(commands, time);
-        ring.render(commands, marks.getRing(), accent);
+        ring.render(commands, marks.getRing());
         outcome.render(commands, view);
     }
 }

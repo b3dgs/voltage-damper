@@ -34,9 +34,11 @@ public final class Strings
     public static final String REFERENCE = "en";
     /** The languages of the game, the reference first. */
     public static final List<String> LANGUAGES = List.of(REFERENCE, "fr", "es", "de", "pt", "it");
-    /** Key of the current: the whole amperes of the load, its tenths, then the amperes of the supply. */
+    /** Key of the name of the copper. */
+    public static final String COPPER = "hud.copper";
+    /** Key of the name of the current. */
     public static final String CURRENT = "hud.current";
-    /** Key of the overload: the seconds left in the dark. */
+    /** Key of the overload. */
     public static final String OVERLOAD = "hud.overload";
     /** Key of the reset. */
     public static final String RESET = "hud.reset";

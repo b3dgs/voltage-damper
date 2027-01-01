@@ -4,8 +4,9 @@
   "language": "de",
   "strings": {
     "game.title": "Voltage Damper",
-    "hud.current": "{0},{1} / {2} A",
-    "hud.overload": "Überlast {0}",
+    "hud.copper": "Kupfer",
+    "hud.current": "Strom",
+    "hud.overload": "Überlast",
     "hud.reset": "Neustart",
     "part.transformer": "Transformator",
     "part.diode": "Relaisdiode",

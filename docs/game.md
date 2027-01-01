@@ -61,7 +61,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
 | `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
 | `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the fields of power (`FieldPainter`, `FieldEdge`) in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its letters (`StrokeFont`), all held by `BoardScreen` | `board`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the fields of power (`FieldPainter`, `FieldEdge`) in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `board`, `roster`, `power`, `world`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
@@ -130,11 +130,19 @@ shows only on a trace where the current runs, between two powered components or 
 
 A theme gives the board its colors: `themes/themes.json`, format `game.themes`, lists them (green, blue and red), the default one first,
 each with the colors of its pictures (`mask`, `copper`, `silk`, and `finish`, `tin` or `gold`, for the bare metal),
-of its lights (`bench`, `ambient`, `lamp`, `power` and `signal` for the pulses) and of the borders of the interface
-(`accent`). The board has its squares and its small map drawn once for each theme; the normal maps and the components
-are the same for all. The scene starts in the first theme and the player goes to the next one, the pictures of the
-board loaded again; the button of the interface shows the color of the mask of the next theme. The field of power, the
+of its lights (`bench`, `ambient`, `lamp`, `power` and `signal` for the pulses), of the borders of the choices
+(`accent`) and of what the displays of the interface light (`display`). The board has its squares and its small map
+drawn once for each theme; the normal maps and the components are the same for all. The scene starts in the first theme and the player goes to the next one, the pictures of the
+board loaded again; the key of the interface shows the mask and the light of the next theme. The field of power, the
 units and the marks keep their colors in every theme.
+
+The interface is made of small displays of light-emitting diodes (`Display`): cases with a dark window, numbers of seven
+segments whose unlit segments stay faintly visible, bars of segments, and names printed in white. The copper, the
+current, the copper left in a chip and the costs of the ring are such numbers, and the gauge of the zoom is a bar. What is
+lit has the color of the theme the most opposite to the mask of the board: amber on green, yellow on blue, green on red.
+`DisplayTest` holds the contrasts: 7 to 1 on the window, 3 to 1 on the mask, and hues 120 degrees apart. Red is kept
+for the alerts, in every theme: a current from 90 % of the supply, copper missing for an order, an overload. A number too
+large for its digits shows the largest they can: 99999 copper, 99.9 A drawn, 99 A given.
 
 The controls are the actions of `Controls`, bound in `input/controls.json`:
 
@@ -216,8 +224,8 @@ values of `ComponentKind` and `UnitKind`, the one place of each. Each player sta
   none goes to it any more; one that was begun waits for a Solderer ordered on it.
 - **Units.** A Microprocessor makes up to 5 units ordered in advance, one after the other, each paid when ordered. It
   waits without power. A unit comes out along it, in the field of power if there is a place there.
-- **Current.** The counter shows the current drawn against the one the powered Transformers give, with a bar: amber from
-  90 %. A unit in the field draws from the component whose field feeds it, the nearest one; a unit out of the field
+- **Current.** The display shows the current drawn against the one the powered Transformers give, with a bar of ten
+  segments: from 90 % its last one lights, and the current is red. A unit in the field draws from the component whose field feeds it, the nearest one; a unit out of the field
   draws nothing, it lives on its charge.
 
 Copper and milliamperes are counted in whole numbers, so that every system counts the same.
@@ -413,7 +421,7 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
   `game.font` and `game.themes`: it checks
   them as JSON only.
 - The chosen theme is not saved,
-  the button of the themes is a bare square of color until the game has its menus, and whether a theme belongs to the
+  the key of the themes stands on the interface until the game has its menus, and whether a theme belongs to the
   player, to a board or to a side of a match is open.
 - The small soldered components of the decor block nothing, so a unit walks over them: whether the decor stays flat,
   or blocks as a component does, is open.

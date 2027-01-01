@@ -67,7 +67,9 @@ final class SitePainter
     private static final double GAUGE = 0.16;
     /** Distance from a footprint up to its gauge, in cells. */
     private static final double GAUGE_UP = 0.3;
-    /** Height of the letters of the copper left, in cells. */
+    /** Digits of the copper left. */
+    private static final int DIGITS = 5;
+    /** Height of the digits of the copper left, in cells. */
     private static final double LETTERS = 0.55;
     /** Distance from the bottom of a chip up to its number, in cells. */
     private static final double COPPER_UP = 1.1;
@@ -96,23 +98,25 @@ final class SitePainter
     private final Colony player;
     /** The painters of the lights of the components of each player. */
     private final LampPainter[] lamps;
-    /** The font. */
-    private final StrokeFont font;
-    /** The number being written. */
-    private final StringBuilder number = new StringBuilder();
+    /** The painter of the copper left. */
+    private final Display display;
+    /** The color of the lit segments. */
+    private final int lit;
 
     /**
      * Create the painter.
      * 
      * @param world The match.
-     * @param textures The textures, with the shapes and the font.
+     * @param textures The textures, with the shapes and the glow.
+     * @param theme The theme of the colors.
      */
-    SitePainter(World world, BoardTextures textures)
+    SitePainter(World world, BoardTextures textures, Theme theme)
     {
         super();
         this.world = world;
         this.textures = textures;
-        font = textures.getFont();
+        display = new Display(textures, textures.getShapes(), BoardPainter.LAYER_MARKS);
+        lit = Theme.opaque(theme.display());
         shapes = textures.getShapes();
         player = world.getColony(Side.PLAYER);
         lamps = new LampPainter[] {new LampPainter(player, textures),
@@ -276,15 +280,14 @@ final class SitePainter
     private void renderCopper(CommandBuffer commands, BoardView view, Footprint footprint, int copper)
     {
         final double size = LETTERS * BoardView.ART;
-        number.setLength(0);
-        number.append(copper);
-        shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL).color(Counters.COPPER);
-        font.draw(commands,
-                  shapes,
-                  number,
-                  view.toViewX(footprint.getCenterX()) - font.getWidth(number, size) / 2.0,
-                  view.toViewY(footprint.y() + COPPER_UP) - size / 2.0,
-                  size);
+        display.renderNumber(commands,
+                             copper,
+                             DIGITS,
+                             0,
+                             view.toViewX(footprint.getCenterX()) - Display.getWidth(DIGITS, size) / 2.0,
+                             view.toViewY(footprint.y() + COPPER_UP) - size / 2.0,
+                             size,
+                             lit);
     }
 
     /**

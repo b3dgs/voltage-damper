@@ -58,7 +58,7 @@ final class BoardScreenTest
 {
     /** The theme of the tests, the default one of the game. */
     private static final Theme THEME = new Theme("green", 0x0D5238, 0x1B1F26, 0x747C88, 0xFFF4E0, 0xFFB040, 0x50E0FF,
-                                                 0xD6AC4A);
+                                                 0xD6AC4A, 0xFF9A1E);
     /** Precision of a place. */
     private static final double PRECISION = 1.0E-6;
     /** The textures of the board of the game: 6 squares and their relief, the map, the sheet, its relief, the glow, the shapes. */
