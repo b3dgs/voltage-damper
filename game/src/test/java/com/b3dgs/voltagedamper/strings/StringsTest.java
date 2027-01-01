@@ -131,7 +131,10 @@ final class StringsTest
     {
         final StringTable reference = loadFile(Strings.REFERENCE);
         assertTrue(reference.has(Strings.TITLE));
-        assertTrue(reference.has(Strings.CURRENT));
+        for (final String key : List.of(Strings.COPPER, Strings.CURRENT, Strings.OVERLOAD, Strings.RESET))
+        {
+            assertTrue(reference.has(key), key);
+        }
         for (final ComponentKind kind : ComponentKind.values())
         {
             assertTrue(reference.has(Strings.getPartKey(kind.getPart())), kind.getPart());

@@ -53,7 +53,7 @@ final class CommanderTest
 {
     /** The theme of the tests, the default one of the game. */
     private static final Theme THEME = new Theme("green", 0x0D5238, 0x1B1F26, 0x747C88, 0xFFF4E0, 0xFFB040, 0x50E0FF,
-                                                 0xD6AC4A);
+                                                 0xD6AC4A, 0xFF9A1E);
     /** Precision of a place. */
     private static final double PRECISION = 1.0E-6;
     /** Duration of a step, in seconds. */
@@ -629,11 +629,11 @@ final class CommanderTest
         trip();
 
         assertTrue(hud.isOnResetButton(640.0, 80.0));
-        assertTrue(hud.isOnResetButton(520.0, 58.0));
-        assertFalse(hud.isOnResetButton(519.0, 80.0));
-        assertFalse(hud.isOnResetButton(760.0, 80.0));
-        assertFalse(hud.isOnResetButton(640.0, 57.0));
-        assertFalse(hud.isOnResetButton(640.0, 104.0));
+        assertTrue(hud.isOnResetButton(515.0, 70.0));
+        assertFalse(hud.isOnResetButton(514.0, 80.0));
+        assertFalse(hud.isOnResetButton(765.0, 80.0));
+        assertFalse(hud.isOnResetButton(640.0, 69.0));
+        assertFalse(hud.isOnResetButton(640.0, 118.0));
 
         marks.select(0);
         final double x = view.getCenterX();

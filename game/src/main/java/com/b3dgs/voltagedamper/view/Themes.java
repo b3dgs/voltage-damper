@@ -80,7 +80,8 @@ public final class Themes
                                  color(value, "lamp"),
                                  color(value, "power"),
                                  color(value, "signal"),
-                                 color(value, "accent")));
+                                 color(value, "accent"),
+                                 color(value, "display")));
         }
         return List.copyOf(themes);
     }
