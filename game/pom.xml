@@ -18,6 +18,10 @@
         </dependency>
         <dependency>
             <groupId>com.b3dgs.lionengine</groupId>
+            <artifactId>lionengine-pathfinding</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.b3dgs.lionengine</groupId>
             <artifactId>lionengine-test-support</artifactId>
             <scope>test</scope>
         </dependency>

@@ -103,8 +103,26 @@ final class FirstSceneTest
         assertTrue(frame.stream().anyMatch(command -> command.getLayer() == Hud.LAYER));
         final List<RecordedStage> stages = renderer.getStages(renderer.getFrameCount() - 1);
         assertEquals(1, stages.size());
-        assertEquals(BoardPainter.LAYER_PARTS, stages.get(0).layer());
+        assertEquals(BoardPainter.LAYER_UNITS, stages.get(0).layer());
         assertFalse(stages.get(0).lights().isEmpty());
+        launch.close();
+    }
+
+    /**
+     * Test that the match goes on with the steps of the scene: an ordered unit moves.
+     */
+    @Test
+    void testOrder()
+    {
+        launch.start(context -> scene);
+        platform.iterate();
+        final double x = scene.getWorld().getUnit(0).getX();
+
+        assertTrue(scene.getWorld().order(0, x + 3.0, scene.getWorld().getUnit(0).getY()));
+
+        scene.update(STEP);
+
+        assertTrue(scene.getWorld().getUnit(0).getX() > x);
         launch.close();
     }
 

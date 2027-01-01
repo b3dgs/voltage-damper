@@ -43,6 +43,8 @@ final class PulsesTest
                                           List.of(),
                                           List.of(new Trace(0.34, new double[] {1.0, 1.0, 8.0, 1.0}),
                                                   new Trace(0.16, new double[] {2.0, 2.0, 2.0, 6.0})),
+                                          List.of(),
+                                          List.of(),
                                           List.of());
 
     /**

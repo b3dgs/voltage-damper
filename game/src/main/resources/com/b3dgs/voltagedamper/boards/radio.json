@@ -120,15 +120,20 @@
     {"footprint": "R2", "part": "resistor"},
     {"footprint": "D1", "part": "diode"},
     {"footprint": "D2", "part": "diode"},
-    {"footprint": "R3", "part": "resistor"},
+    {"footprint": "R3", "part": "diode"},
     {"footprint": "D3", "part": "diode"},
+    {"footprint": "D4", "part": "diode"},
     {"footprint": "D5", "part": "led"},
     {"footprint": "D6", "part": "diode"},
     {"footprint": "R5", "part": "resistor"},
     {"footprint": "R6", "part": "resistor"},
     {"footprint": "D7", "part": "led"},
     {"footprint": "D9", "part": "led"},
-    {"footprint": "R8", "part": "resistor"},
+    {"footprint": "R8", "part": "diode"},
     {"footprint": "R9", "part": "resistor"}
+  ],
+  "units": [
+    {"kind": "solderer", "x": 14, "y": 18},
+    {"kind": "solderer", "x": 14, "y": 13}
   ]
 }

@@ -21,9 +21,11 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
- * What a board shows on the frame, with what it holds of the renderer: the board under its view, then the interface.
+ * What a board shows on the frame, with what it holds of the renderer: the board under its view with its
+ * units and the field of power, then the interface.
  * Its owner closes it.
  */
 public final class BoardScreen implements AutoCloseable
@@ -32,6 +34,10 @@ public final class BoardScreen implements AutoCloseable
     private final BoardTextures textures;
     /** The painter of the board. */
     private final BoardPainter painter;
+    /** The painter of the field of power. */
+    private final FieldPainter field;
+    /** The painter of the units. */
+    private final UnitPainter units;
     /** The interface. */
     private final Hud hud;
 
@@ -41,15 +47,30 @@ public final class BoardScreen implements AutoCloseable
      * @param resources The game resources.
      * @param store The store of the renderer.
      * @param board The board.
+     * @param world The match played on it.
      * @throws com.b3dgs.lionengine.DefinitionException If a file is invalid.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a file cannot be read.
      */
-    public BoardScreen(Resources resources, TextureStore store, Board board)
+    public BoardScreen(Resources resources, TextureStore store, Board board, World world)
     {
         super();
         textures = new BoardTextures(resources, store, board);
-        painter = new BoardPainter(board, textures, textures.getShapes());
-        hud = new Hud(board, textures, textures.getShapes());
+        boolean loaded = false;
+        try
+        {
+            painter = new BoardPainter(board, world.getGrid(), textures, textures.getShapes());
+            field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
+            units = new UnitPainter(world, textures, textures.getShapes());
+            hud = new Hud(board, world, textures, textures.getShapes());
+            loaded = true;
+        }
+        finally
+        {
+            if (!loaded)
+            {
+                textures.close();
+            }
+        }
     }
 
     /**
@@ -68,11 +89,16 @@ public final class BoardScreen implements AutoCloseable
      * @param commands The commands of the frame.
      * @param view The view.
      * @param pulses The pulses of current.
+     * @param marks What the player points at.
      * @param time The simulated time, in seconds.
      */
-    public void render(CommandBuffer commands, BoardView view, Pulses pulses, double time)
+    public void render(CommandBuffer commands, BoardView view, Pulses pulses, Marks marks, double time)
     {
+        commands.setViewport(view.getViewport());
         painter.render(commands, view, pulses, time);
+        units.render(commands, view, marks);
+        field.render(commands, view, time);
+        commands.resetViewport();
         hud.render(commands, view);
     }
 
@@ -82,6 +108,7 @@ public final class BoardScreen implements AutoCloseable
     @Override
     public void close()
     {
+        field.close();
         textures.close();
     }
 }

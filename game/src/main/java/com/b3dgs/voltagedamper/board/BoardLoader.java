@@ -128,7 +128,9 @@ public final class BoardLoader
                          root.get("height").asInt(),
                          footprints,
                          traces,
-                         placements);
+                         placements,
+                         StartLoader.readSources(root),
+                         StartLoader.readUnits(root));
     }
 
     /**

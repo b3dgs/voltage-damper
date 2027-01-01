@@ -26,6 +26,7 @@ import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.power.PowerGrid;
 
 /**
  * Draws a board under its view: the bench, the board and its components with their relief, the lights, then the
@@ -35,10 +36,16 @@ public final class BoardPainter
 {
     /** Layer of the board. */
     public static final int LAYER_BOARD = 0;
-    /** Layer of the components, the last one the lights reach. */
+    /** Layer of the components. */
     public static final int LAYER_PARTS = 1;
+    /** Layer of the dark out of the field of power. */
+    public static final int LAYER_FIELD = 2;
+    /** Layer of the units, over the dark so that they are always seen, the last one the lights reach. */
+    public static final int LAYER_UNITS = 3;
     /** Layer of what glows. */
-    public static final int LAYER_GLOW = 2;
+    public static final int LAYER_GLOW = 4;
+    /** Layer of what the player points at. */
+    public static final int LAYER_MARKS = 5;
     /** Color of the bench around the board. */
     private static final int BENCH = 0xFF1B1F26;
     /** Light of the whole scene. */
@@ -112,6 +119,8 @@ public final class BoardPainter
 
     /** The board. */
     private final Board board;
+    /** The grid of power. */
+    private final PowerGrid grid;
     /** The textures. */
     private final BoardTextures textures;
     /** The shapes. */
@@ -123,13 +132,15 @@ public final class BoardPainter
      * Create the painter.
      * 
      * @param board The board.
-     * @param textures Its textures.
+     * @param grid The grid of power, which lights its components.
+     * @param textures The textures of the board.
      * @param shapes The shapes, closed by their owner.
      */
-    public BoardPainter(Board board, BoardTextures textures, Shapes shapes)
+    public BoardPainter(Board board, PowerGrid grid, BoardTextures textures, Shapes shapes)
     {
         super();
         this.board = board;
+        this.grid = grid;
         this.textures = textures;
         this.shapes = shapes;
         final List<Placement> placements = board.placements();
@@ -141,7 +152,7 @@ public final class BoardPainter
     }
 
     /**
-     * Add the board to the commands, under the viewport of the view, and leave the commands without viewport.
+     * Add the board to the commands, whose viewport is the one of the view.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
@@ -150,7 +161,6 @@ public final class BoardPainter
      */
     public void render(CommandBuffer commands, BoardView view, Pulses pulses, double time)
     {
-        commands.setViewport(view.getViewport());
         shapes.color(BENCH).layer(LAYER_BOARD).blend(BlendMode.NORMAL);
         shapes.fillRectangle(commands,
                              0.0F,
@@ -183,16 +193,15 @@ public final class BoardPainter
         light(commands, view, time);
         for (int i = 0; i < pulses.size(); i++)
         {
-            if (pulses.isRunning(i))
+            if (pulses.isRunning(i) && grid.isLive(i))
             {
                 glow(commands, view, pulses, i);
             }
         }
-        commands.resetViewport();
     }
 
     /**
-     * Add the lights: the lamp that drifts over the view, and those of the components that light.
+     * Add the lights: the lamp that drifts over the view, and those of the powered components that light.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
@@ -200,7 +209,7 @@ public final class BoardPainter
      */
     private void light(CommandBuffer commands, BoardView view, double time)
     {
-        commands.lighting(LAYER_PARTS, AMBIENT);
+        commands.lighting(LAYER_UNITS, AMBIENT);
         final double wide = view.getCellsWide() * BoardView.ART;
         final double high = view.getCellsHigh() * BoardView.ART;
         final double radius = Math.max(wide, high) * LAMP_RADIUS;
@@ -216,6 +225,10 @@ public final class BoardPainter
         {
             final Placement placement = placements.get(i);
             final Footprint footprint = placement.footprint();
+            if (!grid.isPowered(i))
+            {
+                continue;
+            }
             if (LED.equals(placement.part()))
             {
                 final double beat = HALF + HALF * Angles.sin(time * LED_BEAT + leds * LED_SHIFT);

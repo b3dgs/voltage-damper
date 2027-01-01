@@ -19,8 +19,8 @@ package com.b3dgs.voltagedamper.board;
 import java.util.List;
 
 /**
- * A board: its size in cells, X to the right and Y up from its bottom left corner, its traces, its footprints and the
- * components standing on them.
+ * A board: its size in cells, X to the right and Y up from its bottom left corner, its traces, its footprints, its
+ * sources, and the components and the units standing on it at the start of a match.
  * 
  * @param name The name, the start of the names of its pictures.
  * @param width The width in cells.
@@ -28,14 +28,16 @@ import java.util.List;
  * @param footprints The footprints.
  * @param traces The traces.
  * @param placements The components in place.
+ * @param sources The sources of power.
+ * @param units The units in place.
  */
 public record Board(String name, int width, int height, List<Footprint> footprints, List<Trace> traces,
-                    List<Placement> placements)
+                    List<Placement> placements, List<Source> sources, List<UnitStart> units)
 {
     /**
      * Create the board.
      * 
-     * @throws IllegalArgumentException If the size is not positive.
+     * @throws IllegalArgumentException If the size is not positive, or a unit stands out of the board.
      */
     public Board
     {
@@ -43,8 +45,17 @@ public record Board(String name, int width, int height, List<Footprint> footprin
         {
             throw new IllegalArgumentException("Invalid board size: " + width + "x" + height);
         }
+        for (final UnitStart unit : units)
+        {
+            if (unit.x() < 0 || unit.x() >= width || unit.y() < 0 || unit.y() >= height)
+            {
+                throw new IllegalArgumentException("Unit out of the board: " + unit);
+            }
+        }
         footprints = List.copyOf(footprints);
         traces = List.copyOf(traces);
         placements = List.copyOf(placements);
+        sources = List.copyOf(sources);
+        units = List.copyOf(units);
     }
 }

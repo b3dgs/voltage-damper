@@ -31,6 +31,7 @@ import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Test {@link Controls}: what each device does to the view.
@@ -49,7 +50,7 @@ final class ControlsTest
     /** The view, on a frame of 1280 by 720. */
     private final BoardView view = new BoardView(board.width(), board.height());
     /** The interface, which needs no picture to place its map. */
-    private final Hud hud = new Hud(board, null, null);
+    private final Hud hud = new Hud(board, new World(board), null, null);
     /** The controls. */
     private final Controls controls = new Controls(resources);
     /** The state of the actions. */
@@ -85,7 +86,7 @@ final class ControlsTest
     @Test
     void testActions()
     {
-        assertEquals(7, Controls.getActions().size());
+        assertEquals(12, Controls.getActions().size());
         assertTrue(Controls.getActions().contains(Controls.PAN_X));
         assertEquals(Controls.getActions(), input.getBindings().getActions());
     }
@@ -134,20 +135,20 @@ final class ControlsTest
     }
 
     /**
-     * Test that the stick and the triggers of a gamepad move and zoom the view.
+     * Test that the right stick and the triggers of a gamepad move and zoom the view.
      */
     @Test
     void testGamepad()
     {
-        input.setAxis(GamepadAxis.LEFT_X, 1.0);
-        input.setAxis(GamepadAxis.LEFT_Y, 1.0);
+        input.setAxis(GamepadAxis.RIGHT_X, 1.0);
+        input.setAxis(GamepadAxis.RIGHT_Y, 1.0);
         step(Game.RATE / 10);
 
         assertTrue(view.getCenterX() > 24.0);
         assertTrue(view.getCenterY() < 16.0);
 
-        input.setAxis(GamepadAxis.LEFT_X, 0.0);
-        input.setAxis(GamepadAxis.LEFT_Y, 0.0);
+        input.setAxis(GamepadAxis.RIGHT_X, 0.0);
+        input.setAxis(GamepadAxis.RIGHT_Y, 0.0);
         input.setAxis(GamepadAxis.RIGHT_TRIGGER, 1.0);
         step(Game.RATE / 10);
 
@@ -204,7 +205,7 @@ final class ControlsTest
         step(1);
         input.setPointer(0, 900.0, 100.0, true);
         step(1);
-        input.press(PointerButton.RIGHT);
+        input.press(PointerButton.MIDDLE);
         step(2);
 
         assertEquals(25.0, view.getCenterX(), PRECISION);
