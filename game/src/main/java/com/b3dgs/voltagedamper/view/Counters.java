@@ -19,8 +19,10 @@ package com.b3dgs.voltagedamper.view;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.world.Breaker;
+import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -69,8 +71,8 @@ final class Counters
     /** The sign of the amperes. */
     private static final String UNIT = "A";
 
-    /** The match. */
-    private final World world;
+    /** What the player has. */
+    private final Colony player;
     /** The painter of the display. */
     private final Display display;
     /** The shapes. */
@@ -101,7 +103,7 @@ final class Counters
     Counters(World world, BoardTextures textures, StringTable strings, int lit)
     {
         super();
-        this.world = world;
+        player = world.getColony(Side.PLAYER);
         this.lit = lit;
         display = new Display(textures, textures.getShapes(), Hud.LAYER);
         shapes = textures.getShapes();
@@ -143,7 +145,7 @@ final class Counters
         final double size = DIGITS * unit;
         print(commands, copperName, copperX, TOP + LETTERS_TOP, LETTERS, unit);
         display.renderNumber(commands,
-                             world.getCopper(),
+                             player.getCopper(),
                              COPPER_DIGITS,
                              0,
                              copperX,
@@ -153,11 +155,11 @@ final class Counters
 
         final double currentX = copperX + (copperWidth + 2.0 * PADDING) * unit;
         final double signs = TOP + DIGITS_TOP + DIGITS - SIGN;
-        final double share = world.getStress();
+        final double share = player.getStress();
         final int color = share >= Breaker.WARNING ? Display.ALERT : lit;
         print(commands, currentName, currentX, TOP + LETTERS_TOP, LETTERS, unit);
         display.renderNumber(commands,
-                             (world.getLoad() + TENTH - 1) / TENTH,
+                             (player.getLoad() + TENTH - 1) / TENTH,
                              LOAD_DIGITS,
                              1,
                              currentX,
@@ -167,7 +169,7 @@ final class Counters
         final double ofX = currentX + (Display.getWidth(LOAD_DIGITS, DIGITS) + SPACE) * unit;
         print(commands, OF, ofX, signs, SIGN, unit);
         final double supplyX = currentX + supplyLeft * unit;
-        display.renderNumber(commands, world.getSupply() / AMPERE, SUPPLY_DIGITS, 0, supplyX, digits, size, lit);
+        display.renderNumber(commands, player.getSupply() / AMPERE, SUPPLY_DIGITS, 0, supplyX, digits, size, lit);
         final double unitX = supplyX + (Display.getWidth(SUPPLY_DIGITS, DIGITS) + SPACE) * unit;
         print(commands, UNIT, unitX, signs, SIGN, unit);
         display.renderBar(commands,

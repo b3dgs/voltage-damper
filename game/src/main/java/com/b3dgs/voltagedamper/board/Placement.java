@@ -21,10 +21,10 @@ package com.b3dgs.voltagedamper.board;
  * 
  * @param footprint The footprint.
  * @param part The name of the component.
- * @param owned <code>true</code> if it is the player's, <code>false</code> if it is a part of the device itself.
+ * @param side Whose it is, <code>null</code> if it is a part of the device itself.
  * @param copper The copper a Smelter can extract from it, 0 for none.
  */
-public record Placement(Footprint footprint, String part, boolean owned, int copper)
+public record Placement(Footprint footprint, String part, Side side, int copper)
 {
     /**
      * Create the placement.

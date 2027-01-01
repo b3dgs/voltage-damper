@@ -1035,15 +1035,121 @@ def smelter():
     return part
 
 
+def static():
+    """Draw the Static, a unit facing right: a dark plate with spikes of tin all around and two prongs that touch."""
+    part = Part(1, 1, turns=True)
+    middle = MARGIN + 0.5 * ART
+    unit = 1.3 * ART
+    spikes = part.layer()
+    for across in (-1, 1):
+        for along in (-0.26, -0.04):
+            spikes.polygon([(middle + (along - 0.07) * unit, middle + across * 0.2 * unit),
+                            (middle + (along + 0.07) * unit, middle + across * 0.2 * unit),
+                            (middle + (along - 0.06) * unit, middle + across * 0.44 * unit)])
+        spikes.polygon([(middle + 0.14 * unit, middle + across * 0.24 * unit),
+                        (middle + 0.18 * unit, middle + across * 0.08 * unit),
+                        (middle + 0.56 * unit, middle + across * 0.15 * unit)])
+    part.add(spikes, TIN, 180, soft=1.5)
+    body = part.layer()
+    body.polygon([(middle - 0.38 * unit, middle - 0.14 * unit), (middle - 0.24 * unit, middle - 0.28 * unit),
+                  (middle + 0.16 * unit, middle - 0.24 * unit), (middle + 0.3 * unit, middle),
+                  (middle + 0.16 * unit, middle + 0.24 * unit), (middle - 0.24 * unit, middle + 0.28 * unit),
+                  (middle - 0.38 * unit, middle + 0.14 * unit)])
+    part.add(body, (58, 54, 70), 225, soft=2.0)
+    core = part.layer()
+    core.polygon([(middle - 0.18 * unit, middle - 0.03 * unit), (middle + 0.02 * unit, middle - 0.15 * unit),
+                  (middle - 0.02 * unit, middle - 0.02 * unit), (middle + 0.14 * unit, middle + 0.02 * unit),
+                  (middle - 0.06 * unit, middle + 0.15 * unit), (middle - 0.02 * unit, middle + 0.02 * unit)])
+    part.add(core, (226, 220, 255), 245, soft=1.0)
+    return part
+
+
+def arc_caster():
+    """Draw the Arc Caster, a unit facing right: a coil of copper on two tracks, with a long rod that ends in a ball."""
+    part = Part(1, 1, turns=True)
+    middle = MARGIN + 0.5 * ART
+    unit = 1.3 * ART
+    tracks = part.layer()
+    for across in (-1, 1):
+        tracks.box(middle - 0.46 * unit, middle + across * 0.25 * unit - 0.08 * unit, 0.66 * unit, 0.16 * unit,
+                   radius=0.07 * unit)
+    part.add(tracks, (38, 40, 46), 165, soft=1.5)
+    rod = part.layer()
+    rod.line([(middle, middle), (middle + 0.46 * unit, middle)], 0.08 * unit)
+    part.add(rod, TIN, 205, soft=1.5)
+    ball = part.layer()
+    ball.circle(middle + 0.48 * unit, middle, 0.1 * unit)
+    part.add(ball, (238, 232, 214), 235, soft=2.0)
+    wire = part.layer()
+    wire.circle(middle - 0.14 * unit, middle, 0.26 * unit)
+    part.add(wire, (186, 110, 48), 225, soft=2.5)
+    turns = part.layer()
+    for rank in range(1, 3):
+        radius = (0.26 - rank * 0.055) * unit
+        turns.draw.ellipse(((middle - 0.14 * unit - radius) * SUPER, (middle - radius) * SUPER,
+                            (middle - 0.14 * unit + radius) * SUPER, (middle + radius) * SUPER), outline=255, width=3)
+    part.add(turns, (240, 164, 84), 232)
+    core = part.layer()
+    core.circle(middle - 0.14 * unit, middle, 0.09 * unit)
+    part.add(core, (226, 220, 255), 250, soft=2.0)
+    return part
+
+
+def spark_gap():
+    """Draw a spark gap: two balls of tin on their rods, face to face on a pale ceramic base."""
+    part = Part(2, 2)
+    center = MARGIN + ART
+    ends = part.layer()
+    for side in (0.06, 1.62):
+        ends.box(MARGIN + side * ART, MARGIN + 0.5 * ART, 0.32 * ART, 1.0 * ART, radius=3)
+    part.add(ends, gradient(part.size, TIN, TIN_DARK), 90, soft=1.5)
+    base = part.layer()
+    base.box(MARGIN + 0.2 * ART, MARGIN + 0.16 * ART, 1.6 * ART, 1.68 * ART, radius=0.2 * ART)
+    part.add(base, (214, 208, 196), 150, soft=2.5)
+    well = part.layer()
+    well.circle(center, center, 0.6 * ART)
+    part.add(well, (52, 50, 62), 160, soft=2.0)
+    rods = part.layer()
+    for across in (-1, 1):
+        rods.line([(center + across * 0.72 * ART, center), (center + across * 0.24 * ART, center)], 0.12 * ART)
+    part.add(rods, GOLD, 200, soft=1.5)
+    balls = part.layer()
+    for across in (-1, 1):
+        balls.circle(center + across * 0.25 * ART, center, 0.17 * ART)
+    part.add(balls, (236, 238, 242), 245, soft=3.0)
+    return part
+
+
+# The disc under a unit and the ring around a selected one: their radius in cells and the opacity of their middle, the
+# width of their edge in pixels, and how many times larger they are drawn to be smooth.
+DISCS = (("side-disc", 0.62, 96), ("ring", 0.8, 0))
+DISC_EDGE = 5
+DISC_SMOOTH = 4
+
 PARTS = (("resistor", resistor), ("diode", diode), ("led", led), ("fuse", fuse), ("capacitor", capacitor),
          ("coil", coil), ("transistor", transistor), ("microprocessor", microprocessor),
-         ("transformer", transformer), ("solderer", solderer), ("smelter", smelter))
+         ("transformer", transformer), ("solderer", solderer), ("smelter", smelter),
+         ("static", static), ("arc-caster", arc_caster), ("spark-gap", spark_gap))
+
+
+def disc(radius, inside):
+    """Draw a disc, white to take any color: its edge, and what the middle keeps of the opacity, from 0 to 255."""
+    side = 2 * math.ceil(radius + DISC_EDGE)
+    big = Image.new("L", (side * DISC_SMOOTH, side * DISC_SMOOTH), 0)
+    middle = side * DISC_SMOOTH / 2
+    draw = ImageDraw.Draw(big)
+    for reach, alpha in ((radius + DISC_EDGE / 2, 255), (radius - DISC_EDGE / 2, inside)):
+        reach *= DISC_SMOOTH
+        draw.ellipse((middle - reach, middle - reach, middle + reach, middle + reach), fill=alpha)
+    alpha = big.resize((side, side), Image.LANCZOS)
+    return Image.merge("RGBA", (*Image.new("RGB", (side, side), (255, 255, 255)).split(), alpha))
 
 
 def part_files():
     """Return the files of the components: their sheet, its relief and the place of each one."""
     drawn = [(name, draw()) for name, draw in PARTS]
-    width = sum(part.size[0] for _, part in drawn)
+    discs = [(name, disc(radius * ART, inside)) for name, radius, inside in DISCS]
+    width = sum(part.size[0] for _, part in drawn) + sum(picture.width for _, picture in discs)
     height = max(part.size[1] for _, part in drawn)
     sheet = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     relief = Image.new("RGBA", (width, height), (128, 128, 255, 0))
@@ -1055,6 +1161,10 @@ def part_files():
         relief.paste(normals, (left, 0))
         places[name] = {"x": left, "y": 0, "width": part.size[0], "height": part.size[1], "cells": list(part.cells)}
         left += part.size[0]
+    for name, picture in discs:
+        sheet.paste(picture, (left, 0))
+        places[name] = {"x": left, "y": 0, "width": picture.width, "height": picture.height, "cells": [1, 1]}
+        left += picture.width
     data = {"format": "game.parts", "version": 1, "art": ART, "margin": MARGIN, "parts": places}
     return {"parts/parts.png": png(sheet), "parts/parts-normal.png": png(relief),
             "parts/parts.json": (json.dumps(data, indent=2) + "\n").encode("utf-8")}, sheet

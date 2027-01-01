@@ -17,12 +17,13 @@
 package com.b3dgs.voltagedamper.world;
 
 import com.b3dgs.lionengine.pathfinding.GridPath;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.roster.UnitKind;
 
 /**
- * A unit: its place, the path of its order, the footprint it works on and its charge. In a field of power it obeys and
- * charges. Out of every field it still belongs to its player: it ends its order, then holds on its charge, then goes
- * dormant where it is until a field covers it again.
+ * A unit: its place, the path of its order, what it works on or fights, its life and its charge. In a field of power
+ * it obeys and charges. Out of every field it still belongs to its player: it ends its order, then holds on its
+ * charge, then goes dormant where it is until a field covers it again.
  */
 public final class Unit
 {
@@ -32,13 +33,17 @@ public final class Unit
     public static final double FULL_CHARGE = 20.0;
     /** Seconds of charge won by each second in a field. */
     public static final double REFILL = 4.0;
-    /** No footprint to work on. */
-    public static final int NONE = -1;
+    /** Nothing to work on. */
+    public static final int NONE = Target.NONE;
     /** The center of a cell. */
     private static final double CENTER = Router.CENTER;
 
     /** What the unit is. */
     private final UnitKind kind;
+    /** Whose it is. */
+    private final Side side;
+    /** What it is at when it fights, <code>null</code> for a unit that does not. */
+    private final Fight fight;
     /** The path of the order, its first cell the one the unit was in. */
     private final GridPath path;
     /** The cell of the path the unit goes to. */
@@ -55,26 +60,34 @@ public final class Unit
     private double charge = FULL_CHARGE;
     /** <code>true</code> in a field of power. */
     private boolean controlled;
-    /** The footprint the unit works on, or goes to for it. */
+    /** What the unit works on, or goes to for it. */
     private int target = NONE;
     /** <code>true</code> if the unit worked in the last step. */
     private boolean working;
     /** The time worked since the last copper came, in seconds. */
     private double beat;
+    /** What is left of the life. */
+    private int life;
+    /** <code>true</code> once it is lost. */
+    private boolean lost;
 
     /**
      * Create the unit at the center of its first cell, fully charged.
      * 
      * @param kind What the unit is.
+     * @param side Whose it is.
      * @param cellX Its cell, horizontally.
      * @param cellY Its cell, vertically.
      * @param cells The number of cells of the board.
      * @param controlled <code>true</code> if it starts in a field of power.
      */
-    Unit(UnitKind kind, int cellX, int cellY, int cells, boolean controlled)
+    Unit(UnitKind kind, Side side, int cellX, int cellY, int cells, boolean controlled)
     {
         super();
         this.kind = kind;
+        this.side = side;
+        fight = kind.getWeapon() == null ? null : new Fight();
+        life = kind.getLife();
         path = new GridPath(cells);
         x = cellX + CENTER;
         y = cellY + CENTER;
@@ -157,13 +170,13 @@ public final class Unit
     }
 
     /**
-     * Give the unit a footprint to work on.
+     * Give the unit something to work on.
      * 
-     * @param footprint The footprint, {@link #NONE} for none.
+     * @param worked The {@link Target}, {@link #NONE} for none.
      */
-    void setTarget(int footprint)
+    void setTarget(int worked)
     {
-        target = footprint;
+        target = worked;
         beat = 0.0;
     }
 
@@ -214,9 +227,85 @@ public final class Unit
     }
 
     /**
-     * Get the footprint the unit works on, or goes to for it.
+     * Take some of the life.
      * 
-     * @return The rank of the footprint, {@link #NONE} if none.
+     * @param damage The damage.
+     */
+    void hurt(int damage)
+    {
+        life = Math.max(0, life - damage);
+    }
+
+    /**
+     * Lose the unit: it stays where it was, and does nothing any more.
+     */
+    void lose()
+    {
+        lost = true;
+        life = 0;
+        working = false;
+        path.clear();
+        next = 0;
+    }
+
+    /**
+     * Get the square of the distance to a place.
+     * 
+     * @param placeX The place, horizontally, in cells.
+     * @param placeY The place, vertically, in cells.
+     * @return The square of the distance, in cells.
+     */
+    double getSquare(double placeX, double placeY)
+    {
+        final double dx = x - placeX;
+        final double dy = y - placeY;
+        return dx * dx + dy * dy;
+    }
+
+    /**
+     * Get whose the unit is.
+     * 
+     * @return The player.
+     */
+    public Side getSide()
+    {
+        return side;
+    }
+
+    /**
+     * Get what the unit is at when it fights.
+     * 
+     * @return The fight, <code>null</code> for a unit that does not.
+     */
+    public Fight getFight()
+    {
+        return fight;
+    }
+
+    /**
+     * Get what is left of the life.
+     * 
+     * @return The share, from 0 to 1.
+     */
+    public double getLife()
+    {
+        return life / (double) kind.getLife();
+    }
+
+    /**
+     * Check if the unit is lost: it is no longer on the board, and only its rank is kept.
+     * 
+     * @return <code>true</code> if it is.
+     */
+    public boolean isLost()
+    {
+        return lost;
+    }
+
+    /**
+     * Get what the unit works on, or goes to for it.
+     * 
+     * @return The {@link Target}, {@link #NONE} if none.
      */
     public int getTarget()
     {

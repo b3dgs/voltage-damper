@@ -109,10 +109,10 @@ final class BoardTest
         assertEquals(48, board.width());
         assertEquals(32, board.height());
         assertEquals(57, board.footprints().size());
-        assertEquals(116, board.traces().size());
+        assertEquals(104, board.traces().size());
         assertFalse(board.placements().isEmpty());
         assertEquals(List.of("BT1", "J1"), board.sources().stream().map(Source::id).toList());
-        assertEquals(3, board.units().size());
+        assertEquals(6, board.units().size());
         for (final Placement placement : board.placements())
         {
             assertTrue(board.footprints().contains(placement.footprint()), placement.part());
@@ -137,7 +137,8 @@ final class BoardTest
                                  + "{\"id\":\"C\",\"size\":\"medium\",\"x\":6,\"y\":2,\"turned\":false},"
                                  + "{\"id\":\"D\",\"size\":\"large\",\"x\":8,\"y\":8}],"
                                  + "\"traces\":[],\"parts\":[{\"footprint\":\"B\",\"part\":\"led\"},"
-                                 + "{\"footprint\":\"D\",\"part\":\"microprocessor\",\"owned\":true,\"copper\":50}]");
+                                 + "{\"footprint\":\"D\",\"part\":\"microprocessor\",\"side\":\"player\","
+                                 + "\"copper\":50}]");
 
         assertEquals(new Footprint("A", 1, 2, FootprintSize.SMALL, false), board.footprints().get(0));
         assertEquals(new Footprint("B", 4, 2, FootprintSize.SMALL, true), board.footprints().get(1));
@@ -145,8 +146,9 @@ final class BoardTest
         assertEquals(new Footprint("D", 8, 8, FootprintSize.LARGE, false), board.footprints().get(3));
         assertEquals(4.5, board.footprints().get(1).getCenterX(), PRECISION);
         assertEquals(3.0, board.footprints().get(1).getCenterY(), PRECISION);
-        assertEquals(List.of(new Placement(board.footprints().get(1), "led", false, 0),
-                             new Placement(board.footprints().get(3), "microprocessor", true, 50)), board.placements());
+        assertEquals(List.of(new Placement(board.footprints().get(1), "led", null, 0),
+                             new Placement(board.footprints().get(3), "microprocessor", Side.PLAYER, 50)),
+                     board.placements());
     }
 
     /**
@@ -159,10 +161,12 @@ final class BoardTest
     {
         final String empty = "\"footprints\":[],\"traces\":[],\"parts\":[]";
         final Board board = load(empty + ",\"sources\":[{\"id\":\"S\",\"x\":2.5,\"y\":3}],"
-                                 + "\"units\":[{\"kind\":\"solderer\",\"x\":4,\"y\":5}]");
+                                 + "\"units\":[{\"kind\":\"solderer\",\"x\":4,\"y\":5},"
+                                 + "{\"kind\":\"smelter\",\"side\":\"opponent\",\"x\":6,\"y\":7}]");
 
         assertEquals(List.of(new Source("S", 2.5, 3.0)), board.sources());
-        assertEquals(List.of(new UnitStart("solderer", 4, 5)), board.units());
+        assertEquals(List.of(new UnitStart("solderer", Side.PLAYER, 4, 5), new UnitStart("smelter", Side.OPPONENT, 6, 7)),
+                     board.units());
 
         final Board without = load(empty);
 
@@ -193,16 +197,16 @@ final class BoardTest
                      () -> load("\"footprints\":[],\"traces\":[{\"width\":0.2,\"points\":[1,2,3]}],\"parts\":[]"));
         assertThrows(IllegalArgumentException.class, () -> createEmpty(0, 1, List.of()));
         assertThrows(IllegalArgumentException.class, () -> createEmpty(1, 0, List.of()));
-        for (final UnitStart out : List.of(new UnitStart("a", -1, 0),
-                                           new UnitStart("a", 1, 0),
-                                           new UnitStart("a", 0, -1),
-                                           new UnitStart("a", 0, 1)))
+        for (final UnitStart out : List.of(new UnitStart("a", Side.PLAYER, -1, 0),
+                                           new UnitStart("a", Side.PLAYER, 1, 0),
+                                           new UnitStart("a", Side.PLAYER, 0, -1),
+                                           new UnitStart("a", Side.PLAYER, 0, 1)))
         {
             final List<UnitStart> units = List.of(out);
             assertThrows(IllegalArgumentException.class, () -> createEmpty(1, 1, units));
         }
         final Footprint alone = new Footprint("A", 1, 2, FootprintSize.SMALL, false);
-        assertThrows(IllegalArgumentException.class, () -> new Placement(alone, "led", false, -1));
+        assertThrows(IllegalArgumentException.class, () -> new Placement(alone, "led", null, -1));
         assertThrows(IllegalArgumentException.class, () -> new Trace(1.0, new double[] {1.0, 2.0}));
     }
 
@@ -243,5 +247,58 @@ final class BoardTest
         final InvocationTargetException exception = assertThrows(InvocationTargetException.class,
                                                                  constructor::newInstance);
         assertInstanceOf(UnsupportedOperationException.class, exception.getCause());
+    }
+
+    /**
+     * Test that the board of the game gives each player the same: what one has, the other has it turned by half a turn
+     * around the center of the board.
+     */
+    @Test
+    void testGameBoardFair()
+    {
+        final Board board = BoardLoader.load(Game.createResources(), "radio");
+        for (final UnitStart unit : board.units())
+        {
+            assertTrue(board.units().contains(new UnitStart(unit.kind(),
+                                                            unit.side().getOther(),
+                                                            board.width() - 1 - unit.x(),
+                                                            board.height() - 1 - unit.y())),
+                       unit.toString());
+        }
+        for (final Placement placement : board.placements())
+        {
+            if (placement.side() != null || placement.copper() > 0)
+            {
+                final Side other = placement.side() == null ? null : placement.side().getOther();
+                assertTrue(board.placements()
+                                .stream()
+                                .anyMatch(twin -> twin.part().equals(placement.part())
+                                                  && twin.side() == other
+                                                  && twin.copper() == placement.copper()
+                                                  && isTurned(board, placement.footprint(), twin.footprint())),
+                           placement.toString());
+            }
+        }
+        for (final Footprint footprint : board.footprints())
+        {
+            assertTrue(board.footprints()
+                            .stream()
+                            .anyMatch(twin -> twin.size() == footprint.size() && isTurned(board, footprint, twin)),
+                       footprint.toString());
+        }
+    }
+
+    /**
+     * Check if a footprint is at the place of another one turned by half a turn around the center of a board.
+     * 
+     * @param board The board.
+     * @param first The first footprint.
+     * @param second The second footprint.
+     * @return <code>true</code> if it is, within a cell and a half.
+     */
+    private static boolean isTurned(Board board, Footprint first, Footprint second)
+    {
+        return Math.abs(first.getCenterX() + second.getCenterX() - board.width()) <= 1.5
+               && Math.abs(first.getCenterY() + second.getCenterY() - board.height()) <= 1.5;
     }
 }

@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.world.Breaker;
 import com.b3dgs.voltagedamper.world.World;
@@ -85,7 +86,7 @@ final class ResetPainter
         super();
         this.button = button;
         this.lit = lit;
-        breaker = world.getBreaker();
+        breaker = world.getColony(Side.PLAYER).getBreaker();
         display = new Display(textures, textures.getShapes(), Hud.LAYER);
         shapes = textures.getShapes();
         font = textures.getFont();

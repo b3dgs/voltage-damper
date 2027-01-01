@@ -15,6 +15,6 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * The board of a match: its data file, its traces, its footprints, and the current that runs in it.
+ * The board of a match: its data file, its two sides, its traces, its footprints, and the current that runs in it.
  */
 package com.b3dgs.voltagedamper.board;

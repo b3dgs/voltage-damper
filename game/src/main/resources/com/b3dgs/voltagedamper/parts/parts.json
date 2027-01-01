@@ -113,6 +113,56 @@
         1,
         1
       ]
+    },
+    "static": {
+      "x": 1888,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "cells": [
+        1,
+        1
+      ]
+    },
+    "arc-caster": {
+      "x": 1984,
+      "y": 0,
+      "width": 96,
+      "height": 96,
+      "cells": [
+        1,
+        1
+      ]
+    },
+    "spark-gap": {
+      "x": 2080,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ]
+    },
+    "side-disc": {
+      "x": 2240,
+      "y": 0,
+      "width": 90,
+      "height": 90,
+      "cells": [
+        1,
+        1
+      ]
+    },
+    "ring": {
+      "x": 2330,
+      "y": 0,
+      "width": 114,
+      "height": 114,
+      "cells": [
+        1,
+        1
+      ]
     }
   }
 }

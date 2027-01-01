@@ -66,6 +66,8 @@ public final class Controls
     public static final Action CANCEL = ACTIONS.digital("cancel");
     /** Arm again what an overload tripped. */
     public static final Action RESET = ACTIONS.digital("reset");
+    /** Select all the units that fight. */
+    public static final Action ARMY = ACTIONS.digital("army");
     /** Go back to the default view. */
     public static final Action HOME = ACTIONS.digital("home");
     /** The file of the bindings. */
@@ -224,7 +226,7 @@ public final class Controls
             dragging = true;
             onMap = hud.isOnMap(x, y);
             final boolean onTheme = hud.isOnThemeButton(x, y);
-            onButton = onTheme || hud.isOnResetButton(x, y);
+            onButton = onTheme || hud.isOnResetButton(x, y) || hud.isOnArmyButton(x, y);
             themeAsked |= onTheme;
         }
         else if (!onMap && !onButton)

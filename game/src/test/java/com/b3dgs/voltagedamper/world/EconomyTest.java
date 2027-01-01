@@ -26,6 +26,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
@@ -73,9 +74,12 @@ final class EconomyTest
 
     /** The match. */
     private final World world = new World(createBoard());
+    /** What the player has. */
+    private final Colony colony = world.getColony(Side.PLAYER);
 
     /**
-     * Create the board of the test.
+     * Create the board of the test. A spare Transformer without current keeps the match going when the other one is taken
+     * away.
      * 
      * @return The board.
      */
@@ -88,22 +92,24 @@ final class EconomyTest
         final Footprint alone = new Footprint("D2", 9, 4, FootprintSize.SMALL, false);
         final Footprint medium = new Footprint("C", 6, 2, FootprintSize.MEDIUM, false);
         final Footprint maker = new Footprint("U2", 2, 14, FootprintSize.LARGE, false);
+        final Footprint spare = new Footprint("T3", 40, 14, FootprintSize.LARGE, false);
         return new Board("test",
                          48,
                          20,
-                         List.of(transformer, small, chip, far, alone, medium, maker),
+                         List.of(transformer, small, chip, far, alone, medium, maker, spare),
                          List.of(new Trace(0.3, new double[] {1.0, 10.0, 2.5, 10.0}),
                                  new Trace(0.3, new double[] {5.5, 9.5, 12.5, 9.5}),
                                  new Trace(0.3, new double[] {47.0, 10.0, 43.5, 10.0}),
                                  new Trace(0.3, new double[] {5.5, 8.5, 6.5, 3.0}),
                                  new Trace(0.3, new double[] {4.0, 11.5, 4.0, 14.5})),
-                         List.of(new Placement(transformer, "transformer", true, 0),
-                                 new Placement(chip, "microprocessor", false, COPPER),
-                                 new Placement(maker, "microprocessor", true, 0)),
+                         List.of(new Placement(transformer, "transformer", Side.PLAYER, 0),
+                                 new Placement(chip, "microprocessor", null, COPPER),
+                                 new Placement(maker, "microprocessor", Side.PLAYER, 0),
+                                 new Placement(spare, "transformer", Side.PLAYER, 0)),
                          List.of(new Source("S", 1.0, 10.0), new Source("S2", 47.0, 10.0)),
-                         List.of(new UnitStart("solderer", 15, 6),
-                                 new UnitStart("solderer", 12, 6),
-                                 new UnitStart("smelter", 9, 12)));
+                         List.of(new UnitStart("solderer", Side.PLAYER, 15, 6),
+                                 new UnitStart("solderer", Side.PLAYER, 12, 6),
+                                 new UnitStart("smelter", Side.PLAYER, 9, 12)));
     }
 
     /**
@@ -135,17 +141,18 @@ final class EconomyTest
     @Test
     void testBuildable()
     {
-        assertTrue(world.isBuildable(SMALL, ComponentKind.RELAY));
-        assertFalse(world.isBuildable(SMALL, ComponentKind.TRANSFORMER));
-        assertFalse(world.isBuildable(ALONE, ComponentKind.RELAY));
-        assertFalse(world.isBuildable(MEDIUM));
-        assertTrue(world.isBuildable(FAR, ComponentKind.TRANSFORMER));
-        assertFalse(world.isBuildable(FAR, ComponentKind.MICROPROCESSOR));
-        assertFalse(world.isBuildable(CHIP));
-        assertFalse(world.isBuildable(TRANSFORMER));
-        assertEquals(List.<Buildable>of(ComponentKind.RELAY, ComponentKind.FUSE), world.getChoices(SMALL));
-        assertEquals(List.<Buildable>of(UnitKind.values()), world.getChoices(MAKER));
-        assertEquals(List.of(), world.getChoices(CHIP));
+        assertTrue(colony.isBuildable(SMALL, ComponentKind.RELAY));
+        assertFalse(colony.isBuildable(SMALL, ComponentKind.TRANSFORMER));
+        assertFalse(colony.isBuildable(ALONE, ComponentKind.RELAY));
+        assertTrue(colony.isBuildable(MEDIUM, ComponentKind.SPARK_GAP));
+        assertFalse(colony.isBuildable(MEDIUM, ComponentKind.RELAY));
+        assertTrue(colony.isBuildable(FAR, ComponentKind.TRANSFORMER));
+        assertFalse(colony.isBuildable(FAR, ComponentKind.MICROPROCESSOR));
+        assertFalse(colony.isBuildable(CHIP));
+        assertFalse(colony.isBuildable(TRANSFORMER));
+        assertEquals(List.<Buildable>of(ComponentKind.RELAY, ComponentKind.FUSE), colony.getChoices(SMALL));
+        assertEquals(List.<Buildable>of(UnitKind.values()), colony.getChoices(MAKER));
+        assertEquals(List.of(), colony.getChoices(CHIP));
     }
 
     /**
@@ -154,11 +161,11 @@ final class EconomyTest
     @Test
     void testBuild()
     {
-        assertTrue(world.build(SOLDERER, SMALL, ComponentKind.RELAY));
-        assertEquals(World.START_COPPER - ComponentKind.RELAY.getCost(), world.getCopper());
+        assertTrue(colony.build(SOLDERER, SMALL, ComponentKind.RELAY));
+        assertEquals(Colony.START_COPPER - ComponentKind.RELAY.getCost(), colony.getCopper());
         assertEquals(ComponentKind.RELAY, world.getSite(SMALL).getKind());
-        assertFalse(world.build(OTHER, SMALL, ComponentKind.RELAY));
-        assertTrue(world.getGrid().isEmpty(SMALL));
+        assertFalse(colony.build(OTHER, SMALL, ComponentKind.RELAY));
+        assertTrue(colony.getGrid().isEmpty(SMALL));
 
         final Unit unit = world.getUnit(SOLDERER);
         while (unit.isMoving())
@@ -176,9 +183,9 @@ final class EconomyTest
         play(3.0 * STEP);
 
         assertNull(world.getSite(SMALL));
-        assertEquals(ComponentKind.RELAY, world.getGrid().getKind(SMALL));
-        assertTrue(world.getGrid().isPowered(SMALL));
-        assertTrue(world.getGrid().isInField(18.0, 9.5));
+        assertEquals(ComponentKind.RELAY, colony.getGrid().getKind(SMALL));
+        assertTrue(colony.getGrid().isPowered(SMALL));
+        assertTrue(colony.getGrid().isInField(18.0, 9.5));
 
         play(2.0 * STEP);
 
@@ -192,10 +199,10 @@ final class EconomyTest
     @Test
     void testBuildTogether()
     {
-        assertTrue(world.build(SOLDERER, SMALL, ComponentKind.RELAY));
-        assertTrue(world.hasWork(OTHER, SMALL));
-        assertFalse(world.hasWork(SMELTER, SMALL));
-        assertTrue(world.work(OTHER, SMALL));
+        assertTrue(colony.build(SOLDERER, SMALL, ComponentKind.RELAY));
+        assertTrue(colony.hasWork(OTHER, SMALL));
+        assertFalse(colony.hasWork(SMELTER, SMALL));
+        assertTrue(colony.work(OTHER, SMALL));
         while (!world.getUnit(SOLDERER).isWorking() || !world.getUnit(OTHER).isWorking())
         {
             world.update(STEP);
@@ -212,15 +219,15 @@ final class EconomyTest
     @Test
     void testNearestSolderer()
     {
-        assertTrue(world.build(SMELTER, SMALL, ComponentKind.RELAY));
+        assertTrue(colony.build(SMELTER, SMALL, ComponentKind.RELAY));
         assertEquals(SMALL, world.getUnit(OTHER).getTarget());
         assertEquals(Unit.NONE, world.getUnit(SOLDERER).getTarget());
 
         play(10.0);
-        world.getGrid().remove(SMALL);
-        assertTrue(world.order(OTHER, 4.0, 1.0));
+        colony.getGrid().remove(SMALL);
+        assertTrue(colony.order(OTHER, 4.0, 1.0));
 
-        assertTrue(world.build(World.NONE, SMALL, ComponentKind.RELAY));
+        assertTrue(colony.build(World.NONE, SMALL, ComponentKind.RELAY));
         assertEquals(SMALL, world.getUnit(SOLDERER).getTarget());
     }
 
@@ -231,30 +238,30 @@ final class EconomyTest
     @Test
     void testLeftWork()
     {
-        assertTrue(world.build(SOLDERER, SMALL, ComponentKind.RELAY));
-        assertTrue(world.work(OTHER, SMALL));
-        assertTrue(world.order(SOLDERER, 15.0, 6.0));
+        assertTrue(colony.build(SOLDERER, SMALL, ComponentKind.RELAY));
+        assertTrue(colony.work(OTHER, SMALL));
+        assertTrue(colony.order(SOLDERER, 15.0, 6.0));
         assertNotNull(world.getSite(SMALL));
-        assertTrue(world.order(OTHER, 12.0, 6.0));
+        assertTrue(colony.order(OTHER, 12.0, 6.0));
         assertNull(world.getSite(SMALL));
-        assertEquals(World.START_COPPER, world.getCopper());
+        assertEquals(Colony.START_COPPER, colony.getCopper());
 
-        assertTrue(world.build(SOLDERER, SMALL, ComponentKind.RELAY));
+        assertTrue(colony.build(SOLDERER, SMALL, ComponentKind.RELAY));
         play(2.0);
         final double done = world.getSite(SMALL).getProgress();
 
         assertTrue(done > 0.0);
-        assertTrue(world.order(SOLDERER, 15.0, 6.0));
+        assertTrue(colony.order(SOLDERER, 15.0, 6.0));
 
         play(2.0);
 
         assertEquals(done, world.getSite(SMALL).getProgress(), PRECISION);
-        assertEquals(World.START_COPPER - ComponentKind.RELAY.getCost(), world.getCopper());
-        assertTrue(world.work(OTHER, SMALL));
+        assertEquals(Colony.START_COPPER - ComponentKind.RELAY.getCost(), colony.getCopper());
+        assertTrue(colony.work(OTHER, SMALL));
 
         play(5.0);
 
-        assertEquals(ComponentKind.RELAY, world.getGrid().getKind(SMALL));
+        assertEquals(ComponentKind.RELAY, colony.getGrid().getKind(SMALL));
     }
 
     /**
@@ -263,17 +270,17 @@ final class EconomyTest
     @Test
     void testRefused()
     {
-        assertFalse(world.build(SOLDERER, FAR, ComponentKind.TRANSFORMER));
+        assertFalse(colony.build(SOLDERER, FAR, ComponentKind.TRANSFORMER));
         assertNull(world.getSite(FAR));
-        assertEquals(World.START_COPPER, world.getCopper());
+        assertEquals(Colony.START_COPPER, colony.getCopper());
 
-        assertTrue(world.order(SOLDERER, 30.0, 6.0));
-        assertTrue(world.order(OTHER, 30.0, 8.0));
+        assertTrue(colony.order(SOLDERER, 30.0, 6.0));
+        assertTrue(colony.order(OTHER, 30.0, 8.0));
         play(6.0);
 
-        assertFalse(world.build(SOLDERER, SMALL, ComponentKind.RELAY));
+        assertFalse(colony.build(SOLDERER, SMALL, ComponentKind.RELAY));
         assertNull(world.getSite(SMALL));
-        assertEquals(World.START_COPPER, world.getCopper());
+        assertEquals(Colony.START_COPPER, colony.getCopper());
     }
 
     /**
@@ -282,9 +289,9 @@ final class EconomyTest
     @Test
     void testExtract()
     {
-        assertTrue(world.hasWork(SMELTER, CHIP));
-        assertFalse(world.hasWork(SOLDERER, CHIP));
-        assertTrue(world.work(SMELTER, CHIP));
+        assertTrue(colony.hasWork(SMELTER, CHIP));
+        assertFalse(colony.hasWork(SOLDERER, CHIP));
+        assertTrue(colony.work(SMELTER, CHIP));
         final Unit unit = world.getUnit(SMELTER);
         while (!unit.isWorking())
         {
@@ -293,22 +300,22 @@ final class EconomyTest
         play(World.EXTRACT_TIME);
 
         assertEquals(COPPER - World.EXTRACTED, world.getDeposit(CHIP));
-        assertEquals(World.START_COPPER + World.EXTRACTED, world.getCopper());
+        assertEquals(Colony.START_COPPER + World.EXTRACTED, colony.getCopper());
 
-        world.getGrid().remove(TRANSFORMER);
+        colony.getGrid().remove(TRANSFORMER);
         play(2.0);
 
         assertFalse(unit.isWorking());
         assertEquals(COPPER - World.EXTRACTED, world.getDeposit(CHIP));
 
-        world.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
+        colony.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
         play(2.0);
 
         assertEquals(0, world.getDeposit(CHIP));
-        assertEquals(World.START_COPPER + COPPER, world.getCopper());
+        assertEquals(Colony.START_COPPER + COPPER, colony.getCopper());
         assertFalse(unit.isWorking());
         assertEquals(Unit.NONE, unit.getTarget());
-        assertFalse(world.work(SMELTER, CHIP));
+        assertFalse(colony.work(SMELTER, CHIP));
     }
 
     /**
@@ -318,23 +325,23 @@ final class EconomyTest
     @Test
     void testMake()
     {
-        assertTrue(world.make(MAKER, UnitKind.SMELTER));
-        assertTrue(world.make(MAKER, UnitKind.SOLDERER));
-        final int left = World.START_COPPER - UnitKind.SMELTER.getCost() - UnitKind.SOLDERER.getCost();
-        assertEquals(left, world.getCopper());
-        assertFalse(world.make(MAKER, UnitKind.SOLDERER));
-        assertFalse(world.make(CHIP, UnitKind.SOLDERER));
-        final Workshop workshop = world.getWorkshop(MAKER);
+        assertTrue(colony.make(MAKER, UnitKind.SMELTER));
+        assertTrue(colony.make(MAKER, UnitKind.SOLDERER));
+        final int left = Colony.START_COPPER - UnitKind.SMELTER.getCost() - UnitKind.SOLDERER.getCost();
+        assertEquals(left, colony.getCopper());
+        assertFalse(colony.make(MAKER, UnitKind.SOLDERER));
+        assertFalse(colony.make(CHIP, UnitKind.SOLDERER));
+        final Workshop workshop = colony.getWorkshop(MAKER);
         assertEquals(2, workshop.getCount());
         assertEquals(UnitKind.SMELTER, workshop.getCurrent());
 
-        world.getGrid().remove(TRANSFORMER);
+        colony.getGrid().remove(TRANSFORMER);
         play(2.0);
 
         assertEquals(0.0, workshop.getProgress(), PRECISION);
-        assertFalse(world.make(MAKER, UnitKind.SOLDERER));
+        assertFalse(colony.make(MAKER, UnitKind.SOLDERER));
 
-        world.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
+        colony.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
         play(UnitKind.SMELTER.getTime() / 2.0);
 
         assertEquals(0.5, workshop.getProgress(), PRECISION);
@@ -348,8 +355,8 @@ final class EconomyTest
         assertEquals(UnitKind.SMELTER, world.getUnit(3).getKind());
         assertEquals(UnitKind.SOLDERER, world.getUnit(4).getKind());
         assertTrue(world.getUnit(3).isControlled());
-        assertTrue(world.getGrid().getFootprint(MAKER).contains(world.getUnit(3).getX(), world.getUnit(3).getY(), 1.0));
-        assertEquals(PowerGrid.NONE, world.getGrid().find(world.getUnit(3).getX(), world.getUnit(3).getY(), 0.0));
+        assertTrue(colony.getGrid().getFootprint(MAKER).contains(world.getUnit(3).getX(), world.getUnit(3).getY(), 1.0));
+        assertEquals(PowerGrid.NONE, colony.getGrid().find(world.getUnit(3).getX(), world.getUnit(3).getY(), 0.0));
         assertTrue(world.getUnit(3).getX() != world.getUnit(4).getX()
                    || world.getUnit(3).getY() != world.getUnit(4).getY());
     }
@@ -363,33 +370,33 @@ final class EconomyTest
     {
         final int rest = 2 * UnitKind.SOLDERER.getRestDraw() + UnitKind.SMELTER.getRestDraw();
 
-        assertEquals(ComponentKind.TRANSFORMER.getSupply(), world.getSupply());
-        assertEquals(rest, world.getLoad());
+        assertEquals(ComponentKind.TRANSFORMER.getSupply(), colony.getSupply());
+        assertEquals(rest, colony.getLoad());
 
-        assertTrue(world.order(SOLDERER, 30.0, 6.0));
+        assertTrue(colony.order(SOLDERER, 30.0, 6.0));
         world.update(STEP);
 
-        assertEquals(rest - UnitKind.SOLDERER.getRestDraw() + UnitKind.SOLDERER.getDraw(), world.getLoad());
+        assertEquals(rest - UnitKind.SOLDERER.getRestDraw() + UnitKind.SOLDERER.getDraw(), colony.getLoad());
 
         play(6.0);
 
-        assertEquals(rest - UnitKind.SOLDERER.getRestDraw(), world.getLoad());
+        assertEquals(rest - UnitKind.SOLDERER.getRestDraw(), colony.getLoad());
 
-        world.getGrid().place(SMALL, ComponentKind.RELAY);
-        assertTrue(world.make(MAKER, UnitKind.SOLDERER));
+        colony.getGrid().place(SMALL, ComponentKind.RELAY);
+        assertTrue(colony.make(MAKER, UnitKind.SOLDERER));
         world.update(STEP);
 
         assertEquals(rest
                      - UnitKind.SOLDERER.getRestDraw()
                      + ComponentKind.RELAY.getDraw()
                      + ComponentKind.MICROPROCESSOR.getDraw(),
-                     world.getLoad());
+                     colony.getLoad());
 
-        world.getGrid().remove(TRANSFORMER);
+        colony.getGrid().remove(TRANSFORMER);
         world.update(STEP);
 
-        assertEquals(0, world.getSupply());
-        assertEquals(0, world.getLoad());
+        assertEquals(0, colony.getSupply());
+        assertEquals(0, colony.getLoad());
     }
 
     /**
@@ -398,21 +405,21 @@ final class EconomyTest
     @Test
     void testBuildOutOfField()
     {
-        world.getGrid().remove(TRANSFORMER);
+        colony.getGrid().remove(TRANSFORMER);
         play(18.0);
-        world.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
-        assertTrue(world.build(SOLDERER, SMALL, ComponentKind.RELAY));
-        world.getGrid().remove(TRANSFORMER);
+        colony.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
+        assertTrue(colony.build(SOLDERER, SMALL, ComponentKind.RELAY));
+        colony.getGrid().remove(TRANSFORMER);
         play(4.0);
 
         assertTrue(world.getUnit(SOLDERER).isDormant());
         assertEquals(Unit.NONE, world.getUnit(SOLDERER).getTarget());
         assertNotNull(world.getSite(SMALL));
 
-        world.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
-        assertTrue(world.work(SOLDERER, SMALL));
+        colony.getGrid().place(TRANSFORMER, ComponentKind.TRANSFORMER);
+        assertTrue(colony.work(SOLDERER, SMALL));
         play(4.0);
 
-        assertTrue(world.getGrid().isPowered(SMALL));
+        assertTrue(colony.getGrid().isPowered(SMALL));
     }
 }

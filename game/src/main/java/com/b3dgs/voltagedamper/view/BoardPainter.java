@@ -23,7 +23,9 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Draws a board under its view: the bench, the board and its components with their relief, the lights, then the
@@ -106,8 +108,10 @@ public final class BoardPainter
 
     /** The board. */
     private final Board board;
-    /** The grid of power. */
+    /** The grid of power of the player. */
     private final PowerGrid grid;
+    /** The grid of power of the opponent. */
+    private final PowerGrid enemy;
     /** The textures. */
     private final BoardTextures textures;
     /** The shapes. */
@@ -119,16 +123,17 @@ public final class BoardPainter
      * Create the painter.
      * 
      * @param board The board.
-     * @param grid The grid of power, which lights its components.
+     * @param world The match, whose grids of power light the components.
      * @param textures The textures of the board.
      * @param shapes The shapes, closed by their owner.
      * @param theme The theme of the colors.
      */
-    public BoardPainter(Board board, PowerGrid grid, BoardTextures textures, Shapes shapes, Theme theme)
+    public BoardPainter(Board board, World world, BoardTextures textures, Shapes shapes, Theme theme)
     {
         super();
         this.board = board;
-        this.grid = grid;
+        grid = world.getColony(Side.PLAYER).getGrid();
+        enemy = world.getColony(Side.OPPONENT).getGrid();
         this.textures = textures;
         this.shapes = shapes;
         this.theme = theme;
@@ -179,7 +184,7 @@ public final class BoardPainter
         light(commands, view, time);
         for (int i = 0; i < pulses.size(); i++)
         {
-            if (pulses.isRunning(i) && grid.isLive(i))
+            if (pulses.isRunning(i) && (grid.isLive(i) || enemy.isLive(i)))
             {
                 glow(commands, view, pulses, i);
             }
@@ -209,7 +214,7 @@ public final class BoardPainter
         for (int i = 0; i < grid.size(); i++)
         {
             final Footprint footprint = grid.getFootprint(i);
-            if (!grid.isPowered(i))
+            if (!grid.isPowered(i) && !enemy.isPowered(i))
             {
                 continue;
             }
@@ -249,12 +254,14 @@ public final class BoardPainter
     {
         final boolean power = pulses.isPower(pulse);
         final double scale = (power ? POWER_GLOW : SIGNAL_GLOW) * BoardView.ART / BoardTextures.GLOW_SIZE;
+        final int current = Theme.opaque(power ? theme.power() : theme.signal());
+        final int color = grid.isLive(pulse) ? current : SideColors.OPPONENT;
         double alpha = 1.0;
         for (int i = 0; i < TRAIL; i++)
         {
             final double behind = Math.min(i * TRAIL_STEP, pulses.getDistance(pulse));
             add(commands, view, pulses.getX(pulse, behind), pulses.getY(pulse, behind), scale);
-            commands.tint(Theme.opaque(power ? theme.power() : theme.signal())).alpha((float) alpha);
+            commands.tint(color).alpha((float) alpha);
             alpha *= TRAIL_FADE;
         }
         add(commands, view, pulses.getX(pulse, 0.0), pulses.getY(pulse, 0.0), scale * HEART_GLOW);

@@ -64,8 +64,8 @@ public final class BoardScreen implements AutoCloseable
     {
         super();
         textures = new BoardTextures(resources, store, board, theme.name());
-        painter = new BoardPainter(board, world.getGrid(), textures, textures.getShapes(), theme);
-        field = new FieldPainter(board, world.getGrid(), store, textures.getShapes());
+        painter = new BoardPainter(board, world, textures, textures.getShapes(), theme);
+        field = new FieldPainter(board, world, store, textures.getShapes());
         units = new UnitPainter(world, textures, textures.getShapes());
         sites = new SitePainter(world, textures, theme);
         hud = new Hud(board, world, textures, textures.getShapes(), theme, next);
@@ -96,7 +96,7 @@ public final class BoardScreen implements AutoCloseable
         commands.setViewport(view.getViewport());
         painter.render(commands, view, pulses, time);
         sites.render(commands, view, marks, time);
-        units.render(commands, view, marks);
+        units.render(commands, view, marks, time);
         field.render(commands, view, time);
         commands.resetViewport();
         hud.render(commands, view);

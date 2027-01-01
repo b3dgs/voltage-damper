@@ -141,11 +141,16 @@ class GenerateBoardTest(unittest.TestCase):
         data = json.loads(self.files["parts/parts.json"])
         self.assertEqual("game.parts", data["format"])
         self.assertEqual(GENERATOR.ART, data["art"])
+        radii = {name: radius for name, radius, _ in GENERATOR.DISCS}
         right = 0
         for name, place in data["parts"].items():
             self.assertEqual(right, place["x"], name)
-            self.assertEqual(place["cells"][0] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["width"], name)
-            self.assertEqual(place["cells"][1] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["height"], name)
+            if name in radii:
+                self.assertEqual(place["width"], place["height"], name)
+                self.assertGreater(place["width"], 2 * radii[name] * GENERATOR.ART, name)
+            else:
+                self.assertEqual(place["cells"][0] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["width"], name)
+                self.assertEqual(place["cells"][1] * GENERATOR.ART + 2 * GENERATOR.MARGIN, place["height"], name)
             self.assertLessEqual(place["y"] + place["height"], sheet.size[1], name)
             box = (place["x"], place["y"], place["x"] + place["width"], place["y"] + place["height"])
             self.assertIsNotNone(sheet.crop(box).getchannel("A").getbbox(), name)

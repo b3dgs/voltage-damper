@@ -13,6 +13,12 @@
     "part.fuse": "Fusible",
     "part.microprocessor": "Microprocesador",
     "part.solderer": "Soldador",
-    "part.smelter": "Fundidor"
+    "part.smelter": "Fundidor",
+    "part.static": "Estático",
+    "part.arc-caster": "Lanzaarcos",
+    "part.spark-gap": "Explosor",
+    "match.victory": "Victoria",
+    "match.defeat": "Derrota",
+    "match.again": "Pulsa para jugar de nuevo"
   }
 }

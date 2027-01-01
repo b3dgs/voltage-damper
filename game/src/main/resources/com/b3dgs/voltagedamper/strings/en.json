@@ -13,6 +13,12 @@
     "part.fuse": "Fuse",
     "part.microprocessor": "Microprocessor",
     "part.solderer": "Solderer",
-    "part.smelter": "Smelter"
+    "part.smelter": "Smelter",
+    "part.static": "Static",
+    "part.arc-caster": "Arc Caster",
+    "part.spark-gap": "Spark gap",
+    "match.victory": "Victory",
+    "match.defeat": "Defeat",
+    "match.again": "Press to play again"
   }
 }

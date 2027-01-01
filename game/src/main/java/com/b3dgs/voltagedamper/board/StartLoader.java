@@ -32,6 +32,8 @@ final class StartLoader
     private static final String KEY_SOURCES = "sources";
     /** Member of the file: units. */
     private static final String KEY_UNITS = "units";
+    /** Member of a unit: whose it is, the player's without it. */
+    private static final String KEY_SIDE = "side";
     /** Member of a source or a unit: its horizontal place. */
     private static final String KEY_X = "x";
     /** Member of a source or a unit: its vertical place. */
@@ -76,6 +78,7 @@ final class StartLoader
             {
                 final JsonObject value = values.get(i).asObject();
                 units.add(new UnitStart(value.get("kind").asString(),
+                                        value.has(KEY_SIDE) ? Side.of(value.get(KEY_SIDE).asString()) : Side.PLAYER,
                                         value.get(KEY_X).asInt(),
                                         value.get(KEY_Y).asInt()));
             }
