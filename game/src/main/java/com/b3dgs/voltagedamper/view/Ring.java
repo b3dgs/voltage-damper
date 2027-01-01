@@ -313,6 +313,6 @@ public final class Ring
     private static double limit(double distance, double most)
     {
         final double kept = Math.max(0.0, most);
-        return Math.max(-kept, Math.min(kept, distance));
+        return Math.abs(distance) > kept ? Math.copySign(kept, distance) : distance;
     }
 }
