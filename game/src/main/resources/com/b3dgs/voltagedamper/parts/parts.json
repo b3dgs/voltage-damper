@@ -1,0 +1,78 @@
+{
+  "format": "game.parts",
+  "version": 1,
+  "art": 64,
+  "margin": 16,
+  "parts": {
+    "resistor": {
+      "x": 0,
+      "y": 0,
+      "width": 160,
+      "height": 96,
+      "cells": [
+        2,
+        1
+      ]
+    },
+    "diode": {
+      "x": 160,
+      "y": 0,
+      "width": 160,
+      "height": 96,
+      "cells": [
+        2,
+        1
+      ]
+    },
+    "led": {
+      "x": 320,
+      "y": 0,
+      "width": 160,
+      "height": 96,
+      "cells": [
+        2,
+        1
+      ]
+    },
+    "capacitor": {
+      "x": 480,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ]
+    },
+    "coil": {
+      "x": 640,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ]
+    },
+    "microprocessor": {
+      "x": 800,
+      "y": 0,
+      "width": 288,
+      "height": 288,
+      "cells": [
+        4,
+        4
+      ]
+    },
+    "transformer": {
+      "x": 1088,
+      "y": 0,
+      "width": 288,
+      "height": 288,
+      "cells": [
+        4,
+        4
+      ]
+    }
+  }
+}

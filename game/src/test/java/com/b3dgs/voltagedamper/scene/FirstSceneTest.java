@@ -17,13 +17,24 @@
 package com.b3dgs.voltagedamper.scene;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.composition.GameLaunch;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordedCommand;
+import com.b3dgs.lionengine.testsupport.RecordedStage;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.voltagedamper.Game;
+import com.b3dgs.voltagedamper.view.BoardPainter;
+import com.b3dgs.voltagedamper.view.BoardView;
+import com.b3dgs.voltagedamper.view.Hud;
 
 /**
  * Test {@link FirstScene}.
@@ -70,7 +81,8 @@ final class FirstSceneTest
     }
 
     /**
-     * Test that the frame has the size of the display, and that the initial scene draws nothing in it.
+     * Test that the frame has the size of the display, and that the scene draws in it the board under its view, lit,
+     * then its interface.
      */
     @Test
     void testFrame()
@@ -82,7 +94,56 @@ final class FirstSceneTest
 
         assertEquals(WIDTH, platform.getLogicalWidth());
         assertEquals(HEIGHT, platform.getLogicalHeight());
-        assertEquals(0, renderer.getLastFrame().size());
+        assertEquals(WIDTH, scene.getView().getFrameWidth());
+        assertEquals(HEIGHT, scene.getView().getFrameHeight());
+        assertEquals(BoardView.DEFAULT_ZOOM * HEIGHT / BoardView.REFERENCE_HEIGHT, scene.getView().getPixelsPerCell());
+
+        final List<RecordedCommand> frame = renderer.getLastFrame();
+        assertTrue(frame.stream().anyMatch(command -> command.getLayer() == BoardPainter.LAYER_PARTS));
+        assertTrue(frame.stream().anyMatch(command -> command.getLayer() == Hud.LAYER));
+        final List<RecordedStage> stages = renderer.getStages(renderer.getFrameCount() - 1);
+        assertEquals(1, stages.size());
+        assertEquals(BoardPainter.LAYER_PARTS, stages.get(0).layer());
+        assertFalse(stages.get(0).lights().isEmpty());
+        launch.close();
+    }
+
+    /**
+     * Test that the current runs with the steps, and that a scene left draws nothing more and can be entered again.
+     */
+    @Test
+    void testLeftAndEnteredAgain()
+    {
+        final double before = scene.getPulses().getDistance(0);
+        scene.update(STEP);
+
+        assertNotEquals(before, scene.getPulses().getDistance(0));
+
+        final CommandBuffer commands = launch.getContext().getWiring().getCommands();
+        scene.render(0.0, 0.0);
+
+        assertEquals(0, commands.size());
+
+        scene.enter();
+        scene.update(STEP);
+        scene.render(0.0, 0.0);
+
+        assertTrue(commands.size() > 0);
+
+        commands.clear();
+        scene.exit();
+        scene.exit();
+        scene.update(STEP);
+        scene.render(0.0, 0.0);
+
+        assertEquals(0, commands.size());
+
+        scene.enter();
+        scene.render(0.0, 0.0);
+
+        assertTrue(commands.size() > 0);
+
+        scene.exit();
         launch.close();
     }
 }

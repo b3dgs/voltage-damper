@@ -98,7 +98,8 @@ final class DesktopTest
     }
 
     /**
-     * Test that the first scene check covers the whole image, passes on a black one and fails on a single other pixel.
+     * Test that the first scene check fails on a black image, each region telling its share, and passes on the green
+     * of the board.
      * 
      * @throws IOException If the check cannot be read.
      */
@@ -107,10 +108,13 @@ final class DesktopTest
     {
         final Configuration check = readCheck();
         final BufferedImage image = new BufferedImage(32, 20, BufferedImage.TYPE_INT_RGB);
-        assertEquals(List.of(), findFailures(check, image));
+        assertEquals(List.of("not-black 1.0", "board 0.0", "map 0.0"), findFailures(check, image));
 
-        image.setRGB(31, 19, 0x000001);
-        assertEquals(1, findFailures(check, image).size());
+        final Graphics2D graphics = image.createGraphics();
+        graphics.setColor(new Color(0x0E5A3C));
+        graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+        graphics.dispose();
+        assertEquals(List.of(), findFailures(check, image));
     }
 
     /**

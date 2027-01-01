@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.voltagedamper.Game;
+import com.b3dgs.voltagedamper.input.Controls;
 
 /**
  * The editor launcher of the game: the desktop editor of the engine, its window or its command line, with the
@@ -53,6 +54,7 @@ public final class Editor implements EditorExtension
     public void register(EditorRegistry registry)
     {
         registry.addRoot(Game.RESOURCES);
+        registry.addActions(Controls.getActions());
         registry.setPlaytest(new FirstScenePlaytest());
     }
 }

@@ -1,0 +1,13 @@
+{
+  "format": "lionengine.bindings",
+  "version": 1,
+  "actions": {
+    "pan_x": ["-KEY_LEFT", "KEY_RIGHT", "-KEY_A", "KEY_D", "GAMEPAD_AXIS_LEFT_X", "-GAMEPAD_DPAD_LEFT", "GAMEPAD_DPAD_RIGHT"],
+    "pan_y": ["KEY_UP", "-KEY_DOWN", "KEY_W", "-KEY_S", "-GAMEPAD_AXIS_LEFT_Y", "GAMEPAD_DPAD_UP", "-GAMEPAD_DPAD_DOWN"],
+    "zoom": ["KEY_EQUAL", "-KEY_MINUS", "KEY_NUMPAD_ADD", "-KEY_NUMPAD_SUBTRACT", "KEY_PAGE_UP", "-KEY_PAGE_DOWN", "GAMEPAD_AXIS_RIGHT_TRIGGER", "-GAMEPAD_AXIS_LEFT_TRIGGER"],
+    "zoom_in": ["POINTER_WHEEL_UP"],
+    "zoom_out": ["POINTER_WHEEL_DOWN"],
+    "drag": ["POINTER_LEFT", "POINTER_MIDDLE", "POINTER_RIGHT"],
+    "home": ["KEY_HOME", "KEY_SPACE", "GAMEPAD_Y"]
+  }
+}

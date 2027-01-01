@@ -1,0 +1,145 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "radio-0-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-0-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-0-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-0-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-1-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-1-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-1-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-1-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-2-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-2-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-2-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-2-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio-map.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "radio.json": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "The layout of a board, written by hand"
+    }
+  }
+}

@@ -1,0 +1,199 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.voltagedamper.board;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.voltagedamper.Game;
+
+/**
+ * Test {@link Board}, {@link BoardLoader}, {@link Footprint} and {@link Trace}.
+ */
+final class BoardTest
+{
+    /** Precision of a place, in cells. */
+    private static final double PRECISION = 1.0E-9;
+    /** The start of a board file. */
+    private static final String START = "{\"format\":\"game.board\",\"version\":1,\"name\":\"test\",\"width\":16,"
+                                        + "\"height\":16,";
+
+    /**
+     * Load a board written in memory.
+     * 
+     * @param members The members after the size: footprints, traces and parts.
+     * @return The board.
+     * @throws IOException If the file cannot be written.
+     */
+    private static Board load(String members) throws IOException
+    {
+        return loadFile(START + members + "}");
+    }
+
+    /**
+     * Load a board file written in memory.
+     * 
+     * @param content The content of the file.
+     * @return The board.
+     * @throws IOException If the file cannot be written.
+     */
+    private static Board loadFile(String content) throws IOException
+    {
+        final MemoryProvider provider = new MemoryProvider();
+        try (OutputStream output = provider.openWrite(BoardLoader.key("test")))
+        {
+            output.write(content.getBytes(StandardCharsets.UTF_8));
+        }
+        return BoardLoader.load(new Resources(provider), "test");
+    }
+
+    /**
+     * Create the test.
+     */
+    BoardTest()
+    {
+        super();
+    }
+
+    /**
+     * Test that the board of the game is read whole, each component on a footprint of the board.
+     */
+    @Test
+    void testLoadGameBoard()
+    {
+        final Board board = BoardLoader.load(Game.createResources(), "radio");
+
+        assertEquals("radio", board.name());
+        assertEquals(48, board.width());
+        assertEquals(32, board.height());
+        assertEquals(33, board.footprints().size());
+        assertEquals(60, board.traces().size());
+        assertFalse(board.placements().isEmpty());
+        for (final Placement placement : board.placements())
+        {
+            assertTrue(board.footprints().contains(placement.footprint()), placement.part());
+        }
+        for (final Footprint footprint : board.footprints())
+        {
+            assertTrue(footprint.x() >= 0 && footprint.x() + footprint.width() <= board.width(), footprint.id());
+            assertTrue(footprint.y() >= 0 && footprint.y() + footprint.height() <= board.height(), footprint.id());
+        }
+    }
+
+    /**
+     * Test the sizes of the footprints, a turned one lying the other way.
+     * 
+     * @throws IOException If the file cannot be written.
+     */
+    @Test
+    void testFootprints() throws IOException
+    {
+        final Board board = load("\"footprints\":[{\"id\":\"A\",\"size\":\"small\",\"x\":1,\"y\":2},"
+                                 + "{\"id\":\"B\",\"size\":\"small\",\"x\":4,\"y\":2,\"turned\":true},"
+                                 + "{\"id\":\"C\",\"size\":\"medium\",\"x\":6,\"y\":2,\"turned\":false},"
+                                 + "{\"id\":\"D\",\"size\":\"large\",\"x\":8,\"y\":8}],"
+                                 + "\"traces\":[],\"parts\":[{\"footprint\":\"B\",\"part\":\"led\"}]");
+
+        assertEquals(new Footprint("A", 1, 2, 2, 1, false), board.footprints().get(0));
+        assertEquals(new Footprint("B", 4, 2, 1, 2, true), board.footprints().get(1));
+        assertEquals(new Footprint("C", 6, 2, 2, 2, false), board.footprints().get(2));
+        assertEquals(new Footprint("D", 8, 8, 4, 4, false), board.footprints().get(3));
+        assertEquals(4.5, board.footprints().get(1).getCenterX(), PRECISION);
+        assertEquals(3.0, board.footprints().get(1).getCenterY(), PRECISION);
+        assertEquals(List.of(new Placement(board.footprints().get(1), "led")), board.placements());
+    }
+
+    /**
+     * Test that an invalid board file is refused.
+     */
+    @Test
+    void testInvalid()
+    {
+        final String empty = "\"footprints\":[],\"traces\":[],\"parts\":[]";
+        final String footprint = "{\"id\":\"A\",\"size\":\"small\",\"x\":1,\"y\":2}";
+
+        assertThrows(DefinitionException.class, () -> loadFile("{\"format\":\"other\",\"version\":1," + empty + "}"));
+        assertThrows(DefinitionException.class,
+                     () -> loadFile("{\"format\":\"game.board\",\"version\":2," + empty + "}"));
+        assertThrows(DefinitionException.class,
+                     () -> load("\"footprints\":[{\"id\":\"A\",\"size\":\"huge\",\"x\":1,\"y\":2}],"
+                                + "\"traces\":[],\"parts\":[]"));
+        assertThrows(DefinitionException.class,
+                     () -> load("\"footprints\":[" + footprint + "," + footprint + "],\"traces\":[],\"parts\":[]"));
+        assertThrows(DefinitionException.class,
+                     () -> load("\"footprints\":[],\"traces\":[],\"parts\":[{\"footprint\":\"A\",\"part\":\"led\"}]"));
+        assertThrows(DefinitionException.class,
+                     () -> load("\"footprints\":[],\"traces\":[{\"width\":0.2,\"points\":[1,2,3]}],\"parts\":[]"));
+        assertThrows(IllegalArgumentException.class, () -> new Board("none", 0, 1, List.of(), List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new Board("none", 1, 0, List.of(), List.of(), List.of()));
+        assertThrows(IllegalArgumentException.class, () -> new Trace(1.0, new double[] {1.0, 2.0}));
+    }
+
+    /**
+     * Test the place of a point along a trace, kept between its ends.
+     * 
+     * @throws IOException If the file cannot be written.
+     */
+    @Test
+    void testTrace() throws IOException
+    {
+        final Trace trace = load("\"footprints\":[],\"traces\":[{\"width\":0.5,\"points\":[1,1,4,1,4,5]}],"
+                                 + "\"parts\":[]").traces().get(0);
+
+        assertEquals(0.5, trace.getWidth(), PRECISION);
+        assertEquals(7.0, trace.getLength(), PRECISION);
+        assertEquals(1.0, trace.getX(-1.0), PRECISION);
+        assertEquals(1.0, trace.getY(0.0), PRECISION);
+        assertEquals(2.5, trace.getX(1.5), PRECISION);
+        assertEquals(1.0, trace.getY(1.5), PRECISION);
+        assertEquals(4.0, trace.getX(5.0), PRECISION);
+        assertEquals(3.0, trace.getY(5.0), PRECISION);
+        assertEquals(4.0, trace.getX(9.0), PRECISION);
+        assertEquals(5.0, trace.getY(9.0), PRECISION);
+    }
+
+    /**
+     * Test the constructor of the loader.
+     * 
+     * @throws ReflectiveOperationException If the constructor is not found.
+     */
+    @Test
+    void testConstructorPrivate() throws ReflectiveOperationException
+    {
+        final Constructor<BoardLoader> constructor = BoardLoader.class.getDeclaredConstructor();
+        constructor.setAccessible(true);
+
+        final InvocationTargetException exception = assertThrows(InvocationTargetException.class,
+                                                                 constructor::newInstance);
+        assertInstanceOf(UnsupportedOperationException.class, exception.getCause());
+    }
+}

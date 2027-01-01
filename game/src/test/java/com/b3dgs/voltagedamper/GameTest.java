@@ -17,6 +17,7 @@
 package com.b3dgs.voltagedamper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -24,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
-import java.util.List;
 import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
@@ -147,7 +147,7 @@ final class GameTest
     }
 
     /**
-     * Test that the launched game presents its first scene, an empty frame, until its window is closed.
+     * Test that the launched game presents its first scene, a drawn frame, until its window is closed.
      */
     @Test
     void testLaunchUntilClosed()
@@ -161,7 +161,7 @@ final class GameTest
             platform.iterate();
 
             assertEquals(1, renderer.getFrameCount());
-            assertEquals(List.of(), renderer.getLastFrame());
+            assertFalse(renderer.getLastFrame().isEmpty());
             assertTrue(launch.getContext().getWiring().getLoop().isRunning());
 
             platform.post(PlatformEvent.Kind.CLOSE_REQUESTED);
