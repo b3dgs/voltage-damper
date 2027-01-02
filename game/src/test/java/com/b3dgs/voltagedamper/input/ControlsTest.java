@@ -294,8 +294,8 @@ final class ControlsTest
     }
 
     /**
-     * Test that the keys of the pause ask for it once, and that the button of the interface does too, without moving
-     * the view when the pointer is dragged from it.
+     * Test that the keys of the pause ask for it once, and that a tap of the button of the interface does too. A
+     * press that is held or dragged from it changes nothing, and does not move the view.
      */
     @Test
     void testPause()
@@ -314,12 +314,29 @@ final class ControlsTest
         input.setPointer(0, 286.0, 684.0, true);
         input.press(PointerButton.LEFT);
         step(2);
+
+        assertFalse(controls.takePause());
+
+        input.release(PointerButton.LEFT);
+        step(1);
+
+        assertTrue(controls.takePause());
+        assertFalse(controls.takePause());
+
+        input.press(PointerButton.LEFT);
+        step(Game.RATE);
+        input.release(PointerButton.LEFT);
+        step(1);
+
+        assertFalse(controls.takePause());
+
+        input.press(PointerButton.LEFT);
+        step(2);
         input.setPointer(0, 386.0, 584.0, true);
         step(1);
         input.release(PointerButton.LEFT);
         step(1);
 
-        assertTrue(controls.takePause());
         assertFalse(controls.takePause());
         assertEquals(24.0, view.getCenterX(), PRECISION);
         assertEquals(16.0, view.getCenterY(), PRECISION);

@@ -190,8 +190,8 @@ public final class Colony
     }
 
     /**
-     * Check if a unit has work on a target: a Solderer on a component of the player being soldered, a Smelter on copper
-     * or on a dormant unit of the enemy.
+     * Check if a unit has work on a target: a Solderer on a component of the player being soldered, a Smelter on
+     * copper or on a dormant unit of the enemy.
      * 
      * @param unit The rank of the unit.
      * @param target The {@link Target}.
@@ -310,7 +310,7 @@ public final class Colony
         boolean ordered = false;
         if (copper >= kind.getCost() && isBuildable(footprint, kind))
         {
-            final int solderer = isSolderer(unit) ? unit : findIdleSolderer(footprint);
+            final int solderer = findSolderer(unit, footprint);
             terrain.setSite(footprint, new Site(side, kind));
             ordered = solderer != World.NONE && work(solderer, footprint);
             if (ordered)
@@ -486,17 +486,18 @@ public final class Colony
     }
 
     /**
-     * Find the Solderer nearest to a footprint among those that obey and have no work, one that stands before one that
-     * moves.
+     * Find the Solderer to send to a footprint: the one of the player's choice, or else the nearest among those that
+     * obey and have no work, one that stands before one that moves.
      * 
+     * @param wanted The rank of the unit to send, if it is a Solderer that obeys.
      * @param footprint The footprint.
      * @return The rank of the unit, {@link World#NONE} if none.
      */
-    private int findIdleSolderer(int footprint)
+    int findSolderer(int wanted, int footprint)
     {
-        int nearest = World.NONE;
+        int nearest = isSolderer(wanted) ? wanted : World.NONE;
         final List<Unit> units = terrain.getUnits();
-        double best = Double.MAX_VALUE;
+        double best = nearest == World.NONE ? Double.MAX_VALUE : 0.0;
         for (int i = 0; i < units.size(); i++)
         {
             final Unit unit = units.get(i);
@@ -702,8 +703,8 @@ public final class Colony
     }
 
     /**
-     * Trip a section, which warms it. Its Microprocessors forget the units they had to make, and its Chipsets what they
-     * researched, whose copper is given back, so that they do not trip it again as soon as they start.
+     * Trip a section, which warms it. Its Microprocessors forget the units they had to make, and its Chipsets what
+     * they researched, whose copper is given back, so that they do not trip it again as soon as they start.
      * 
      * @param section The section.
      */
@@ -723,8 +724,8 @@ public final class Colony
     }
 
     /**
-     * Keep the upgrade a workshop has researched, or let the unit it has made come out and wait while there is no place
-     * around it.
+     * Keep the upgrade a workshop has researched, or let the unit it has made come out and wait while there is no
+     * place around it.
      * 
      * @param footprint The footprint of the workshop.
      */

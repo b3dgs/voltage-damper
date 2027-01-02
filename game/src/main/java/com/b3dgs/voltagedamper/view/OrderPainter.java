@@ -22,7 +22,7 @@ import com.b3dgs.voltagedamper.world.World;
 
 /**
  * Draws what the player spends and orders over the board: the counters, the button that resets what
- * tripped, the ring of what can be ordered, and the end of the match.
+ * tripped, the ring of what can be ordered, the tips of the buttons, and the end of the match.
  */
 final class OrderPainter
 {
@@ -32,6 +32,8 @@ final class OrderPainter
     private final RingPainter ring;
     /** The painter of the button that resets. */
     private final ResetPainter reset;
+    /** The painter of the tips of the buttons. */
+    private final ButtonPainter buttons;
     /** The painter of the end of the match. */
     private final OutcomePainter outcome;
 
@@ -41,21 +43,24 @@ final class OrderPainter
      * @param world The match.
      * @param textures The textures, with the shapes and the font.
      * @param strings The texts.
-     * @param button The button that resets.
+     * @param hud The interface, with its buttons.
      * @param theme The theme of the colors.
      */
-    OrderPainter(World world, BoardTextures textures, StringTable strings, ResetButton button, Theme theme)
+    OrderPainter(World world, BoardTextures textures, StringTable strings, Hud hud, Theme theme)
     {
         super();
         final int lit = Theme.opaque(theme.display());
         counters = new Counters(world, textures, strings, lit);
-        ring = new RingPainter(world, textures, strings, theme);
-        reset = new ResetPainter(world, textures, strings, button, lit);
+        final TipPainter tips = new TipPainter(textures, lit);
+        ring = new RingPainter(world, textures, strings, theme, tips);
+        buttons = new ButtonPainter(world, hud, textures, strings, tips);
+        reset = new ResetPainter(world, textures, strings, hud.getResetButton(), lit);
         outcome = new OutcomePainter(world, textures, strings);
     }
 
     /**
-     * Add the counters, the button, the ring and the end of the match to the commands, which have no viewport.
+     * Add the counters, the button, the ring, the tip and the end of the match to the commands, which have no
+     * viewport.
      * 
      * @param commands The commands of the frame.
      * @param view The view, for the size of the frame.
@@ -66,7 +71,8 @@ final class OrderPainter
     {
         counters.render(commands, view, marks);
         reset.render(commands, time);
-        ring.render(commands, view, marks.getRing());
+        ring.render(commands, view, marks);
+        buttons.render(commands, view, marks);
         outcome.render(commands, view);
     }
 }

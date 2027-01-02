@@ -28,6 +28,7 @@ import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.view.Ring;
 import com.b3dgs.voltagedamper.view.Selection;
+import com.b3dgs.voltagedamper.view.Tip;
 import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.Target;
 import com.b3dgs.voltagedamper.world.Unit;
@@ -41,7 +42,8 @@ import com.b3dgs.voltagedamper.world.World;
  * have work there, to go to the place otherwise. One action, or the button of the interface, selects all the units
  * that fight. The cursor of the gamepad keeps the view around it, and goes by itself to the unit or the footprint next
  * to it once its stick is released; while the ring is open, the stick chooses in it. One action, or a press of the
- * button of the interface, resets what an overload tripped. Once the match is over, a press plays again.
+ * button of the interface, resets what an overload tripped. A press held longer than a tap orders nothing: it shows
+ * the tip of the button or of the choice. Once the match is over, a press plays again.
  */
 public final class Commander
 {
@@ -78,6 +80,8 @@ public final class Commander
     private final Ring ring = marks.getRing();
     /** The tap of a finger, or the click of the mouse. */
     private final TouchGesture gesture = new TouchGesture();
+    /** The button of the interface the player stays on. */
+    private final Pointer pointer;
     /** <code>true</code> if the gesture started on the map. */
     private boolean onMap;
     /** <code>true</code> if the gesture started on the button of the reset. */
@@ -107,6 +111,7 @@ public final class Commander
         this.input = input;
         this.world = world;
         player = world.getColony(Side.PLAYER);
+        pointer = new Pointer(input, marks.getTip());
     }
 
     /**
@@ -171,6 +176,7 @@ public final class Commander
     {
         ring.close();
         marks.select(World.NONE);
+        marks.getTip().point(null, Tip.Device.KEYBOARD, stepSeconds);
         ended += stepSeconds;
         gesture.update(input, stepSeconds);
         final boolean pressed = gesture.wasTapped()
@@ -373,6 +379,7 @@ public final class Commander
                     || hud.isOnMenuButton(gesture.getStartX(), gesture.getStartY());
             onArmy = hud.isOnArmyButton(gesture.getStartX(), gesture.getStartY());
         }
+        pointer.update(hud, ring, gesture, stepSeconds);
         if (gesture.wasTapped())
         {
             tap(view);

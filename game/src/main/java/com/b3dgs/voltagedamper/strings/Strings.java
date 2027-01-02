@@ -58,6 +58,22 @@ public final class Strings
     private static final String BOARD = "board.";
     /** Start of the key of the name of a theme. */
     private static final String THEME = "theme.";
+    /** Key of the current something gives. */
+    public static final String GIVES = "tip.gives";
+    /** Key of the current something draws. */
+    public static final String DRAWS = "tip.draws";
+    /** Key of the time something takes. */
+    public static final String TAKES = "tip.takes";
+    /** Start of the key of the name of a button of the interface. */
+    private static final String BUTTON = "button.";
+    /** Start of the key of what such a button does. */
+    private static final String TIP = "tip.";
+    /** Start of the key of why an order is refused. */
+    private static final String REFUSAL = "refusal.";
+    /** Key of why nothing can be reset yet. */
+    public static final String DARK = REFUSAL + "dark";
+    /** Key of why no army can be selected. */
+    public static final String UNARMED = REFUSAL + "unarmed";
     /** Folder of the strings files in the game resources. */
     public static final String FOLDER = "strings";
 
@@ -114,6 +130,39 @@ public final class Strings
     public static String getThemeKey(String theme)
     {
         return THEME + theme;
+    }
+
+    /**
+     * Get the key of the name of a button of the interface.
+     * 
+     * @param button The end of the key.
+     * @return The key of the text.
+     */
+    public static String getButtonKey(String button)
+    {
+        return BUTTON + button;
+    }
+
+    /**
+     * Get the key of what a button of the interface does.
+     * 
+     * @param button The end of the key.
+     * @return The key of the text.
+     */
+    public static String getTipKey(String button)
+    {
+        return TIP + button;
+    }
+
+    /**
+     * Get the key of why an order is refused.
+     * 
+     * @param refusal The end of the key.
+     * @return The key of the text.
+     */
+    public static String getRefusalKey(String refusal)
+    {
+        return REFUSAL + refusal;
     }
 
     /**

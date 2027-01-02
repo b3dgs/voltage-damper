@@ -30,6 +30,8 @@ public final class Marks
 
     /** What can be ordered on a footprint. */
     private final Ring ring = new Ring();
+    /** The tip of a button of the interface. */
+    private final Tip tip = new Tip();
     /** The selected units. */
     private final Selection selection = new Selection();
     /** <code>true</code> while the gamepad is used. */
@@ -150,6 +152,16 @@ public final class Marks
     public Ring getRing()
     {
         return ring;
+    }
+
+    /**
+     * Get the tip of a button of the interface.
+     * 
+     * @return The tip.
+     */
+    public Tip getTip()
+    {
+        return tip;
     }
 
     /**

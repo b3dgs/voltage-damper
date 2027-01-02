@@ -17,6 +17,7 @@
 package com.b3dgs.voltagedamper.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -25,12 +26,18 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.board.BoardLoader;
+import com.b3dgs.voltagedamper.roster.Boost;
+import com.b3dgs.voltagedamper.roster.Buildable;
+import com.b3dgs.voltagedamper.roster.Catalog;
+import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.strings.Strings;
+import com.b3dgs.voltagedamper.world.Refusal;
 
 /**
  * Test {@link Display}, and that the displays are seen on every board.
@@ -51,6 +58,8 @@ final class DisplayTest
     private static final double OPPOSITE = 120.0;
     /** Smallest turn between the hues of a display and of an alert, in degrees. */
     private static final double ALERT = 25.0;
+    /** Widest tip, in reference pixels: the width of a frame of 4 to 3, without the space kept at its edges. */
+    private static final double TIP = 944.0;
 
     /** The game resources. */
     private final Resources resources = Game.createResources();
@@ -154,8 +163,8 @@ final class DisplayTest
     }
 
     /**
-     * Test the segments that are lit, two lines each and the point one: no zero in front, but the one before the point,
-     * and the largest number the digits can show instead of a wrong one.
+     * Test the segments that are lit, two lines each and the point one: no zero in front, but the one before the
+     * point, and the largest number the digits can show instead of a wrong one.
      * 
      * @param value The number.
      * @param digits The count of its digits.
@@ -230,5 +239,52 @@ final class DisplayTest
             assertTrue(getTurn(lit, Display.ALERT) >= ALERT, theme.name());
         }
         assertEquals(themes.size(), themes.stream().map(Theme::display).distinct().count());
+    }
+
+    /**
+     * Test that the widest line of each tip fits a frame as wide as it is high by 4 to 3, in every language.
+     */
+    @Test
+    void testTipsFit()
+    {
+        try (BoardTextures textures = new BoardTextures(resources, store, BoardLoader.load(resources, "radio"), "green"))
+        {
+            final TipPainter painter = new TipPainter(textures, 0);
+            for (final String language : Strings.LANGUAGES)
+            {
+                final StringTable strings = Strings.load(resources, language);
+                for (final HudButton button : HudButton.values())
+                {
+                    final TipText text = TipText.of(strings, button);
+
+                    assertTrue(painter.getWidth(text, "START", strings.get(Strings.DARK)) <= TIP, language + text);
+                    assertTrue(painter.getWidth(text, null, strings.get(Strings.UNARMED)) <= TIP, language + text);
+                }
+                for (final Buildable kind : Catalog.getAll())
+                {
+                    final TipText text = TipText.of(strings, kind);
+                    for (final Refusal refusal : Refusal.values())
+                    {
+                        final String reason = strings.get(Strings.getRefusalKey(refusal.getText()));
+
+                        assertTrue(painter.getWidth(text, null, reason) <= TIP, language + text + reason);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Test the facts of a tip: the current given or drawn, with its tenths when it has some, and the time.
+     */
+    @Test
+    void testTipFacts()
+    {
+        final StringTable strings = Strings.load(resources, Strings.REFERENCE);
+
+        assertEquals("Gives 12 A   Takes 10 s", TipText.of(strings, ComponentKind.TRANSFORMER).facts());
+        assertEquals("Draws 2.5 A   Takes 4 s", TipText.of(strings, ComponentKind.RESISTOR).facts());
+        assertEquals("Takes 3 s", TipText.of(strings, ComponentKind.FUSE).facts());
+        assertNull(TipText.of(strings, Boost.OVERCLOCK).facts());
     }
 }
