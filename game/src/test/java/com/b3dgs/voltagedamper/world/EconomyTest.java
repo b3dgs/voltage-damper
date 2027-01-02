@@ -18,6 +18,7 @@ package com.b3dgs.voltagedamper.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -405,6 +406,163 @@ final class EconomyTest
 
         assertTrue(match.getUnit(0).isWorking());
         assertTrue(match.getUnit(0).isControlled());
+    }
+
+    /**
+     * Create a match with two chips of copper in the field, the nearest one with little of it, and another one out of it.
+     * 
+     * @param smelters The places of the Smelters.
+     * @return The match.
+     */
+    private static World createMine(int... smelters)
+    {
+        final Footprint transformer = new Footprint("T", 2, 8, FootprintSize.LARGE, false);
+        final Footprint near = new Footprint("U", 10, 8, FootprintSize.LARGE, false);
+        final Footprint next = new Footprint("U2", 2, 2, FootprintSize.LARGE, false);
+        final Footprint dark = new Footprint("U3", 40, 8, FootprintSize.LARGE, false);
+        final List<UnitStart> units = new ArrayList<>();
+        for (int i = 0; i < smelters.length; i += 2)
+        {
+            units.add(new UnitStart("smelter", Side.PLAYER, smelters[i], smelters[i + 1]));
+        }
+        return new World(new Board("mine",
+                                   48,
+                                   20,
+                                   List.of(transformer, near, next, dark),
+                                   List.of(new Trace(0.3, new double[] {1.0, 10.0, 2.5, 10.0})),
+                                   List.of(new Placement(transformer, "transformer", Side.PLAYER, 0),
+                                           new Placement(near, "microprocessor", null, COPPER),
+                                           new Placement(next, "microprocessor", null, 1000),
+                                           new Placement(dark, "microprocessor", null, 1000)),
+                                   List.of(new Source("S", 1.0, 10.0)),
+                                   units));
+    }
+
+    /**
+     * Advance a match.
+     * 
+     * @param match The match.
+     * @param seconds The time.
+     */
+    private static void advance(World match, double seconds)
+    {
+        for (long i = Math.round(seconds * Game.RATE); i > 0; i--)
+        {
+            match.update(STEP);
+        }
+    }
+
+    /**
+     * Test that a Smelter waits for an order in the manual mode, and in the automatic one goes to the nearest copper in
+     * the field, then to the next one, then waits in the field once there is none.
+     */
+    @Test
+    void testAutomatic()
+    {
+        final World match = createMine(12, 14);
+        final Colony player = match.getColony(Side.PLAYER);
+        final Unit smelter = match.getUnit(0);
+        advance(match, 2.0);
+
+        assertFalse(match.getProspector(Side.PLAYER).isAutomatic());
+        assertEquals(Target.NONE, smelter.getTarget());
+
+        match.getProspector(Side.PLAYER).setAutomatic(true);
+        advance(match, STEP);
+
+        assertTrue(match.getProspector(Side.PLAYER).isAutomatic());
+        assertEquals(1, smelter.getTarget());
+
+        advance(match, 4.0);
+
+        assertEquals(0, match.getDeposit(1));
+        assertEquals(2, smelter.getTarget());
+
+        advance(match, 150.0);
+
+        assertEquals(0, match.getDeposit(2));
+        assertEquals(1000, match.getDeposit(3));
+        assertEquals(Colony.START_COPPER + COPPER + 1000, player.getCopper());
+        assertEquals(Target.NONE, smelter.getTarget());
+        assertFalse(smelter.isMoving());
+        assertTrue(smelter.isControlled());
+    }
+
+    /**
+     * Test that in the automatic mode a Smelter stays where the player sent it until its next order, or until the mode is
+     * chosen again.
+     */
+    @Test
+    void testAutomaticHeld()
+    {
+        final World match = createMine(12, 14);
+        final Colony player = match.getColony(Side.PLAYER);
+        final Unit smelter = match.getUnit(0);
+        match.getProspector(Side.PLAYER).setAutomatic(true);
+        advance(match, 0.5);
+
+        assertTrue(player.order(0, 8.5, 15.5));
+        advance(match, 5.0);
+
+        assertEquals(Target.NONE, smelter.getTarget());
+        assertEquals(8.5, smelter.getX(), PRECISION);
+        assertEquals(15.5, smelter.getY(), PRECISION);
+
+        assertTrue(player.work(0, 1));
+        advance(match, 6.0);
+
+        assertEquals(2, smelter.getTarget());
+
+        assertTrue(player.order(0, 8.5, 15.5));
+        match.getProspector(Side.PLAYER).setAutomatic(true);
+        advance(match, 1.0);
+
+        assertEquals(Target.NONE, smelter.getTarget());
+
+        match.getProspector(Side.PLAYER).setAutomatic(false);
+        match.getProspector(Side.PLAYER).setAutomatic(true);
+        advance(match, STEP);
+
+        assertEquals(2, smelter.getTarget());
+    }
+
+    /**
+     * Test that a press of copper in the automatic mode sends first the Smelter that waits, then one that found its work
+     * by itself, and never one that was ordered to work. The manual mode leaves each at its work.
+     */
+    @Test
+    void testAutomaticExtract()
+    {
+        final World match = createMine(12, 14, 13, 14, 14, 14);
+        final Colony player = match.getColony(Side.PLAYER);
+        match.getProspector(Side.PLAYER).setAutomatic(true);
+        advance(match, STEP);
+
+        assertTrue(player.order(2, 8.5, 15.5));
+        assertEquals(1, match.getUnit(0).getTarget());
+        assertEquals(1, match.getUnit(1).getTarget());
+        assertEquals(2, player.extract(World.NONE, 2));
+        final int second = player.extract(World.NONE, 2);
+        assertNotEquals(World.NONE, second);
+        assertNotEquals(2, second);
+        assertEquals(1 - second, player.extract(World.NONE, 2));
+        assertEquals(World.NONE, player.extract(World.NONE, 2));
+
+        final World other = createMine(12, 14);
+        final Colony manual = other.getColony(Side.PLAYER);
+        other.getProspector(Side.PLAYER).setAutomatic(true);
+        advance(other, STEP);
+        other.getProspector(Side.PLAYER).setAutomatic(false);
+        advance(other, STEP);
+
+        assertEquals(1, other.getUnit(0).getTarget());
+        assertEquals(World.NONE, manual.extract(World.NONE, 2));
+
+        advance(other, 5.0);
+
+        assertEquals(0, other.getDeposit(1));
+        assertEquals(Target.NONE, other.getUnit(0).getTarget());
+        assertEquals(0, manual.extract(World.NONE, 2));
     }
 
     /**

@@ -26,13 +26,20 @@ package com.b3dgs.voltagedamper.save;
  * @param music The volume of the music, from 0 to {@link #VOLUMES}.
  * @param effects The volume of the sounds, from 0 to {@link #VOLUMES}.
  * @param filters <code>true</code> for the effects over the whole screen.
+ * @param automatic <code>true</code> if the Smelters of the player find copper by themselves.
  */
-public record Settings(String board, String theme, String language, int music, int effects, boolean filters)
+public record Settings(String board,
+                       String theme,
+                       String language,
+                       int music,
+                       int effects,
+                       boolean filters,
+                       boolean automatic)
 {
     /** The highest volume. */
     public static final int VOLUMES = 10;
     /** What a first launch starts with. */
-    public static final Settings DEFAULTS = new Settings("console", "green", "", 7, 8, true);
+    public static final Settings DEFAULTS = new Settings("console", "green", "", 7, 8, true, true);
 
     /**
      * Change the board.
@@ -42,7 +49,7 @@ public record Settings(String board, String theme, String language, int music, i
      */
     public Settings withBoard(String value)
     {
-        return new Settings(value, theme, language, music, effects, filters);
+        return new Settings(value, theme, language, music, effects, filters, automatic);
     }
 
     /**
@@ -53,7 +60,7 @@ public record Settings(String board, String theme, String language, int music, i
      */
     public Settings withTheme(String value)
     {
-        return new Settings(board, value, language, music, effects, filters);
+        return new Settings(board, value, language, music, effects, filters, automatic);
     }
 
     /**
@@ -64,7 +71,7 @@ public record Settings(String board, String theme, String language, int music, i
      */
     public Settings withLanguage(String value)
     {
-        return new Settings(board, theme, value, music, effects, filters);
+        return new Settings(board, theme, value, music, effects, filters, automatic);
     }
 
     /**
@@ -75,7 +82,7 @@ public record Settings(String board, String theme, String language, int music, i
      */
     public Settings withMusic(int value)
     {
-        return new Settings(board, theme, language, value, effects, filters);
+        return new Settings(board, theme, language, value, effects, filters, automatic);
     }
 
     /**
@@ -86,7 +93,7 @@ public record Settings(String board, String theme, String language, int music, i
      */
     public Settings withEffects(int value)
     {
-        return new Settings(board, theme, language, music, value, filters);
+        return new Settings(board, theme, language, music, value, filters, automatic);
     }
 
     /**
@@ -97,6 +104,17 @@ public record Settings(String board, String theme, String language, int music, i
      */
     public Settings withFilters(boolean value)
     {
-        return new Settings(board, theme, language, music, effects, value);
+        return new Settings(board, theme, language, music, effects, value, automatic);
+    }
+
+    /**
+     * Change whether the Smelters of the player find copper by themselves.
+     * 
+     * @param value <code>true</code> if they do.
+     * @return The settings with it.
+     */
+    public Settings withAutomatic(boolean value)
+    {
+        return new Settings(board, theme, language, music, effects, filters, value);
     }
 }

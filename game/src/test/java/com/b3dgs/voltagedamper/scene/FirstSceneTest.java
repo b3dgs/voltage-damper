@@ -460,6 +460,36 @@ final class FirstSceneTest
     }
 
     /**
+     * Test that the mode of the Smelters is the automatic one at a first launch, that it changes with its key, and that
+     * the next match and the next launch keep it, while the computers of the title have the manual one.
+     */
+    @Test
+    void testSmeltersKept()
+    {
+        launch.start(context -> scene);
+        platform.iterate();
+
+        assertTrue(scene.getSettings().automatic());
+        assertFalse(scene.getWorld().getProspector(Side.PLAYER).isAutomatic());
+
+        scene.play();
+
+        assertTrue(scene.getWorld().getProspector(Side.PLAYER).isAutomatic());
+        assertFalse(scene.getWorld().getProspector(Side.OPPONENT).isAutomatic());
+
+        press(Key.G);
+
+        assertFalse(scene.getWorld().getProspector(Side.PLAYER).isAutomatic());
+        assertFalse(scene.getSettings().automatic());
+
+        scene.play();
+
+        assertFalse(scene.getWorld().getProspector(Side.PLAYER).isAutomatic());
+        assertFalse(new FirstScene(launch.getContext(), false).getSettings().automatic());
+        launch.close();
+    }
+
+    /**
      * Test the pointer on the menus: a press of a row, and the volume under a finger that slides.
      */
     @Test

@@ -69,11 +69,12 @@ final class SettingsFileTest
                                                  .withLanguage("pt")
                                                  .withMusic(0)
                                                  .withEffects(Settings.VOLUMES)
-                                                 .withFilters(false);
+                                                 .withFilters(false)
+                                                 .withAutomatic(false);
 
         assertTrue(file.save(chosen));
         assertEquals(chosen, file.get());
-        assertEquals(new Settings("radio", "red", "pt", 0, 10, false), new SettingsFile(store, new Log()).get());
+        assertEquals(new Settings("radio", "red", "pt", 0, 10, false, false), new SettingsFile(store, new Log()).get());
     }
 
     /**

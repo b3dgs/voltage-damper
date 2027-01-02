@@ -40,6 +40,8 @@ public final class Colony
     static final double BESIDE = 1.0;
     /** What is added to the square of the distance of a Solderer that moves, for one that stands to go first. */
     private static final double FAR = 1.0E9;
+    /** What is added to it for a unit that found its work by itself, for all the others to go first. */
+    private static final double BUSY = 1.0E12;
     /** The components a player builds. */
     private static final ComponentKind[] COMPONENTS = ComponentKind.values();
     /** What a coil leaves of the damage of an arc: all but one part in this. */
@@ -166,6 +168,7 @@ public final class Colony
         if (obeys)
         {
             assign(ordered, Target.NONE);
+            ordered.setOrdered(true);
         }
         return obeys;
     }
@@ -221,6 +224,7 @@ public final class Colony
         if (obeys)
         {
             assign(ordered, target);
+            ordered.setOrdered(true);
         }
         return obeys;
     }
@@ -242,7 +246,7 @@ public final class Colony
      * Send a Smelter to extract the copper of the component of a footprint.
      * 
      * @param unit The rank of the unit to send. If it is no Smelter that obeys, or if it is at this copper already, the
-     *            nearest one without work goes.
+     *            nearest one without work goes, or else the nearest one whose work is not an order.
      * @param footprint The footprint.
      * @return The rank of the Smelter that goes, {@link World#NONE} if the copper is out of the field, or if no Smelter
      *         can go.
@@ -534,7 +538,7 @@ public final class Colony
      * @param unit The unit.
      * @return <code>true</code> if it does.
      */
-    private boolean isObeying(Unit unit)
+    boolean isObeying(Unit unit)
     {
         return !unit.isLost() && grid.isInField(unit.getX(), unit.getY());
     }
@@ -555,7 +559,8 @@ public final class Colony
 
     /**
      * Find the unit of a kind to send to a footprint: the one of the player's choice, or else the nearest among those
-     * that obey and have no work, one that stands before one that moves.
+     * that obey and have no work, one that stands before one that moves. A unit that found its work by itself goes when
+     * no other can.
      * 
      * @param kind The kind.
      * @param wanted The rank of the unit to send, if it is one of the kind that obeys.
@@ -570,10 +575,11 @@ public final class Colony
         for (int i = 0; i < units.size(); i++)
         {
             final Unit unit = units.get(i);
-            if (isWorker(i, kind) && unit.getTarget() == Unit.NONE)
+            if (isWorker(i, kind) && isFree(unit, footprint))
             {
                 final double distance = unit.getSquare(grid.getX(footprint), grid.getY(footprint))
-                                        + (unit.isMoving() ? FAR : 0.0);
+                                        + (unit.isMoving() ? FAR : 0.0)
+                                        + (unit.getTarget() == Target.NONE ? 0.0 : BUSY);
                 if (distance < best)
                 {
                     best = distance;
@@ -582,6 +588,18 @@ public final class Colony
             }
         }
         return nearest;
+    }
+
+    /**
+     * Check if a unit can leave what it does for a footprint: it has no work, or found by itself another one.
+     * 
+     * @param unit The unit.
+     * @param footprint The footprint.
+     * @return <code>true</code> if it can.
+     */
+    private static boolean isFree(Unit unit, int footprint)
+    {
+        return unit.getTarget() == Target.NONE || !unit.isOrdered() && unit.getTarget() != footprint;
     }
 
     /**

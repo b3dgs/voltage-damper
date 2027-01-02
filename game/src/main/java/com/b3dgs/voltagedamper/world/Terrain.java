@@ -130,6 +130,19 @@ final class Terrain
     }
 
     /**
+     * Find the copper nearest to a unit by its way, with a free place beside it in the field.
+     * 
+     * @param unit The unit.
+     * @param range How far from the component the unit stands, in cells.
+     * @param grid The grid of power.
+     * @return The footprint, {@link PowerGrid#NONE} if none.
+     */
+    int findCopper(Unit unit, double range, PowerGrid grid)
+    {
+        return router.findCopper(unit, deposits, range, grid);
+    }
+
+    /**
      * Take copper from the component of a footprint.
      * 
      * @param footprint The footprint.

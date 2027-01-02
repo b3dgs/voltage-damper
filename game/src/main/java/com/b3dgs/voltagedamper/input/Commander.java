@@ -26,11 +26,13 @@ import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hint;
 import com.b3dgs.voltagedamper.view.Hud;
+import com.b3dgs.voltagedamper.view.HudButton;
 import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.view.Ring;
 import com.b3dgs.voltagedamper.view.Selection;
 import com.b3dgs.voltagedamper.view.Tip;
 import com.b3dgs.voltagedamper.world.Colony;
+import com.b3dgs.voltagedamper.world.Prospector;
 import com.b3dgs.voltagedamper.world.Target;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
@@ -41,11 +43,11 @@ import com.b3dgs.voltagedamper.world.World;
  * what can be ordered there, whose choices are pressed the same way, and a press of a chip with copper sends a
  * Smelter to it. The right button, a finger elsewhere and the other button of the gamepad order the selected units:
  * to fight the enemy there, to work on the footprint when they have work there, to go to the place otherwise. One
- * action, or the button of the interface, selects all the units that fight. The cursor of the gamepad keeps the view
- * around it, and goes by itself to the unit or the footprint next to it once its stick is released; while the ring
- * is open, the stick chooses in it. One action, or a press of the button of the interface, resets what an overload
- * tripped. A press held longer than a tap orders nothing: it shows the tip of the button or of the choice. Once the
- * match is over, a press plays again.
+ * action, or the button of the interface, selects all the units that fight, and another one changes the mode of the
+ * Smelters. The cursor of the gamepad keeps the view around it, and goes by itself to the unit or the footprint next
+ * to it once its stick is released; while the ring is open, the stick chooses in it. One action, or a press of the
+ * button of the interface, resets what an overload tripped. A press held longer than a tap orders nothing: it shows
+ * the tip of the button or of the choice. Once the match is over, a press plays again.
  */
 public final class Commander
 {
@@ -86,10 +88,8 @@ public final class Commander
     private final Pointer pointer;
     /** <code>true</code> if the gesture started on the map. */
     private boolean onMap;
-    /** <code>true</code> if the gesture started on the button of the reset. */
-    private boolean onReset;
-    /** <code>true</code> if the gesture started on the button of the army. */
-    private boolean onArmy;
+    /** The button of the interface the gesture started on, <code>null</code> if none. */
+    private HudButton button;
     /** The time since the end of the match, in seconds. */
     private double ended;
     /** <code>true</code> once the player asked to play again. */
@@ -243,6 +243,19 @@ public final class Commander
         {
             selectArmy();
         }
+        if (input.wasPressed(Controls.SMELTERS))
+        {
+            switchSmelters();
+        }
+    }
+
+    /**
+     * Change the mode of the Smelters, automatic or manual.
+     */
+    private void switchSmelters()
+    {
+        final Prospector prospector = world.getProspector(Side.PLAYER);
+        prospector.setAutomatic(!prospector.isAutomatic());
     }
 
     /**
@@ -376,10 +389,8 @@ public final class Commander
         }
         if (gesture.wasStarted())
         {
-            onReset = hud.isOnResetButton(gesture.getStartX(), gesture.getStartY());
-            onMap = hud.isOnMap(gesture.getStartX(), gesture.getStartY())
-                    || hud.isOnMenuButton(gesture.getStartX(), gesture.getStartY());
-            onArmy = hud.isOnArmyButton(gesture.getStartX(), gesture.getStartY());
+            onMap = hud.isOnMap(gesture.getStartX(), gesture.getStartY());
+            button = hud.findButton(gesture.getStartX(), gesture.getStartY());
         }
         pointer.update(hud, ring, gesture, stepSeconds);
         if (gesture.wasTapped())
@@ -393,7 +404,7 @@ public final class Commander
     }
 
     /**
-     * Give the order of a tap: on a choice of the ring, on the button of the reset, or on the board.
+     * Give the order of a tap: on a choice of the ring, on a button of the interface, or on the board.
      * 
      * @param view The view.
      */
@@ -404,17 +415,32 @@ public final class Commander
         {
             choose(choice);
         }
-        else if (onReset)
+        else if (button != null)
         {
-            player.reset();
-        }
-        else if (onArmy)
-        {
-            selectArmy();
+            press(button);
         }
         else if (!onMap)
         {
             tap(view.toCellX(gesture.getStartX()), view.toCellY(gesture.getStartY()));
+        }
+    }
+
+    /**
+     * Press a button of the interface. The one of the menu is for the controls.
+     * 
+     * @param pressed The button.
+     */
+    private void press(HudButton pressed)
+    {
+        switch (pressed)
+        {
+            case RESET -> player.reset();
+            case ARMY -> selectArmy();
+            case SMELTERS -> switchSmelters();
+            default ->
+            {
+                // Taken by the controls.
+            }
         }
     }
 

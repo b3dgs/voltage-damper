@@ -60,6 +60,8 @@ final class DisplayTest
     private static final double ALERT = 25.0;
     /** Widest tip, in reference pixels: the width of a frame of 4 to 3, without the space kept at its edges. */
     private static final double TIP = 944.0;
+    /** What a button leaves to the mode of the Smelters inside its border, in reference pixels. */
+    private static final double MODE = 70.0;
 
     /** The game resources. */
     private final Resources resources = Game.createResources();
@@ -242,7 +244,8 @@ final class DisplayTest
     }
 
     /**
-     * Test that the widest line of each tip fits a frame as wide as it is high by 4 to 3, in every language.
+     * Test that the widest line of each tip fits a frame as wide as it is high by 4 to 3, and each mode of the Smelters
+     * its button, in every language.
      */
     @Test
     void testTipsFit()
@@ -253,6 +256,12 @@ final class DisplayTest
             for (final String language : Strings.LANGUAGES)
             {
                 final StringTable strings = Strings.load(resources, language);
+                for (final String mode : List.of(Strings.AUTOMATIC, Strings.MANUAL))
+                {
+                    final double width = textures.getFont().getWidth(strings.get(mode), ButtonPainter.MODE);
+
+                    assertTrue(width <= MODE, language + strings.get(mode) + width);
+                }
                 for (final HudButton button : HudButton.values())
                 {
                     final TipText text = TipText.of(strings, button);

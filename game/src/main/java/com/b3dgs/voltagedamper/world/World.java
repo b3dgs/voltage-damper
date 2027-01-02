@@ -57,6 +57,8 @@ public final class World
     private final Conditions conditions;
     /** The fights. */
     private final Combat combat;
+    /** The modes of the Smelters of each player. */
+    private final Prospector[] prospectors;
     /** What shows of the fights. */
     private final Effects effects = new Effects();
     /** The player who lost, <code>null</code> while the match goes on. */
@@ -86,10 +88,12 @@ public final class World
         terrain = new Terrain(board);
         final Side[] sides = Side.values();
         colonies = new Colony[sides.length];
+        prospectors = new Prospector[sides.length];
         playing = new boolean[sides.length];
         for (final Side side : sides)
         {
             colonies[side.ordinal()] = new Colony(side, terrain);
+            prospectors[side.ordinal()] = new Prospector(getColony(side), terrain);
             playing[side.ordinal()] = hasTransformer(side);
         }
         conditions = new Conditions(terrain, colonies);
@@ -121,6 +125,10 @@ public final class World
             for (final Colony colony : colonies)
             {
                 colony.update(stepSeconds);
+            }
+            for (final Prospector prospector : prospectors)
+            {
+                prospector.update(stepSeconds);
             }
             conditions.update(stepSeconds);
             judge();
@@ -174,6 +182,17 @@ public final class World
     public Colony getColony(Side side)
     {
         return colonies[side.ordinal()];
+    }
+
+    /**
+     * Get the modes of the Smelters of a player.
+     * 
+     * @param side The player.
+     * @return The modes, the manual one at the start.
+     */
+    public Prospector getProspector(Side side)
+    {
+        return prospectors[side.ordinal()];
     }
 
     /**

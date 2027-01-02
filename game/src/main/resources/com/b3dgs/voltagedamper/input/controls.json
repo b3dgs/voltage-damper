@@ -15,6 +15,7 @@
     "cursor_order": ["GAMEPAD_X"],
     "cancel": ["KEY_ESCAPE", "GAMEPAD_B"],
     "army": ["KEY_F", "GAMEPAD_LEFT_SHOULDER"],
+    "smelters": ["KEY_G", "GAMEPAD_RIGHT_SHOULDER"],
     "reset": ["KEY_SPACE", "GAMEPAD_Y"],
     "home": ["KEY_HOME", "GAMEPAD_RIGHT_STICK"],
     "theme": ["KEY_T", "GAMEPAD_BACK"],

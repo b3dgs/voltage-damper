@@ -72,6 +72,7 @@ final class Pointer
         {
             case MENU -> Controls.PAUSE;
             case ARMY -> Controls.ARMY;
+            case SMELTERS -> Controls.SMELTERS;
             case RESET -> Controls.RESET;
         };
     }

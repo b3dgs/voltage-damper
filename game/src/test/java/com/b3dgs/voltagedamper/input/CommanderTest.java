@@ -18,6 +18,7 @@ package com.b3dgs.voltagedamper.input;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -51,6 +52,7 @@ import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.view.Ring;
 import com.b3dgs.voltagedamper.view.Tip;
 import com.b3dgs.voltagedamper.world.Colony;
+import com.b3dgs.voltagedamper.world.Prospector;
 import com.b3dgs.voltagedamper.world.Target;
 import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
@@ -890,6 +892,33 @@ final class CommanderTest
 
         assertEquals(transformer, fight.getUnit(0).getFight().getTarget());
         assertTrue(fight.getUnit(2).getFight().isOrdered());
+    }
+
+    /**
+     * Test that the key, the button of the gamepad and the button of the interface change the mode of the Smelters, and
+     * that a press of this button orders nothing on the board under it.
+     */
+    @Test
+    void testSmelters()
+    {
+        final Prospector prospector = world.getProspector(Side.PLAYER);
+        boolean automatic = prospector.isAutomatic();
+        for (final int button : new int[] {Key.G, GamepadButton.RIGHT_SHOULDER})
+        {
+            input.press(button);
+            step(2);
+            input.release(button);
+            step(1);
+            automatic = !automatic;
+
+            assertEquals(automatic, prospector.isAutomatic());
+        }
+        assertEquals(HudButton.SMELTERS, hud.findButton(394.0, 684.0));
+        marks.select(0);
+        click(commander, PointerButton.LEFT, view.toCellX(394.0), view.toCellY(684.0));
+
+        assertNotEquals(automatic, prospector.isAutomatic());
+        assertEquals(0, marks.getSelected());
     }
 
     /**

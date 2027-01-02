@@ -6,8 +6,8 @@ The first frame shows the title: the name of the game and its menu over a lit bo
 other, the view going over it slowly. See [Menus and settings](#menus-and-settings). A match then shows the board under its
 zooming view, with pulses of current running on its traces, the field of power of each player, two Solderers and a Smelter on
 each side, and the interface over it: the two counters of copper and current, the map of the board with the components and
-the units of both sides and the frame of the view, the gauge of the zoom, the button of the menu and the one that selects
-the army. The player selects units, orders them, builds components, extracts copper, makes units and fights: see
+the units of both sides and the frame of the view, the gauge of the zoom, the button of the menu, the one that selects
+the army and the one of the mode of the Smelters. The player selects units, orders them, builds components, extracts copper, makes units and fights: see
 [No power, no control](#no-power-no-control), [Copper, building and current](#copper-building-and-current),
 [Overload, fuses and reset](#overload-fuses-and-reset) and [Combat](#combat). The other side is played by the
 [computer](#computer-opponent). The match ends with the last Transformer of a player. All of it is heard: see
@@ -62,7 +62,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.voltagedamper.climate` | The heat, the water and the light of the board, cell by cell (`Climate`). No drawing and no component | `board` |
 | `com.b3dgs.voltagedamper.roster` | What the player orders (`Buildable`, all of it in `Catalog`), with the cost, the time and the current of each one: the components (`ComponentKind`), the units (`UnitKind`), the upgrades (`Upgrade`) and the overclock (`Boost`), what some of them fight with (`Weapon`) or hold (`Storage`). No drawing | `board` |
 | `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make, the voltage and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
-| `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), what the capacitors hold (`Reserves`), what the climate does to the components and they to it (`Conditions`), the components being soldered (`Site`), what is being made (`Industry`, `Workshop`, `Overclock`), the ways of the units (`Router`, `Ground`), why an order is refused (`Refusal`). No drawing | `board`, `climate`, `roster`, `power`, the engine |
+| `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the modes of the Smelters (`Prospector`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), what the capacitors hold (`Reserves`), what the climate does to the components and they to it (`Conditions`), the components being soldered (`Site`), what is being made (`Industry`, `Workshop`, `Overclock`), the ways of the units (`Router`, `Ground`), why an order is refused (`Refusal`). No drawing | `board`, `climate`, `roster`, `power`, the engine |
 | `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
 | `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), what the player must know about the copper (`Hint`, `HintPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`), the ring of what can be ordered (`Ring`, `RingPainter`) and the tips of the buttons (`HudButton`, `Tip`, `TipText`, `TipPainter`, `ButtonPainter`), its displays (`Display`) and its letters (`StrokeFont`), what draws the menus (`MenuPanel`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Shaders`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
@@ -186,6 +186,7 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Point | | pointer | left stick moves a cursor | finger |
 | Select a unit, with those of its kind around it when it fights | | left click | A | tap |
 | Select all the units that fight | F | press the button next to the one of the menu | left shoulder | press the button next to the one of the menu |
+| Change the mode of the Smelters, automatic or manual | G | press the button next to the one of the army | right shoulder | press the button next to the one of the army |
 | Send a Smelter to the copper of a chip | | left click | A | tap |
 | Order the selected units to go to a place, to work on a footprint or to attack an enemy | | right click, on the board or on the map | X | tap the place, the footprint or the enemy |
 | Open the ring of a footprint | | left click | A | tap |
@@ -267,6 +268,14 @@ The ten others are in [Heat, humidity and light](#heat-humidity-and-light), all 
   and selects it; the order of a selected Smelter does the same. It goes beside the chip, in the field of power if there is
   a free place there, and extracts 4 copper every half second, straight into the stock, in a field of power only, until
   none is left. Several Smelters can work on the same one, those of both players too: each press sends one more.
+- **Modes of the Smelters** (`Prospector`), one for all those of the player, written on their button. In the automatic mode, the one
+  of a first launch, a Smelter that waits in the field goes by itself to the chip with copper that has the
+  shortest way and a free place beside it in the field, looked for every half second, then to the next one when none is left.
+  It never leaves the field for copper, nor melts an enemy without an order. One that the player sends to a place stays there
+  until its next order, or until the automatic mode is chosen again. A press of a chip sends one that waits first, then one
+  that found its work by itself; once sent, it stays at this chip until it is empty. In the manual mode each Smelter waits
+  for an order, and the change to it leaves each at its work. The next match and the next launch keep the mode. The computer gives its
+  orders in the manual mode.
 - **Signs of the copper.** Copper-colored corners show the chips a Smelter can work on in the field. They beat while a
   Smelter is selected, and until the player has extracted copper once. Drops of copper go from the chip to each Smelter at
   work, and the copper extracted per second shows next to the name of the copper in the counters.
@@ -432,7 +441,7 @@ same seed gives the same match on every system.
   muffled.
 
 Each change is applied and saved at once in `settings.json` (format `game.settings`), in the folder of the saves of the
-system: the board, the theme, the language, both volumes and the effects. The language is the one of the system until the
+system: the board, the theme, the language, both volumes, the effects and the mode of the Smelters. The language is the one of the system until the
 player chooses one. A missing or unreadable file gives the defaults, a wrong member its own default (`SettingsFileTest`). A
 match is not saved.
 
@@ -552,7 +561,8 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
   a reset that waits for the player instead of one that can be ordered during the dark, a tenth of life lost and never
   the last one, the orders of a Microprocessor given up, and half a second for each start.
 - The order of the restart is the one the components were built in: the player cannot set another one yet (REQ-18).
-- A new Smelter waits for an order beside its Microprocessor: whether it goes to the nearest copper by itself is open.
+- One mode for all the Smelters of the player, automatic at the start: whether each Smelter has its own is open, and so is the
+  melting of dormant enemies in the automatic mode.
 - Nothing repairs a component or a unit yet.
 - The fights: the values of each weapon, the 3000 of life of a Transformer (1200 in the first design, which ended the matches in half
   the time), the 7 cells of the guard, arcs that always hit, and a unit that fights chosen by its distance only.

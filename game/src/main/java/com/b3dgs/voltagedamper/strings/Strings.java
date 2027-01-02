@@ -76,6 +76,10 @@ public final class Strings
     public static final String DARK = REFUSAL + "dark";
     /** Key of why no army can be selected. */
     public static final String UNARMED = REFUSAL + "unarmed";
+    /** Key of the automatic mode of the Smelters. */
+    public static final String AUTOMATIC = "mode.automatic";
+    /** Key of their manual mode. */
+    public static final String MANUAL = "mode.manual";
     /** Folder of the strings files in the game resources. */
     public static final String FOLDER = "strings";
 

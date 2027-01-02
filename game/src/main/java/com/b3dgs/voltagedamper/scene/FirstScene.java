@@ -187,6 +187,11 @@ public final class FirstScene implements Scene
     {
         controls.update(arena.getView(), screen.getHud(), stepSeconds);
         arena.getMatch().command(arena.getView(), screen.getHud(), stepSeconds);
+        final boolean automatic = getWorld().getProspector(Side.PLAYER).isAutomatic();
+        if (automatic != settings.get().automatic())
+        {
+            apply(settings.get().withAutomatic(automatic));
+        }
         final boolean leaves = arena.getMatch().getCommander().takeLeave();
         if (arena.getMatch().getCommander().isAgain())
         {
@@ -395,7 +400,20 @@ public final class FirstScene implements Scene
     {
         final String wanted = settings.get().board();
         final String name = Menu.BOARDS.contains(wanted) ? wanted : Menu.BOARDS.get(0);
-        return Arena.load(resources, name, controls.getInput(), played);
+        final Arena created = Arena.load(resources, name, controls.getInput(), played);
+        prepare(created);
+        return created;
+    }
+
+    /**
+     * Give the Smelters of the player the mode of the settings. A computer gives all their orders.
+     * 
+     * @param started The board, with a match that starts.
+     */
+    private void prepare(Arena started)
+    {
+        final boolean automatic = started.isPlayed() && settings.get().automatic();
+        started.getMatch().getWorld().getProspector(Side.PLAYER).setAutomatic(automatic);
     }
 
     /**
@@ -404,6 +422,7 @@ public final class FirstScene implements Scene
     private void restart()
     {
         arena.restart();
+        prepare(arena);
         if (screen != null)
         {
             refresh();

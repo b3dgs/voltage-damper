@@ -66,6 +66,11 @@ public final class SettingsCodec implements SaveCodec<Settings>
                                                             .description("Effects over the whole screen.")
                                                             .required();
 
+    /** The mode of the Smelters. */
+    private static final Parameter<Boolean> SMELTERS = SCHEMA.bool("smelters")
+                                                             .description("Smelters that find copper by themselves.")
+                                                             .required();
+
     /** The log of the game. */
     private final Log log;
     /** The writer, reused. */
@@ -93,7 +98,8 @@ public final class SettingsCodec implements SaveCodec<Settings>
                             LANGUAGE.readOr(file, defaults.language(), log),
                             MUSIC.readOr(file, defaults.music(), log).intValue(),
                             EFFECTS.readOr(file, defaults.effects(), log).intValue(),
-                            FILTERS.readOr(file, defaults.filters(), log).booleanValue());
+                            FILTERS.readOr(file, defaults.filters(), log).booleanValue(),
+                            SMELTERS.readOr(file, defaults.automatic(), log).booleanValue());
     }
 
     @Override
@@ -107,6 +113,7 @@ public final class SettingsCodec implements SaveCodec<Settings>
         MUSIC.write(writer, value.music());
         EFFECTS.write(writer, value.effects());
         FILTERS.write(writer, value.filters());
+        SMELTERS.write(writer, value.automatic());
         return writer.endObject().toBytes();
     }
 }
