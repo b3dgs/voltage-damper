@@ -62,6 +62,8 @@ public final class Unit
     private boolean controlled;
     /** What the unit works on, or goes to for it. */
     private int target = NONE;
+    /** <code>true</code> if what the unit does is the last order of its player. */
+    private boolean ordered;
     /** <code>true</code> if the unit worked in the last step. */
     private boolean working;
     /** The time worked since the last copper came, in seconds. */
@@ -179,6 +181,27 @@ public final class Unit
     {
         target = worked;
         beat = 0.0;
+        ordered = false;
+    }
+
+    /**
+     * Tell if what the unit does is an order of its player: to work, or to stay where it was sent.
+     * 
+     * @param ordered <code>true</code> if it is, <code>false</code> if the unit is free to find work.
+     */
+    void setOrdered(boolean ordered)
+    {
+        this.ordered = ordered;
+    }
+
+    /**
+     * Check if what the unit does is the last order of its player.
+     * 
+     * @return <code>true</code> if it is, <code>false</code> once it is done, or for work the unit found by itself.
+     */
+    boolean isOrdered()
+    {
+        return ordered;
     }
 
     /**

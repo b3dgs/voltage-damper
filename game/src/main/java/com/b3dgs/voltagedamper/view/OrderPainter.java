@@ -56,7 +56,7 @@ final class OrderPainter
         hints = new HintPainter(world, textures, strings);
         final TipPainter tips = new TipPainter(textures, lit);
         ring = new RingPainter(world, textures, strings, theme, tips);
-        buttons = new ButtonPainter(world, hud, textures, strings, tips);
+        buttons = new ButtonPainter(world, hud, textures, strings, tips, lit);
         reset = new ResetPainter(world, textures, strings, hud.getResetButton(), lit);
         outcome = new OutcomePainter(world, textures, strings);
     }

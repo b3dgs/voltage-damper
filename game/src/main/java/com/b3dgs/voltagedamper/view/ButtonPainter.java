@@ -29,8 +29,8 @@ import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * Draws what tells the buttons of the interface: the tip of the one the player stays on, and on each one the button of
- * the gamepad that does the same, while the gamepad is used.
+ * Draws what tells the buttons of the interface: the mode of the Smelters, the tip of the one the player stays on, and
+ * on each one the button of the gamepad that does the same, while the gamepad is used.
  */
 final class ButtonPainter
 {
@@ -43,6 +43,9 @@ final class ButtonPainter
     /** Distance from the button that resets, under the counters, to the letters beside it, in reference pixels. */
     private static final double BESIDE = 6.0;
 
+    /** Height of the letters of the mode of the Smelters, in reference pixels. */
+    static final double MODE = 10.0;
+
     /** The match. */
     private final World world;
     /** The interface. */
@@ -53,6 +56,14 @@ final class ButtonPainter
     private final TipPainter painter;
     /** The lines of each button. */
     private final Map<HudButton, TipText> texts = new EnumMap<>(HudButton.class);
+    /** The font. */
+    private final StrokeFont font;
+    /** The color of the automatic mode. */
+    private final int lit;
+    /** The automatic mode of the Smelters. */
+    private final String automatic;
+    /** Their manual mode. */
+    private final String manual;
     /** Why nothing can be reset yet. */
     private final String dark;
     /** Why no army is selected. */
@@ -66,14 +77,19 @@ final class ButtonPainter
      * @param textures The textures, with the shapes and the font.
      * @param strings The texts.
      * @param painter The painter of the tips.
+     * @param lit The color of the lit segments.
      */
-    ButtonPainter(World world, Hud hud, BoardTextures textures, StringTable strings, TipPainter painter)
+    ButtonPainter(World world, Hud hud, BoardTextures textures, StringTable strings, TipPainter painter, int lit)
     {
         super();
         this.world = world;
         this.hud = hud;
         this.painter = painter;
+        this.lit = lit;
         shapes = textures.getShapes();
+        font = textures.getFont();
+        automatic = strings.get(Strings.AUTOMATIC);
+        manual = strings.get(Strings.MANUAL);
         for (final HudButton button : BUTTONS)
         {
             texts.put(button, TipText.of(strings, button));
@@ -83,7 +99,7 @@ final class ButtonPainter
     }
 
     /**
-     * Add the buttons of the gamepad and the tip to the commands, which have no viewport.
+     * Add the mode of the Smelters, the buttons of the gamepad and the tip to the commands, which have no viewport.
      * 
      * @param commands The commands of the frame.
      * @param view The view, for the size of the frame.
@@ -93,6 +109,7 @@ final class ButtonPainter
     {
         final Tip tip = marks.getTip();
         shapes.layer(Hud.LAYER).blend(BlendMode.NORMAL);
+        renderMode(commands);
         if (marks.isCursorShown())
         {
             renderPad(commands, tip);
@@ -109,6 +126,24 @@ final class ButtonPainter
                            hud.getTop(shown),
                            hud.getBottom(shown));
         }
+    }
+
+    /**
+     * Write the mode of the Smelters on its button: lit in the automatic one, printed in the manual one.
+     * 
+     * @param commands The commands of the frame.
+     */
+    private void renderMode(CommandBuffer commands)
+    {
+        final boolean alone = world.getProspector(Side.PLAYER).isAutomatic();
+        final String mode = alone ? automatic : manual;
+        final double size = MODE * hud.getUnit();
+        final double top = hud.getTop(HudButton.SMELTERS);
+        final double side = hud.getBottom(HudButton.SMELTERS) - top;
+        final double room = hud.getWidth(HudButton.SMELTERS) - side;
+        final double left = hud.getLeft(HudButton.SMELTERS) + side + (room - font.getWidth(mode, size)) / 2.0;
+        shapes.color(alone ? lit : Display.PRINTED);
+        font.draw(commands, shapes, mode, left, top + (side - size) / 2.0, size);
     }
 
     /**
@@ -155,7 +190,7 @@ final class ButtonPainter
         {
             case RESET -> world.getColony(Side.PLAYER).getBreaker().isReady() ? null : dark;
             case ARMY -> hasArmy() ? null : unarmed;
-            case THEME -> null;
+            case THEME, SMELTERS -> null;
         };
     }
 

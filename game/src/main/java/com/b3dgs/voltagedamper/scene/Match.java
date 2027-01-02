@@ -44,11 +44,13 @@ final class Match
      * @param board The board.
      * @param input The state of the actions of the player.
      * @param seed The seed of the chances.
+     * @param automatic <code>true</code> if the Smelters of the player find copper by themselves.
      */
-    Match(Board board, InputState input, long seed)
+    Match(Board board, InputState input, long seed, boolean automatic)
     {
         super();
         world = new World(board, seed);
+        world.getProspector(Side.PLAYER).setAutomatic(automatic);
         commander = new Commander(input, world);
         opponent = new Opponent(world, Side.OPPONENT);
     }

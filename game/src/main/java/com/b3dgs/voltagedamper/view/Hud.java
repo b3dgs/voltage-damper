@@ -29,8 +29,8 @@ import com.b3dgs.voltagedamper.world.World;
 /**
  * The interface over the board, at the same size on the frame whatever the zoom: the small map of the board with its
  * units and the frame of the view, which a pointer moves, the gauge of the zoom, the key that changes the theme,
- * in the colors of the next one, and the one that selects the army, all in the cases of small displays. Its sizes are
- * those of a frame {@value BoardView#REFERENCE_HEIGHT} pixels high, and grow with the frame.
+ * in the colors of the next one, the one that selects the army and the one of the Smelters, all in the cases of small
+ * displays. Its sizes are those of a frame {@value BoardView#REFERENCE_HEIGHT} pixels high, and grow with the frame.
  */
 public final class Hud
 {
@@ -58,6 +58,8 @@ public final class Hud
     private static final int FRAME = 0xFFFFFFFF;
     /** Side of the button of the themes, in reference pixels: what a finger needs. */
     private static final double BUTTON = 44.0;
+    /** Width of the button of the Smelters, the picture then the mode, in reference pixels. */
+    static final double WIDE_BUTTON = 120.0;
     /** Color of a unit out of the field of power on the map. */
     private static final int OUT = 0xFFFFB030;
     /** Side of a unit on the map, in reference pixels. */
@@ -174,6 +176,20 @@ public final class Hud
     }
 
     /**
+     * Check if a point of the frame is on the button that changes the mode of the Smelters.
+     * 
+     * @param frameX The point, horizontally.
+     * @param frameY The point, vertically.
+     * @return <code>true</code> if it is on the button.
+     */
+    public boolean isOnSmeltersButton(double frameX, double frameY)
+    {
+        final double left = getLeft(HudButton.SMELTERS);
+        final boolean across = frameX >= left && frameX < left + WIDE_BUTTON * unit;
+        return across && frameY >= buttonY && frameY < buttonY + BUTTON * unit;
+    }
+
+    /**
      * Check if a point of the frame is on the button that resets, which shows while something is tripped.
      * 
      * @param frameX The point, horizontally.
@@ -202,6 +218,10 @@ public final class Hud
         else if (isOnArmyButton(frameX, frameY))
         {
             found = HudButton.ARMY;
+        }
+        else if (isOnSmeltersButton(frameX, frameY))
+        {
+            found = HudButton.SMELTERS;
         }
         else
         {
@@ -233,6 +253,7 @@ public final class Hud
         {
             case THEME -> buttonX;
             case ARMY -> buttonX + (BUTTON + EDGE) * unit;
+            case SMELTERS -> buttonX + 2.0 * (BUTTON + EDGE) * unit;
             case RESET -> reset.getX();
         };
     }
@@ -245,7 +266,12 @@ public final class Hud
      */
     double getWidth(HudButton button)
     {
-        return button == HudButton.RESET ? reset.getWidth() : BUTTON * unit;
+        return switch (button)
+        {
+            case RESET -> reset.getWidth();
+            case SMELTERS -> WIDE_BUTTON * unit;
+            case THEME, ARMY -> BUTTON * unit;
+        };
     }
 
     /**
@@ -344,23 +370,26 @@ public final class Hud
               .rectangle(commands, (float) left, (float) top, (float) (right - left), (float) (bottom - top));
         renderGauge(commands, view);
         renderKey(commands);
-        renderArmy(commands);
+        renderUnit(commands, HudButton.ARMY, UnitKind.STATIC);
+        renderUnit(commands, HudButton.SMELTERS, UnitKind.SMELTER);
     }
 
     /**
-     * Add the button that selects the army.
+     * Add a button with the picture of a unit at its left.
      * 
      * @param commands The commands of the frame.
+     * @param place The button.
+     * @param kind The unit.
      */
-    private void renderArmy(CommandBuffer commands)
+    private void renderUnit(CommandBuffer commands, HudButton place, UnitKind kind)
     {
         final double button = BUTTON * unit;
-        final double army = buttonX + button + EDGE * unit;
-        final PartPicture picture = textures.getPart(UnitKind.STATIC.getPart());
+        final double left = getLeft(place);
+        final PartPicture picture = textures.getPart(kind.getPart());
         final float scale = (float) (button / picture.width());
-        display.renderCase(commands, army, buttonY, button, button, unit);
+        display.renderCase(commands, left, buttonY, getWidth(place), button, unit);
         commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
-                .position((float) army, (float) buttonY)
+                .position((float) left, (float) buttonY)
                 .scale(scale, scale)
                 .layer(LAYER);
     }

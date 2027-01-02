@@ -69,6 +69,8 @@ public final class Controls
     public static final Action RESET = ACTIONS.digital("reset");
     /** Select all the units that fight. */
     public static final Action ARMY = ACTIONS.digital("army");
+    /** Change the mode of the Smelters, automatic or manual. */
+    public static final Action SMELTERS = ACTIONS.digital("smelters");
     /** Go back to the default view. */
     public static final Action HOME = ACTIONS.digital("home");
     /** The file of the bindings. */

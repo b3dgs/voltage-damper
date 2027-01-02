@@ -108,7 +108,7 @@ public final class FirstScene implements Scene
         strings = Strings.load(resources, Locale.getDefault().getLanguage());
         themes = Themes.load(resources);
         controls = new Controls(resources);
-        match = new Match(board, controls.getInput(), World.SEED);
+        match = new Match(board, controls.getInput(), World.SEED, true);
         context.addInput(controls.getInput());
     }
 
@@ -265,12 +265,14 @@ public final class FirstScene implements Scene
     }
 
     /**
-     * Start a new match on the same board, with other chances. Nothing of the last one is kept but the theme.
+     * Start a new match on the same board, with other chances. Nothing of the last one is kept but the theme
+     * and the mode of the Smelters.
      */
     private void restart()
     {
         matches++;
-        match = new Match(board, controls.getInput(), World.SEED + matches);
+        final boolean automatic = getWorld().getProspector(Side.PLAYER).isAutomatic();
+        match = new Match(board, controls.getInput(), World.SEED + matches, automatic);
         view.home();
     }
 

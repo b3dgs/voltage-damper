@@ -133,7 +133,12 @@ final class StringsTest
     {
         final StringTable reference = loadFile(Strings.REFERENCE);
         assertTrue(reference.has(Strings.TITLE));
-        for (final String key : List.of(Strings.COPPER, Strings.CURRENT, Strings.OVERLOAD, Strings.RESET))
+        for (final String key : List.of(Strings.COPPER,
+                                        Strings.CURRENT,
+                                        Strings.OVERLOAD,
+                                        Strings.RESET,
+                                        Strings.AUTOMATIC,
+                                        Strings.MANUAL))
         {
             assertTrue(reference.has(key), key);
         }

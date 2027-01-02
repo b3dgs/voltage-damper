@@ -158,6 +158,23 @@ final class Router
     int findWithin(Unit unit, double x, double y, double wide, double high, double range, PowerGrid grid)
     {
         reach(unit);
+        return findNear(x, y, wide, high, range, grid);
+    }
+
+    /**
+     * Find the cell with the shortest way from where an area is within a distance, for the unit whose ways were found
+     * last.
+     * 
+     * @param x The center of the area, horizontally, in cells.
+     * @param y The center of the area, vertically, in cells.
+     * @param wide Half of its width, in cells.
+     * @param high Half of its height, in cells.
+     * @param range The distance, in cells.
+     * @param grid The grid whose field holds the cell if it can, <code>null</code> for a cell anywhere.
+     * @return The cell, row after row, {@link #NONE} if none.
+     */
+    private int findNear(double x, double y, double wide, double high, double range, PowerGrid grid)
+    {
         int nearest = NONE;
         double best = Double.MAX_VALUE;
         final int right = Math.min(ground.getWidth() - 1, (int) (x + wide + range));
@@ -174,6 +191,39 @@ final class Router
                 {
                     best = cost;
                     nearest = cellY * ground.getWidth() + cellX;
+                }
+            }
+        }
+        return nearest;
+    }
+
+    /**
+     * Find the component with copper that has the shortest way for a unit, to a free cell beside it in the field.
+     * 
+     * @param unit The unit.
+     * @param deposits The copper left on each footprint.
+     * @param range How far from the component the unit stands, in cells.
+     * @param grid The grid of power.
+     * @return The footprint, {@link PowerGrid#NONE} if none.
+     */
+    int findCopper(Unit unit, int[] deposits, double range, PowerGrid grid)
+    {
+        reach(unit);
+        int nearest = PowerGrid.NONE;
+        double best = DARK;
+        for (int i = 0; i < deposits.length; i++)
+        {
+            if (deposits[i] > 0)
+            {
+                final Footprint chip = grid.getFootprint(i);
+                final double wide = chip.width() / 2.0;
+                final double high = chip.height() / 2.0;
+                final int cell = findNear(chip.getCenterX(), chip.getCenterY(), wide, high, range, grid);
+                final double cost = cell == NONE ? DARK : getCost(getX(cell), getY(cell), grid);
+                if (cost < best)
+                {
+                    best = cost;
+                    nearest = i;
                 }
             }
         }

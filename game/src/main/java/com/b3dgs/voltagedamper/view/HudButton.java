@@ -26,6 +26,8 @@ public enum HudButton
     THEME("theme"),
     /** Selects all the units that fight. */
     ARMY("army"),
+    /** Changes the mode of the Smelters, automatic or manual. */
+    SMELTERS("smelters"),
     /** Arms again what an overload tripped. */
     RESET("reset");
 
