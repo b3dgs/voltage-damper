@@ -238,9 +238,9 @@ final class ClimatePainter
     {
         final double reach = ComponentKind.THERMISTOR.getReach();
         double most = 0.0;
-        for (double y = Math.floor(centerY - reach) + CENTER; y < centerY + reach; y++)
+        for (double y = Math.floor(centerY - reach) + CENTER; y < centerY + reach; y += 1.0)
         {
-            for (double x = Math.floor(centerX - reach) + CENTER; x < centerX + reach; x++)
+            for (double x = Math.floor(centerX - reach) + CENTER; x < centerX + reach; x += 1.0)
             {
                 final boolean on = x > 0.0 && y > 0.0 && x < board.width() && y < board.height();
                 if (on && (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY) <= reach * reach)

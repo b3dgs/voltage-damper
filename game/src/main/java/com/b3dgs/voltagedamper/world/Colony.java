@@ -620,12 +620,13 @@ public final class Colony
      * Get the heat a powered component of the player gives: the one of its current, which follows its square.
      * 
      * @param footprint Its footprint.
+     * @param kind What it is.
      * @return The heat in degrees times cells per second.
      */
-    double getHeat(int footprint)
+    double getHeat(int footprint, ComponentKind kind)
     {
-        final double effort = balance.getEffort(footprint);
-        return grid.getKind(footprint).getHeat() * effort * effort;
+        final double effort = balance.getEffort(footprint, kind);
+        return kind.getHeat() * effort * effort;
     }
 
     /**

@@ -341,7 +341,7 @@ final class ConditionsTest
         assertFalse(colony.getOverclock().isRunning(LARGE));
         assertFalse(colony.getOverclock().isReady(LARGE));
 
-        play(Overclock.WAIT);
+        play(Overclock.WAIT_TIME);
 
         assertTrue(colony.getOverclock().isReady(LARGE));
     }

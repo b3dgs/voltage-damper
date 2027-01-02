@@ -41,7 +41,7 @@ final class Industry
     /** What works faster for a time. */
     private final Overclock overclock;
     /** What was researched, at the rank of each upgrade. */
-    private final boolean[] upgrades = new boolean[UPGRADES.length];
+    private final boolean[] known = new boolean[UPGRADES.length];
 
     /**
      * Create the workshops of a player, with nothing to make.
@@ -125,7 +125,7 @@ final class Industry
      */
     void keep(Upgrade upgrade)
     {
-        upgrades[upgrade.ordinal()] = true;
+        known[upgrade.ordinal()] = true;
     }
 
     /**
@@ -230,7 +230,7 @@ final class Industry
      */
     boolean hasUpgrade(Upgrade upgrade)
     {
-        return upgrades[upgrade.ordinal()];
+        return known[upgrade.ordinal()];
     }
 
     /**

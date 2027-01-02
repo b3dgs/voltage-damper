@@ -191,11 +191,11 @@ final class Balance
      * supply of its circuit that is drawn.
      * 
      * @param footprint The footprint of a powered component of the player.
+     * @param kind What it is.
      * @return The effort, 0 for a component that draws nothing.
      */
-    double getEffort(int footprint)
+    double getEffort(int footprint, ComponentKind kind)
     {
-        final ComponentKind kind = grid.getKind(footprint);
         final int circuit = grid.getCircuit(footprint);
         final double effort;
         if (kind == ComponentKind.TRANSFORMER)
