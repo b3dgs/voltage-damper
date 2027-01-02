@@ -59,7 +59,7 @@ final class OutcomePainter
     /** The text of a defeat. */
     private final String defeat;
     /** The text of how to play again. */
-    private final String again;
+    private final String hint;
 
     /**
      * Create the painter.
@@ -76,7 +76,7 @@ final class OutcomePainter
         font = textures.getFont();
         victory = strings.get(Strings.VICTORY);
         defeat = strings.get(Strings.DEFEAT);
-        again = strings.get(Strings.AGAIN);
+        hint = strings.get(Strings.AGAIN);
     }
 
     /**
@@ -91,7 +91,7 @@ final class OutcomePainter
         if (winner != null)
         {
             final double unit = Math.max(1, view.getFrameHeight()) / (double) BoardView.REFERENCE_HEIGHT;
-            final float width = view.getFrameWidth();
+            final float width = (float) view.getFrameWidth();
             final int color = SideColors.get(winner);
             shapes.layer(Hud.LAYER).blend(BlendMode.NORMAL).color(BAND);
             shapes.fillRectangle(commands, 0.0F, (float) (TOP * unit), width, (float) (HEIGHT * unit));
@@ -101,7 +101,7 @@ final class OutcomePainter
             final String text = winner == Side.PLAYER ? victory : defeat;
             write(commands, text, width, (TOP + LETTERS_TOP) * unit, LETTERS * unit);
             shapes.color(AGAIN);
-            write(commands, again, width, (TOP + SMALL_TOP) * unit, SMALL * unit);
+            write(commands, hint, width, (TOP + SMALL_TOP) * unit, SMALL * unit);
         }
     }
 

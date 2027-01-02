@@ -241,7 +241,7 @@ final class PowerGridTest
         placements.set(COIL, new Placement(board.footprints().get(COIL), "coil", Side.PLAYER, 0));
         final Board wrong = withPlacements(placements);
 
-        assertThrows(IllegalArgumentException.class, () -> new PowerGrid(new Layout(wrong), Side.PLAYER));
+        assertThrows(IllegalArgumentException.class, () -> new Layout(wrong));
     }
 
     /**

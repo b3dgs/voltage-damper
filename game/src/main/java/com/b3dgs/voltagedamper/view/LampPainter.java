@@ -188,8 +188,8 @@ final class LampPainter
               .rectangle(commands,
                          view.toViewX(footprint.x()),
                          view.toViewY((double) footprint.y() + footprint.height()),
-                         (float) footprint.width() * BoardView.ART,
-                         (float) footprint.height() * BoardView.ART);
+                         (float) (footprint.width() * BoardView.ART),
+                         (float) (footprint.height() * BoardView.ART));
     }
 
     /**
