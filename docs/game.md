@@ -62,7 +62,7 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make, the voltage and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
 | `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), what the capacitors hold (`Reserves`), what the climate does to the components and they to it (`Conditions`), the components being soldered (`Site`), what is being made (`Industry`, `Workshop`, `Overclock`), the ways of the units (`Router`, `Ground`), why an order is refused (`Refusal`). No drawing | `board`, `climate`, `roster`, `power`, the engine |
 | `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`), the ring of what can be ordered (`Ring`, `RingPainter`) and the tips of the buttons (`HudButton`, `Tip`, `TipText`, `TipPainter`, `ButtonPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), what the player must know about the copper (`Hint`, `HintPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`), the ring of what can be ordered (`Ring`, `RingPainter`) and the tips of the buttons (`HudButton`, `Tip`, `TipText`, `TipPainter`, `ButtonPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Shaders`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`), the orders they give (`Commander`) and the button they stay on (`Pointer`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
@@ -179,6 +179,7 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Point | | pointer | left stick moves a cursor | finger |
 | Select a unit, with those of its kind around it when it fights | | left click | A | tap |
 | Select all the units that fight | F | press the button next to the themes | left shoulder | press the button next to the themes |
+| Send a Smelter to the copper of a chip | | left click | A | tap |
 | Order the selected units to go to a place, to work on a footprint or to attack an enemy | | right click, on the board or on the map | X | tap the place, the footprint or the enemy |
 | Open the ring of a footprint | | left click | A | tap |
 | Choose in the ring | | left click | left stick, then A | tap |
@@ -250,9 +251,17 @@ The ten others are in [Heat, humidity and light](#heat-humidity-and-light), all 
 | Static | 150 | 5 | draws 0.6, a quarter of it at rest |
 | Arc Caster | 200 | 6 | draws 0.8, a quarter of it at rest |
 
-- **Copper.** A microcontroller of the device holds copper, 16000 each on the board `radio`, written on it. A Smelter
-  ordered on one goes beside it and extracts 4 copper every half second, straight into the stock, in a field of power
-  only, until none is left. Several Smelters can work on the same one, those of both players too.
+- **Copper.** A microcontroller of the device holds copper, 16000 each on the board `radio`, written on it under the
+  name of the copper. A press of one sends the selected Smelter, otherwise the nearest one that obeys and has no work,
+  and selects it; the order of a selected Smelter does the same. It goes beside the chip, in the field of power if there is
+  a free place there, and extracts 4 copper every half second, straight into the stock, in a field of power only, until
+  none is left. Several Smelters can work on the same one, those of both players too: each press sends one more.
+- **Signs of the copper.** Copper-colored corners show the chips a Smelter can work on in the field. They beat while a
+  Smelter is selected, and until the player has extracted copper once. Drops of copper go from the chip to each Smelter at
+  work, and the copper extracted per second shows next to the name of the copper in the counters.
+- **Hints.** A text over the chip (`HintPainter`) says how to extract until the player has sent a Smelter for the first time
+  of the match, why a press sends none (the chip is out of the field, or no Smelter is free), and why a Smelter that
+  waits beside it out of the field does not work.
 - **Where to build.** A component takes an empty footprint of its size that a trace joins to a powered component, or to a
   source for a Transformer. These footprints show blue corners, brighter while a Solderer is selected. The footprint can
   be out of the field: the Solderer then works on its charge.
@@ -391,8 +400,8 @@ same seed gives the same match on every system.
 - **Fights.** Its units wait in front of its Transformer, and go for the enemy units that enter its field. An attack leaves with four
   units, the next ones with two more each time, up to fourteen, or with those there are when no more can come. One goes for the
   component of the player nearest to its Transformer, the next one for the Transformer.
-- **Length.** Two computers against each other on the board `radio`, over 144 seeds, end all matches but one, in 12 minutes on
-  average (7 to 16 for the first 48 seeds). The side of the player wins six out of ten of them: see
+- **Length.** Two computers against each other on the board `radio`, over 144 seeds, end all matches but three, in 12 minutes on
+  average (7 to 18 for the first 48 seeds). The side of the player wins six out of ten of them: see
   [TO BE DEFINED](#to-be-defined). A player who gives no order loses in a little more than 3 minutes. `OpponentTest` plays a
   whole match twice and compares them.
 
@@ -487,6 +496,7 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
   a reset that waits for the player instead of one that can be ordered during the dark, a tenth of life lost and never
   the last one, the orders of a Microprocessor given up, and half a second for each start.
 - The order of the restart is the one the components were built in: the player cannot set another one yet (REQ-18).
+- A new Smelter waits for an order beside its Microprocessor: whether it goes to the nearest copper by itself is open.
 - Nothing repairs a component or a unit yet.
 - The fights: the values of each weapon, the 3000 of life of a Transformer (1200 in the first design, which ended the matches in half
   the time), the 7 cells of the guard, arcs that always hit, and a unit that fights chosen by its distance only.
@@ -495,9 +505,9 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - Sight (Q-05): both sides see the whole board.
 - The victory is the first half of P-02 only: the board `radio` has two sources, so holding most of them is the same as destroying the
   enemy Transformer. Both Transformers destroyed at the same step give the match to the player.
-- A match can last without end when neither side has copper nor units left: it happens in about one match of two computers
+- A match can last without end when neither side has copper nor units left: it happens in about two matches of two computers
   out of a hundred.
-- Two computers do not win as often on each side of the board `radio`, which is the same for both: 87 matches out of 143 go to the side
+- Two computers do not win as often on each side of the board `radio`, which is the same for both: 84 matches out of 141 go to the side
   of the player. The cause is not known.
 - The heat, the humidity and the light: every value of their tables and lists, which are a first setting made with two computers.
   The Resistor draws 2.5 A (1 A in the first design, too little to be felt), the LED lights 4 cells (6 in the

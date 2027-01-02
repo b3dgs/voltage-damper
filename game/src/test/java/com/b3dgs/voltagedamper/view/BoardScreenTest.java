@@ -475,10 +475,12 @@ final class BoardScreenTest
             final int relay = colony.getGrid().find(20.5, 20.0, 0.0);
             final int chip = colony.getGrid().find(24.0, 16.0, 0.0);
             final int parts = count(screen, BoardPainter.LAYER_PARTS);
-            final int hud = count(screen, Hud.LAYER);
 
             assertTrue(colony.build(0, relay, ComponentKind.RELAY));
             assertTrue(colony.work(2, chip));
+
+            final int hud = count(screen, Hud.LAYER);
+
             assertEquals(parts + 1, count(screen, BoardPainter.LAYER_PARTS));
 
             final int glows = count(screen, BoardPainter.LAYER_GLOW);
@@ -499,6 +501,45 @@ final class BoardScreenTest
 
             assertEquals(6, marks.getRing().size());
             assertTrue(count(screen, Hud.LAYER) > hud + 100);
+        }
+        assertEquals(0, store.getAlive());
+    }
+
+    /**
+     * Test what tells the player about the copper: how to extract it until a Smelter goes, then what it brings, and
+     * why none goes.
+     */
+    @Test
+    void testCopper()
+    {
+        try (BoardScreen screen = createScreen(board, world))
+        {
+            final int chip = colony.getGrid().find(24.0, 16.0, 0.0);
+            final int taught = count(screen, Hud.LAYER);
+            final int corners = count(screen, BoardPainter.LAYER_MARKS);
+
+            assertEquals(2, colony.extract(World.NONE, chip));
+
+            final int quiet = count(screen, Hud.LAYER);
+
+            assertTrue(quiet < taught);
+
+            marks.tell(Hint.SMELTER, chip);
+
+            assertTrue(count(screen, Hud.LAYER) > quiet);
+
+            marks.hush();
+
+            assertEquals(quiet, count(screen, Hud.LAYER));
+
+            for (int i = 0; i < 3 * Game.RATE; i++)
+            {
+                world.update(1.0 / Game.RATE);
+            }
+
+            assertTrue(colony.isMiner());
+            assertTrue(count(screen, Hud.LAYER) > quiet);
+            assertTrue(count(screen, BoardPainter.LAYER_MARKS) > corners);
         }
         assertEquals(0, store.getAlive());
     }

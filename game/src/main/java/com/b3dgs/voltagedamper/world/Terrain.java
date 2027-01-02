@@ -24,6 +24,7 @@ import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.climate.Climate;
 import com.b3dgs.voltagedamper.power.Layout;
+import com.b3dgs.voltagedamper.power.PowerGrid;
 
 /**
  * What the two players share: what stands on the board, the copper in it, what is being soldered, the units of both
@@ -256,13 +257,14 @@ final class Terrain
      * @param unit The unit.
      * @param target The target.
      * @param range The distance, in cells.
+     * @param grid The grid whose field holds the cell if it can, <code>null</code> for a cell anywhere.
      * @return <code>true</code> if there is a way, which the unit follows.
      */
-    boolean send(Unit unit, int target, double range)
+    boolean send(Unit unit, int target, double range, PowerGrid grid)
     {
         final boolean isUnit = Target.isUnit(target);
         final double wide = isUnit ? 0.0 : layout.getFootprint(target).width() / 2.0;
         final double high = isUnit ? 0.0 : layout.getFootprint(target).height() / 2.0;
-        return router.send(unit, router.findWithin(unit, getX(target), getY(target), wide, high, range));
+        return router.send(unit, router.findWithin(unit, getX(target), getY(target), wide, high, range, grid));
     }
 }
