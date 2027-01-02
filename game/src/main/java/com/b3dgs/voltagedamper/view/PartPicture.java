@@ -23,7 +23,8 @@ package com.b3dgs.voltagedamper.view;
  * @param y The top of its picture, in pixels.
  * @param width The width of its picture, in pixels.
  * @param height The height of its picture, in pixels.
+ * @param rise How high its top is over the board, in pixels.
  */
-public record PartPicture(int x, int y, int width, int height)
+public record PartPicture(int x, int y, int width, int height, int rise)
 {
 }

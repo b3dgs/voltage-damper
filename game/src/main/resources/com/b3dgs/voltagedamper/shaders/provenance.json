@@ -1,0 +1,60 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "bloom-across.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Written by hand, each one with the same computation in Java in the package effect"
+    },
+    "bloom-bright.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Written by hand, each one with the same computation in Java in the package effect"
+    },
+    "bloom-compose.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Written by hand, each one with the same computation in Java in the package effect"
+    },
+    "bloom-down.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Written by hand, each one with the same computation in Java in the package effect"
+    },
+    "gloss.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Written by hand, each one with the same computation in Java in the package effect"
+    },
+    "solder.frag": {
+      "author": "Byron 3D Games Studio",
+      "source": "hand-made",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude"
+      ],
+      "comment": "Written by hand, each one with the same computation in Java in the package effect"
+    }
+  }
+}

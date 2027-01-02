@@ -135,10 +135,14 @@ class GenerateBoardTest(unittest.TestCase):
             self.assertEqual(list(cells), parts[placed["part"]]["cells"], placed)
 
     def test_parts(self):
-        """Each component has its place in the sheet, its cells with a margin, and the relief has the same size."""
+        """Each component has its place in the sheet, its cells with a margin, its height and its soft shadow, and the
+        relief and the shadows have the same size."""
         sheet = self.picture("parts/parts.png")
         self.assertEqual(sheet.size, self.picture("parts/parts-normal.png").size)
+        shadows = self.picture("parts/parts-shadow.png")
+        self.assertEqual(sheet.size, shadows.size)
         data = json.loads(self.files["parts/parts.json"])
+        self.assertEqual(sheet.size, (data["width"], data["height"]))
         self.assertEqual("game.parts", data["format"])
         self.assertEqual(GENERATOR.ART, data["art"])
         radii = {name: radius for name, radius, _ in GENERATOR.DISCS}
@@ -154,6 +158,9 @@ class GenerateBoardTest(unittest.TestCase):
             self.assertLessEqual(place["y"] + place["height"], sheet.size[1], name)
             box = (place["x"], place["y"], place["x"] + place["width"], place["y"] + place["height"])
             self.assertIsNotNone(sheet.crop(box).getchannel("A").getbbox(), name)
+            self.assertEqual(name not in radii, place["rise"] > 0, name)
+            self.assertEqual(name not in radii, shadows.crop(box).getchannel("A").getextrema()[1] > 200, name)
+            self.assertEqual(((0, 0),) * 3, shadows.crop(box).getextrema()[:3], name)
             right += place["width"]
         self.assertEqual(sheet.size[0], right)
 
@@ -180,6 +187,15 @@ class GenerateBoardTest(unittest.TestCase):
             for edge in ((place, 0), (place, last), (0, place), (last, place)):
                 self.assertEqual(0, glow.getpixel(edge)[3], edge)
         self.assertEqual((255, 255, 255), glow.getpixel((last // 2, last // 2))[:3])
+
+    def test_noise(self):
+        """The noise of the solder is gray, from black to white, and its edges meet when it repeats."""
+        noise = self.picture("effects/noise.png")
+        side = GENERATOR.NOISE
+        self.assertEqual(((side, side), "L", (0, 255)), (noise.size, noise.mode, noise.getextrema()))
+        for place in range(side):
+            self.assertLess(abs(noise.getpixel((0, place)) - noise.getpixel((side - 1, place))), 64)
+            self.assertLess(abs(noise.getpixel((place, 0)) - noise.getpixel((place, side - 1))), 64)
 
     def test_provenance(self):
         """Every generated file has its entry, the board file of the game too: its source is written by hand."""

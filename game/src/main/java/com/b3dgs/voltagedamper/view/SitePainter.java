@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.effect.Shaders;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.world.Colony;
@@ -47,7 +48,7 @@ final class SitePainter
     private static final int SPARK = 0xFFFFF0B0;
     /** Color of the melt of a Smelter. */
     private static final int MELT = 0xFFFF8020;
-    /** Opacity of a component no work was done on. */
+    /** Weakest light of a unit at work. */
     private static final double FAINT = 0.3;
     /** Opacity of the corners of a footprint while no Solderer is selected. */
     private static final double CALM = 0.35;
@@ -129,9 +130,10 @@ final class SitePainter
      * @param commands The commands of the frame.
      * @param view The view.
      * @param marks What the player points at.
+     * @param shaders The shaders of the game.
      * @param time The simulated time, in seconds.
      */
-    void render(CommandBuffer commands, BoardView view, Marks marks, double time)
+    void render(CommandBuffer commands, BoardView view, Marks marks, Shaders shaders, double time)
     {
         final boolean builds = marks.getSelected() != World.NONE
                                && world.getUnit(marks.getSelected()).getKind() == UnitKind.SOLDERER;
@@ -146,7 +148,7 @@ final class SitePainter
             }
             else
             {
-                renderComponent(commands, view, i);
+                renderComponent(commands, view, i, shaders);
             }
         }
         for (int i = 0; i < world.getUnitCount(); i++)
@@ -168,15 +170,16 @@ final class SitePainter
      * @param commands The commands of the frame.
      * @param view The view.
      * @param rank The rank of its footprint.
+     * @param shaders The shaders of the game.
      */
-    private void renderComponent(CommandBuffer commands, BoardView view, int rank)
+    private void renderComponent(CommandBuffer commands, BoardView view, int rank, Shaders shaders)
     {
         final Footprint footprint = player.getGrid().getFootprint(rank);
         final Site site = world.getSite(rank);
         final Workshop workshop = player.getWorkshop(rank);
         if (site != null)
         {
-            renderSite(commands, view, footprint, site);
+            renderSite(commands, view, footprint, site, shaders);
         }
         else if (workshop != null && workshop.getCount() > 0)
         {
@@ -189,14 +192,15 @@ final class SitePainter
     }
 
     /**
-     * Add a component being soldered, clearer as the work goes on, and its gauge.
+     * Add a component being soldered, a ghost that the solder fills as the work goes on, and its gauge.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
      * @param footprint Its footprint.
      * @param site The site.
+     * @param shaders The shaders of the game.
      */
-    private void renderSite(CommandBuffer commands, BoardView view, Footprint footprint, Site site)
+    private void renderSite(CommandBuffer commands, BoardView view, Footprint footprint, Site site, Shaders shaders)
     {
         final PartPicture picture = textures.getPart(site.getKind().getPart());
         commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
@@ -204,8 +208,8 @@ final class SitePainter
                 .position(view.toViewX(footprint.getCenterX()), view.toViewY(footprint.getCenterY()))
                 .rotation(footprint.turned() ? QUARTER : 0.0F)
                 .normalMap(textures.getSheetRelief())
-                .layer(BoardPainter.LAYER_PARTS)
-                .alpha((float) (FAINT + (1.0 - FAINT) * site.getProgress()));
+                .layer(BoardPainter.LAYER_PARTS);
+        shaders.solder(commands, textures.getNoise(), site.getProgress());
         renderGauge(commands, view, footprint, site.getProgress());
     }
 

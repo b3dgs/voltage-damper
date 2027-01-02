@@ -55,13 +55,14 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene`, and the match it plays with its computer opponent (`Match`) | `board`, `world`, `opponent`, `view`, `input`, the engine |
+| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene`, and the match it plays with its computer opponent (`Match`) | `board`, `world`, `opponent`, `view`, `effect`, `input`, the engine |
 | `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`, and the two sides of a match, `Side`) and the current that runs in it (`Pulses`). No drawing | The engine |
 | `com.b3dgs.voltagedamper.roster` | What the player builds, with the cost, the time, the current and the field of each one: the components (`ComponentKind`) and the units (`UnitKind`), and what some of them fight with (`Weapon`). No drawing | `board` |
 | `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
 | `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
 | `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing with its lights (`BoardPainter`), the fields of power (`FieldPainter`, `FieldEdge`) in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `board`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`) in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Shaders`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
@@ -123,10 +124,29 @@ so thin lines shimmer while the zoom moves and look rough at ratios such as 0.75
 the game works around it.
 
 The board is drawn in two layers, its squares then its components, each with a normal map, then the dark out of the
-field of power and the units over it. They are lit by an ambient color, a lamp that drifts over the view and the
-lights of the powered light-emitting diodes and large components. The pulses glow over the
-lights, added to the frame. `Pulses` moves one pulse per trace in the update step, from the steps played only; a pulse
+field of power and the units over it. The pulses glow over the lights, added to the frame. `Pulses` moves one pulse per
+trace in the update step, from the steps played only; a pulse
 shows only on a trace where the current runs, between two powered components or from a source to one.
+
+### Lights, shadows and shaders
+
+All of it is for the eye only: no rule of the game reads a light.
+
+- **Lights** (`LightPainter`): an ambient color and a lamp that drifts over the view (`Lamp`), then a small light for
+  each powered light-emitting diode, large component and relay, each component that starts or tripped, each unit at
+  work, each pulse, each arc where it strikes and each burst of what is lost, for both players. High components and units
+  (at least 18 pixels of `rise` in `parts/parts.json`) stop the lights of the diodes, of the relays, of the units at work
+  and of the bursts, with a soft border.
+- **Shadows** (`ShadowPainter`): each component and unit throws a soft shadow away from the lamp, drawn from
+  `parts/parts-shadow.png` and multiplied with what is under it. It is longer as the lamp is far and the component high.
+  What is being soldered has a shadow as strong as the work done.
+- **Shaders** (package `effect`, files in `shaders/`), each one with a version in Java for the renderer without a GPU:
+  the gloss of the lamp on the relief (`Gloss`), a component being soldered, a pale ghost that molten solder fills
+  (`Solder`), and a pass over the whole board (`Bloom`, `CpuBloom`): what is bright glows, the corners are
+  darker, and the picture tears for 0.6 second when a section of the player trips (`Surge`). Without a GPU, the board itself has no
+  gloss, only the components: the whole frame would cost too much.
+- The marks and the interface are in layers above that pass and stay sharp.
+- `Shaders` registers the shaders once for a scene. What a renderer refuses is left out and the board is drawn without.
 
 A theme gives the board its colors: `themes/themes.json`, format `game.themes`, lists them (green, blue and red), the default one first,
 each with the colors of its pictures (`mask`, `copper`, `silk`, and `finish`, `tin` or `gold`, for the bare metal),
@@ -328,7 +348,7 @@ folder-wide `lionengine.provenance`, entries are per file (format
 [check-assets.py](../scripts/check-assets.py) checks the entries, lowercase
 hyphenated names and size limits per type, then validates the data files with
 the editor; build it first with `mvn -q -DskipTests package`.
-The pictures of the boards, of the components and of the glow are written by
+The pictures of the boards, of the components, of the glow and of the noise of the solder are written by
 [generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the sources of the boards,
 `game/src/assets/boards/<name>.json`, the one file of a board written by hand: its size in cells, its
 footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, the components
@@ -341,9 +361,9 @@ and `fill`, the seed and the density of the decor the script scatters over the f
 board file the game reads, `boards/<name>.json`, format `game.board`, with the routed traces and without the decor,
 and draws each board at 64 pixels per cell in squares of 16 cells, once for each theme of `themes/themes.json`
 (`boards/<name>-<theme>-<column>-<row>.png`), with one normal map for all of them, its small map at 4
-pixels per cell for each theme, and the sheet of the components and of the units with its normal map and
+pixels per cell for each theme, and the sheet of the components and of the units with its normal map, its shadows and
 `parts/parts.json` (format `game.parts`),
-the place of each one, and the letters of the silkscreen. Run it after a change of a source, of a theme or of a drawing; `--check` compares with the committed
+the place and the height of each one, and the letters of the silkscreen. Run it after a change of a source, of a theme or of a drawing; `--check` compares with the committed
 files, `--preview <folder>` writes each board whole with its components, and
 [test_generate_board.py](../scripts/test_generate_board.py) checks it against the committed files and the sizes the
 game reads. The icons of the
@@ -381,6 +401,8 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
   then, whether the wheel should stop on exact ratios only is open.
 - The values of the view are those of the proof, not decided: closest zoom 64 pixels per cell of the 720 frame,
   margin of two cells past the board, speed of 22 cells per second, a notch of the wheel of 1.25.
+- The strength of the lights, of the shadows, of the bloom and of the surge is a first setting. Whether the player can
+  turn the effects down, for a slow phone or for eyes that the surge disturbs, is open: there is no options screen yet.
 - The player cannot take a component away, nor get copper back for one.
 - The numbers the design does not give are those of a start of the balancing: 300 copper at the start, 16000 in a
   microcontroller, 8 copper per second for a Smelter, the times of each component and unit within those of P-01, a

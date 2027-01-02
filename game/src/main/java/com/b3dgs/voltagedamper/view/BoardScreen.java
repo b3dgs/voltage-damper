@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Pulses;
+import com.b3dgs.voltagedamper.effect.Shaders;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -89,15 +90,22 @@ public final class BoardScreen implements AutoCloseable
      * @param view The view.
      * @param pulses The pulses of current.
      * @param marks What the player points at.
+     * @param shaders The shaders of the game.
      * @param time The simulated time, in seconds.
      */
-    public void render(CommandBuffer commands, BoardView view, Pulses pulses, Marks marks, double time)
+    public void render(CommandBuffer commands,
+                       BoardView view,
+                       Pulses pulses,
+                       Marks marks,
+                       Shaders shaders,
+                       double time)
     {
         commands.setViewport(view.getViewport());
-        painter.render(commands, view, pulses, time);
-        sites.render(commands, view, marks, time);
+        painter.render(commands, view, pulses, shaders, time);
+        sites.render(commands, view, marks, shaders, time);
         units.render(commands, view, marks, time);
         field.render(commands, view, time);
+        shaders.bloom(commands, BoardPainter.LAYER_GLOW);
         commands.resetViewport();
         hud.render(commands, view);
         orders.render(commands, view, marks, time);

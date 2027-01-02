@@ -351,6 +351,20 @@ public final class BoardView
     }
 
     /**
+     * Check whether a place is in the view, or close to it.
+     * 
+     * @param cellX The cell, horizontally.
+     * @param cellY The cell, vertically.
+     * @param margin How far out of the view counts, in cells.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isSeen(double cellX, double cellY, double margin)
+    {
+        return Math.abs(cellX - centerX) <= getCellsWide() / 2.0 + margin
+               && Math.abs(cellY - centerY) <= getCellsHigh() / 2.0 + margin;
+    }
+
+    /**
      * Change the zoom, the anchor keeping its cell.
      * 
      * @param value The zoom, in pixels per cell of the reference frame.
