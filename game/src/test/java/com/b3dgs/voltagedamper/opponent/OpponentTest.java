@@ -43,6 +43,8 @@ final class OpponentTest
     private static final double STEP = 1.0 / Game.RATE;
     /** The longest match, in seconds. */
     private static final int LONGEST = 1800;
+    /** The time both players have taken their second source of the large board by, in seconds. */
+    private static final int GROWTH = 420;
 
     /** The board of the game. */
     private final Board board = BoardLoader.load(Game.createResources(), "radio");
@@ -136,6 +138,28 @@ final class OpponentTest
         assertTrue(steps[0] > 5 * 60 * Game.RATE, Long.toString(steps[0]));
         assertEquals(steps[0], steps[1]);
         assertEquals(units[0], units[1]);
+    }
+
+    /**
+     * Test a whole match of two computers on the large board: it ends, and both take their second source.
+     */
+    @Test
+    void testLargeBoard()
+    {
+        final World world = new World(BoardLoader.load(Game.createResources(), "console"));
+        final List<Opponent> players = List.of(new Opponent(world, Side.PLAYER), new Opponent(world, Side.OPPONENT));
+        play(world, players, GROWTH);
+
+        assertNull(world.getWinner());
+        for (final Side side : Side.values())
+        {
+            assertEquals(2, new Survey(world, side).count(ComponentKind.TRANSFORMER), side.name());
+        }
+
+        final long steps = play(world, players, LONGEST - GROWTH);
+
+        assertNotNull(world.getWinner());
+        assertTrue(steps > 0L);
     }
 
     /**

@@ -78,7 +78,7 @@ final class GameTest
         final HeadlessPlatform platform = new HeadlessPlatform(options.size().width(), options.size().height());
         try (GameLaunch launch = new GameLaunch(options, platform, new RecordingBackend(), () -> nanos))
         {
-            final FirstScene scene = new FirstScene(launch.getContext());
+            final FirstScene scene = new FirstScene(launch.getContext(), false);
             launch.start(context -> scene);
             platform.iterate();
             final long end = nanos + Math.round(RUN_SECONDS * 1.0E9);

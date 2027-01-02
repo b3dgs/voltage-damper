@@ -48,10 +48,16 @@ public final class Strings
     public static final String DEFEAT = "match.defeat";
     /** Key of how to play again. */
     public static final String AGAIN = "match.again";
+    /** Key of the name of a language, in itself. */
+    public static final String LANGUAGE = "language.name";
     /** Start of the key of the name of a component or of a unit. */
     private static final String PART = "part.";
     /** Start of the key of what one of them is for. */
     private static final String ROLE = "role.";
+    /** Start of the key of the name of a board. */
+    private static final String BOARD = "board.";
+    /** Start of the key of the name of a theme. */
+    private static final String THEME = "theme.";
     /** Folder of the strings files in the game resources. */
     public static final String FOLDER = "strings";
 
@@ -86,6 +92,28 @@ public final class Strings
     public static String getRoleKey(String part)
     {
         return ROLE + part;
+    }
+
+    /**
+     * Get the key of the name of a board.
+     * 
+     * @param board The name of its file.
+     * @return The key.
+     */
+    public static String getBoardKey(String board)
+    {
+        return BOARD + board;
+    }
+
+    /**
+     * Get the key of the name of a theme.
+     * 
+     * @param theme The name in the file of the themes.
+     * @return The key.
+     */
+    public static String getThemeKey(String theme)
+    {
+        return THEME + theme;
     }
 
     /**

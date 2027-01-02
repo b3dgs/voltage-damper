@@ -44,8 +44,10 @@ public final class Game
     public static final String RESOURCES = Game.class.getName()
                                                      .substring(0, Game.class.getName().lastIndexOf('.'))
                                                      .replace('.', '/');
+    /** The name of the folder of the saves. */
+    private static final String STORAGE = "voltage-damper";
     /** The most commands of a frame: the board, its components, the fields, the glows and the interface. */
-    private static final int COMMANDS = 8192;
+    private static final int COMMANDS = 16_384;
     /** Width of the frame until {@link FirstScene} gives it the size of the display, in pixels. */
     private static final int WIDTH = 320;
     /** Height of the frame until {@link FirstScene} gives it the size of the display, in pixels. */
@@ -75,8 +77,8 @@ public final class Game
 
     /**
      * Create the options of the launch: the title in the language of the system, a window covering the display without
-     * changing its video mode, the update rate {@link #RATE}, the engine defaults otherwise, and the resources of the
-     * game, which it reads from there.
+     * changing its video mode, the update rate {@link #RATE}, the folder of the saves, the engine defaults otherwise,
+     * and the resources of the game, which it reads from there.
      * 
      * @param resources The resources of the game, {@link #createResources()} but in a web page (no class path).
      * @return The options, the same on every platform.
@@ -88,6 +90,7 @@ public final class Game
                             .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
                             .withUpdateRate(RATE)
                             .withCommandCapacity(COMMANDS)
+                            .withStorage(STORAGE)
                             .withShaders(resources);
     }
 
@@ -99,7 +102,19 @@ public final class Game
      */
     public static Scene create(GameContext context)
     {
-        return new FirstScene(context);
+        return new FirstScene(context, false);
+    }
+
+    /**
+     * Create the first scene where the player can end the game from its title, as on a computer: a page of a browser
+     * and a phone have their own way out.
+     * 
+     * @param context What the launcher gives the game.
+     * @return The first scene.
+     */
+    public static Scene createClosable(GameContext context)
+    {
+        return new FirstScene(context, true);
     }
 
     /**

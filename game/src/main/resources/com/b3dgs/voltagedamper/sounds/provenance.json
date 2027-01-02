@@ -1,0 +1,386 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "alert.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "arc-arc-caster.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "arc-spark-gap.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "arc-static.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "back.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "choose.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "defeat.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "extract.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "focus.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "hum.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "lost-part.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "lost-unit.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "order.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-arc-caster.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-capacitor.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-chipset.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-coil.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-crystal.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-diode.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-fuse.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-led.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-microprocessor.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-resistor.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-smelter.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-solderer.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-spark-gap.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-static.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-supercapacitor.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-thermistor.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-thermopile.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-transformer.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "part-transistor.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "refuse.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "reset.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "salvage.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "solder.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "trip.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "victory.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    }
+  }
+}

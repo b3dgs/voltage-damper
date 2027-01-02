@@ -46,6 +46,8 @@ public final class Marks
     private double refusedY;
     /** What is left of the time the missing copper shows, in seconds. */
     private double shortage;
+    /** The orders obeyed. */
+    private int orders;
 
     /**
      * Create the marks: no unit selected, no cursor.
@@ -91,6 +93,24 @@ public final class Marks
         refusal = REFUSAL_TIME;
         refusedX = x;
         refusedY = y;
+    }
+
+    /**
+     * Count an order that is obeyed.
+     */
+    public void obey()
+    {
+        orders++;
+    }
+
+    /**
+     * Get the number of orders obeyed since the start of the match.
+     * 
+     * @return The count.
+     */
+    public int getOrders()
+    {
+        return orders;
     }
 
     /**

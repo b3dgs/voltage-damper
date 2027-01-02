@@ -62,6 +62,10 @@ import com.b3dgs.voltagedamper.Game;
  */
 final class DesktopTest
 {
+    /** The property of the folder of the user, where the saves are. */
+    private static final String HOME = "user.home";
+    /** The folder of the saves of the tests. */
+    private static final String HOMELESS = "target/home";
     /** The property that runs the tests which need a display. */
     private static final String SCREEN_TEST = "screenTest";
     /** Most captures of the screen while the window opens. */
@@ -99,7 +103,7 @@ final class DesktopTest
 
     /**
      * Test that the first scene check fails on a black image, each region telling its share, and passes on the green
-     * of the board.
+     * of the board with the name of the game and the window of the menu.
      * 
      * @throws IOException If the check cannot be read.
      */
@@ -107,12 +111,18 @@ final class DesktopTest
     void testFirstSceneCheck() throws IOException
     {
         final Configuration check = readCheck();
-        final BufferedImage image = new BufferedImage(32, 20, BufferedImage.TYPE_INT_RGB);
-        assertEquals(List.of("not-black 1.0", "board 0.0", "map 0.0"), findFailures(check, image));
+        final BufferedImage image = new BufferedImage(320, 200, BufferedImage.TYPE_INT_RGB);
+        assertEquals(List.of("not-black 1.0", "board 0.0", "name 0.0", "window 0.0"), findFailures(check, image));
 
         final Graphics2D graphics = image.createGraphics();
         graphics.setColor(new Color(0x0E5A3C));
         graphics.fillRect(0, 0, image.getWidth(), image.getHeight());
+        assertEquals(List.of("name 0.0", "window 0.0"), findFailures(check, image));
+
+        graphics.setColor(new Color(0xFF9A1E));
+        graphics.fillRect(100, 60, 30, 30);
+        graphics.setColor(new Color(0x0C0A0A));
+        graphics.fillRect(90, 100, 140, 40);
         graphics.dispose();
         assertEquals(List.of(), findFailures(check, image));
     }
@@ -194,12 +204,14 @@ final class DesktopTest
             backdrop.setBounds(screen);
             backdrop.setVisible(true);
         });
+        // The settings of whoever runs the test are left aside: its theme would change the colors of the check
+        final String home = System.setProperty(HOME, HOMELESS);
         final AtomicReference<Throwable> error = new AtomicReference<>();
         final AtomicReference<GameContext> given = new AtomicReference<>();
         final Thread game = new Thread(() -> Desktop.launch(context ->
         {
             given.set(context);
-            return Game.create(context);
+            return Game.createClosable(context);
         }, arguments));
         game.setUncaughtExceptionHandler((thread, failure) -> error.set(failure));
         try
@@ -221,6 +233,7 @@ final class DesktopTest
             }
             game.join(TimeUnit.SECONDS.toMillis(10));
             EventQueue.invokeAndWait(backdrop::dispose);
+            System.setProperty(HOME, home);
         }
         assertFalse(game.isAlive());
         assertNull(error.get());

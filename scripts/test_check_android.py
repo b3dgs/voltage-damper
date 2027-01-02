@@ -69,7 +69,7 @@ class CheckAndroidTest(unittest.TestCase):
     def test_check_of_the_game(self):
         """The check of the game can be read, and a frame of a color none of its regions has fails it."""
         check = json.loads((SCRIPTS.parent / ANDROID.CHECK).read_text(encoding="utf-8"))
-        self.assertFalse(ANDROID.passes(ANDROID.shares_of(Image.new("RGB", (64, 36), (255, 0, 255)), check)))
+        self.assertFalse(ANDROID.passes(ANDROID.shares_of(Image.new("RGB", (640, 360), (255, 0, 255)), check)))
 
     def run_check(self, focus, image):
         """Check the first scene on a device with a focused window and a capture; return the output."""

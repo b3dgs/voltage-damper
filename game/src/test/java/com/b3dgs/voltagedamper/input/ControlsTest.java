@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
@@ -55,7 +56,7 @@ final class ControlsTest
     /** The view, on a frame of 1280 by 720. */
     private final BoardView view = new BoardView(board.width(), board.height());
     /** The interface, which needs no picture to place its map. */
-    private final Hud hud = new Hud(board, new World(board), null, null, THEME, THEME);
+    private final Hud hud = new Hud(board, new World(board), null, null, THEME);
     /** The controls. */
     private final Controls controls = new Controls(resources);
     /** The state of the actions. */
@@ -91,7 +92,7 @@ final class ControlsTest
     @Test
     void testActions()
     {
-        assertEquals(16, Controls.getActions().size());
+        assertEquals(24, Controls.getActions().size());
         assertTrue(Controls.getActions().contains(Controls.PAN_X));
         assertEquals(Controls.getActions(), input.getBindings().getActions());
     }
@@ -273,8 +274,7 @@ final class ControlsTest
     }
 
     /**
-     * Test that the key of the themes asks for a change once, and that the button of the interface does too, without
-     * moving the view when the pointer is dragged from it.
+     * Test that the key of the themes asks for a change once.
      */
     @Test
     void testTheme()
@@ -290,6 +290,26 @@ final class ControlsTest
 
         assertTrue(controls.takeThemeChange());
         assertFalse(controls.takeThemeChange());
+        assertFalse(controls.takePause());
+    }
+
+    /**
+     * Test that the keys of the pause ask for it once, and that the button of the interface does too, without moving
+     * the view when the pointer is dragged from it.
+     */
+    @Test
+    void testPause()
+    {
+        for (final int button : new int[] {Key.P, Key.PAUSE, Key.BACK, GamepadButton.START})
+        {
+            input.press(button);
+            step(1);
+            input.release(button);
+            step(1);
+
+            assertTrue(controls.takePause());
+            assertFalse(controls.takePause());
+        }
 
         input.setPointer(0, 286.0, 684.0, true);
         input.press(PointerButton.LEFT);
@@ -299,8 +319,8 @@ final class ControlsTest
         input.release(PointerButton.LEFT);
         step(1);
 
-        assertTrue(controls.takeThemeChange());
-        assertFalse(controls.takeThemeChange());
+        assertTrue(controls.takePause());
+        assertFalse(controls.takePause());
         assertEquals(24.0, view.getCenterX(), PRECISION);
         assertEquals(16.0, view.getCenterY(), PRECISION);
 
@@ -308,6 +328,6 @@ final class ControlsTest
         input.press(PointerButton.LEFT);
         step(1);
 
-        assertFalse(controls.takeThemeChange());
+        assertFalse(controls.takePause());
     }
 }

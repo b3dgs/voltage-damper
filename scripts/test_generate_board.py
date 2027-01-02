@@ -112,6 +112,20 @@ class GenerateBoardTest(unittest.TestCase):
         self.assertEqual(decor, GENERATOR.dress(source)[1])
         self.assertGreater(len(decor), len(source["decor"]))
 
+    def test_turned(self):
+        """A board that asks for it has each routed trace twice, the second one after half a turn of the board."""
+        source = json.loads((GENERATOR.SOURCES / "console.json").read_text(encoding="utf-8"))
+        board = json.loads(self.files["boards/console.json"])
+        routed = board["traces"][len(source["traces"]):]
+        self.assertTrue(source["turned"])
+        self.assertNotIn("turned", board)
+        self.assertEqual(2 * len(source["nets"]), len(routed))
+        for one, other in zip(routed[::2], routed[1::2]):
+            self.assertEqual(one["width"], other["width"])
+            for rank in range(0, len(one["points"]), 2):
+                self.assertAlmostEqual(source["width"], one["points"][rank] + other["points"][rank], 2)
+                self.assertAlmostEqual(source["height"], one["points"][rank + 1] + other["points"][rank + 1], 2)
+
     def test_board_file(self):
         """The footprints of the board are inside it and apart, and each component stands on one, with a picture."""
         board = json.loads(self.files["boards/radio.json"])
