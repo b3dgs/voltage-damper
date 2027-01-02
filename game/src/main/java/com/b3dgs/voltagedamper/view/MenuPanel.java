@@ -120,16 +120,27 @@ public final class MenuPanel
     }
 
     /**
-     * Darken the whole frame.
+     * Darken the whole frame, over a match that is stopped.
      * 
      * @param commands The commands of the frame.
      * @param width The width of the frame.
      * @param height The height of the frame.
-     * @param title <code>true</code> under the title, <code>false</code> over a match.
      */
-    public void renderVeil(CommandBuffer commands, double width, double height, boolean title)
+    public void renderVeil(CommandBuffer commands, double width, double height)
     {
-        cases.fill(commands, title ? TITLE_VEIL : VEIL, 0.0, 0.0, width, height);
+        cases.fill(commands, VEIL, 0.0, 0.0, width, height);
+    }
+
+    /**
+     * Darken the whole frame a little, under the title.
+     * 
+     * @param commands The commands of the frame.
+     * @param width The width of the frame.
+     * @param height The height of the frame.
+     */
+    public void renderTitleVeil(CommandBuffer commands, double width, double height)
+    {
+        cases.fill(commands, TITLE_VEIL, 0.0, 0.0, width, height);
     }
 
     /**
@@ -202,7 +213,7 @@ public final class MenuPanel
     }
 
     /**
-     * Add the value of a row, at its right, between two arrows when the player can change it.
+     * Add the value of a row, at its right.
      * 
      * @param commands The commands of the frame.
      * @param value The text of the value.
@@ -210,25 +221,41 @@ public final class MenuPanel
      * @param y The top of the row.
      * @param width The width of the row.
      * @param height The height of the row.
-     * @param focused <code>true</code> if it has the focus.
      */
     public void renderValue(CommandBuffer commands,
                             CharSequence value,
                             double x,
                             double y,
                             double width,
-                            double height,
-                            boolean focused)
+                            double height)
     {
         final double size = height * LETTERS;
         final double right = x + width - getInset(height) - size;
-        final double left = right - font.getWidth(value, size);
-        write(commands, value, left, y, height, lit);
-        if (focused)
-        {
-            renderArrow(commands, left - size, y + height / 2.0, -ARROW * size);
-            renderArrow(commands, right + size, y + height / 2.0, ARROW * size);
-        }
+        write(commands, value, right - font.getWidth(value, size), y, height, lit);
+    }
+
+    /**
+     * Add the arrows at both ends of the value of a row, after it: the player can change it.
+     * 
+     * @param commands The commands of the frame.
+     * @param value The text of the value.
+     * @param x The left of the row.
+     * @param y The top of the row.
+     * @param width The width of the row.
+     * @param height The height of the row.
+     */
+    public void renderArrows(CommandBuffer commands,
+                             CharSequence value,
+                             double x,
+                             double y,
+                             double width,
+                             double height)
+    {
+        final double size = height * LETTERS;
+        final double right = x + width - getInset(height);
+        final double left = right - font.getWidth(value, size) - 2.0 * size;
+        renderArrow(commands, left, y + height / 2.0, -ARROW * size);
+        renderArrow(commands, right, y + height / 2.0, ARROW * size);
     }
 
     /**

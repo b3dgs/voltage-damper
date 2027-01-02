@@ -32,7 +32,10 @@ public interface MenuHost
     /**
      * Go on with the match that is stopped.
      */
-    void resume();
+    default void resume()
+    {
+        // It goes on by itself once the menu is closed
+    }
 
     /**
      * Start the match again from its beginning.

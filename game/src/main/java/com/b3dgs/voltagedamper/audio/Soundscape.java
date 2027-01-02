@@ -113,7 +113,14 @@ public final class Soundscape implements AutoCloseable
      */
     public void update(BoardView view, boolean paused, double stepSeconds)
     {
-        music.setMuffled(paused);
+        if (paused)
+        {
+            music.muffle();
+        }
+        else
+        {
+            music.clear();
+        }
         if (ear == null)
         {
             music.update(TITLE_DRIVE, 0.0, stepSeconds);

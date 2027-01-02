@@ -522,12 +522,6 @@ public final class FirstScene implements Scene
         }
 
         @Override
-        public void resume()
-        {
-            // The match goes on once the menu is closed
-        }
-
-        @Override
         public void restart()
         {
             FirstScene.this.restart();

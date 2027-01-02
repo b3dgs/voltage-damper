@@ -18,7 +18,7 @@ package com.b3dgs.voltagedamper.menu;
 
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.ui.Direction;
@@ -34,7 +34,7 @@ final class ChoiceRow extends Row
     /** The names of the values. */
     private final List<String> values;
     /** What tells the key of the text of a value, <code>null</code> if the text never changes. */
-    private final Function<String, String> keys;
+    private final UnaryOperator<String> keys;
     /** What takes a new value. */
     private final Consumer<String> taker;
     /** The texts of the values. */
@@ -56,7 +56,7 @@ final class ChoiceRow extends Row
               String page,
               String key,
               List<String> values,
-              Function<String, String> keys,
+              UnaryOperator<String> keys,
               Consumer<String> taker)
     {
         super(menu, page, key);
@@ -78,7 +78,7 @@ final class ChoiceRow extends Row
      */
     ChoiceRow(Menu menu, String page, String key, List<String> values, List<String> names, Consumer<String> taker)
     {
-        this(menu, page, key, values, (Function<String, String>) null, taker);
+        this(menu, page, key, values, (UnaryOperator<String>) null, taker);
         names.toArray(texts);
     }
 
@@ -105,7 +105,11 @@ final class ChoiceRow extends Row
     @Override
     void renderValue(WidgetCanvas canvas, MenuPanel panel, boolean focused)
     {
-        panel.renderValue(canvas.getCommands(), texts[rank], getX(), getY(), getWidth(), getHeight(), focused);
+        panel.renderValue(canvas.getCommands(), texts[rank], getX(), getY(), getWidth(), getHeight());
+        if (focused)
+        {
+            panel.renderArrows(canvas.getCommands(), texts[rank], getX(), getY(), getWidth(), getHeight());
+        }
     }
 
     @Override

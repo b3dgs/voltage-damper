@@ -98,11 +98,11 @@ public final class Menu implements AutoCloseable
     /** The page of the title. */
     private final Sheet title;
     /** The page of the next match. */
-    private final Sheet match;
+    private final Sheet matchSheet;
     /** The page of the options. */
-    private final Sheet options;
+    private final Sheet optionsSheet;
     /** The page of the pause. */
-    private final Sheet pause;
+    private final Sheet pauseSheet;
     /** The pages. */
     private final List<Sheet> pages;
     /** What draws the menus. */
@@ -137,10 +137,10 @@ public final class Menu implements AutoCloseable
         screen.setListener(new Listener());
         choices = new Choices(this, host, resources, colors);
         title = new Sheet(this, screen, Strings.TITLE, NAME);
-        match = new Sheet(this, screen, MATCH, HEADING);
-        options = new Sheet(this, screen, OPTIONS, HEADING);
-        pause = new Sheet(this, screen, PAUSE, HEADING);
-        pages = List.of(title, match, options, pause);
+        matchSheet = new Sheet(this, screen, MATCH, HEADING);
+        optionsSheet = new Sheet(this, screen, OPTIONS, HEADING);
+        pauseSheet = new Sheet(this, screen, PAUSE, HEADING);
+        pages = List.of(title, matchSheet, optionsSheet, pauseSheet);
         fill(closable);
     }
 
@@ -151,21 +151,21 @@ public final class Menu implements AutoCloseable
      */
     private void fill(boolean closable)
     {
-        title.add(PLAY, () -> screen.open(match.getPage()));
-        title.add(OPTIONS, () -> screen.open(options.getPage()));
+        title.add(PLAY, () -> screen.open(matchSheet.getPage()));
+        title.add(OPTIONS, () -> screen.open(optionsSheet.getPage()));
         if (closable)
         {
             title.add(QUIT, host::quit);
         }
-        choices.addMatch(match);
-        match.add(START, () -> leaveFor(host::play));
-        match.add(BACK, screen::closePage);
-        choices.addOptions(options);
-        options.add(BACK, screen::closePage);
-        pause.add(RESUME, () -> leaveFor(host::resume));
-        pause.add(OPTIONS, () -> screen.open(options.getPage()));
-        pause.add(RESTART, () -> leaveFor(host::restart));
-        pause.add(LEAVE, () -> leaveFor(host::leave));
+        choices.addMatch(matchSheet);
+        matchSheet.add(START, () -> leaveFor(host::play));
+        matchSheet.add(BACK, screen::closePage);
+        choices.addOptions(optionsSheet);
+        optionsSheet.add(BACK, screen::closePage);
+        pauseSheet.add(RESUME, () -> leaveFor(host::resume));
+        pauseSheet.add(OPTIONS, () -> screen.open(optionsSheet.getPage()));
+        pauseSheet.add(RESTART, () -> leaveFor(host::restart));
+        pauseSheet.add(LEAVE, () -> leaveFor(host::leave));
     }
 
     /**
@@ -223,7 +223,7 @@ public final class Menu implements AutoCloseable
      */
     public void openPause()
     {
-        open(pause);
+        open(pauseSheet);
     }
 
     /**
@@ -313,7 +313,14 @@ public final class Menu implements AutoCloseable
     {
         if (shown != null)
         {
-            panel.renderVeil(commands, frameWidth, frameHeight, !stopped);
+            if (stopped)
+            {
+                panel.renderVeil(commands, frameWidth, frameHeight);
+            }
+            else
+            {
+                panel.renderTitleVeil(commands, frameWidth, frameHeight);
+            }
             shown.render(commands, panel);
             screen.render(commands, MenuPanel.LAYER_ROWS);
         }
@@ -341,7 +348,7 @@ public final class Menu implements AutoCloseable
         screen.open(page.getPage());
         page.getPage().setFocus(page.getPage().getWidgets().get(0));
         shown = page;
-        stopped = page == pause;
+        stopped = page == pauseSheet;
     }
 
     /**
@@ -390,7 +397,7 @@ public final class Menu implements AutoCloseable
         @Override
         public void onBack(Page page)
         {
-            if (shown == pause)
+            if (shown == pauseSheet)
             {
                 host.play(Cue.BACK);
                 leaveFor(host::resume);

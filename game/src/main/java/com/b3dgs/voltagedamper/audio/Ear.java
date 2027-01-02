@@ -43,7 +43,7 @@ public final class Ear
     /** The time between two sounds of work of the same kind, in seconds. */
     private static final double WORK = 0.55;
     /** The most arcs heard in a step. */
-    private static final int ARCS = 2;
+    private static final int MOST_ARCS = 2;
     /** The time between two arcs of the same kind, in seconds. */
     private static final double ARC = 0.05;
     /** What an arc adds to the heat of the fight. */
@@ -195,7 +195,7 @@ public final class Ear
             else
             {
                 fight = Math.min(1.0, fight + ARC_HEAT);
-                if (heard < ARCS && hearArc(shown, effect))
+                if (heard < MOST_ARCS && hearArc(shown, effect))
                 {
                     heard++;
                 }

@@ -129,13 +129,19 @@ public final class Music implements AutoCloseable
     }
 
     /**
-     * Muffle the music, as behind a door, or not.
-     * 
-     * @param muffled <code>true</code> while the match is stopped.
+     * Muffle the music, as behind a door, while the match is stopped.
      */
-    public void setMuffled(boolean muffled)
+    public void muffle()
     {
-        audio.getGroup(MixerGroup.MUSIC).setLowPass(muffled ? MUFFLED : Audio.NO_LOW_PASS);
+        audio.getGroup(MixerGroup.MUSIC).setLowPass(MUFFLED);
+    }
+
+    /**
+     * Hear the music as it is again.
+     */
+    public void clear()
+    {
+        audio.getGroup(MixerGroup.MUSIC).setLowPass(Audio.NO_LOW_PASS);
     }
 
     /**

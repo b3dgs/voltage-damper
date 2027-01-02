@@ -46,9 +46,9 @@ public final class Speaker implements AutoCloseable
     /** Start of the file of the arc of what fights. */
     public static final String ARC = "arc-";
     /** The file of the buzz of a loaded grid, without end. */
-    public static final String HUM = "hum";
+    public static final String HUM_FILE = "hum";
     /** The sounds with a place that can play at once: more than the voices, so that each keeps its own place. */
-    private static final int EMITTERS = 32;
+    private static final int EMITTER_COUNT = 32;
     /** The most a pitch changes, as a share of it. */
     private static final double PITCH = 0.06;
     /** Priority of an arc. */
@@ -73,7 +73,7 @@ public final class Speaker implements AutoCloseable
     /** The arcs, by the name of the picture of what fights. */
     private final Map<String, ShortSound> arcs = new HashMap<>();
     /** The places of the last sounds. */
-    private final SoundEmitter[] emitters = new SoundEmitter[EMITTERS];
+    private final SoundEmitter[] emitters = new SoundEmitter[EMITTER_COUNT];
     /** The chances of the pitches. */
     private final Random random = new Random(SEED);
     /** The buzz. */
@@ -107,7 +107,7 @@ public final class Speaker implements AutoCloseable
         super();
         this.audio = audio;
         cache = new ShortSoundCache(resources);
-        for (int i = 0; i < EMITTERS; i++)
+        for (int i = 0; i < EMITTER_COUNT; i++)
         {
             emitters[i] = new SoundEmitter();
         }
@@ -127,7 +127,7 @@ public final class Speaker implements AutoCloseable
         {
             loadPart(kind.getPart(), kind.getWeapon() != null);
         }
-        hum = load(HUM, 0.0);
+        hum = load(HUM_FILE, 0.0);
         hum.setLooping(true);
     }
 
@@ -308,7 +308,7 @@ public final class Speaker implements AutoCloseable
      */
     private SoundEmitter place(double x, double y)
     {
-        next = (next + 1) % EMITTERS;
+        next = (next + 1) % EMITTER_COUNT;
         final SoundEmitter emitter = emitters[next];
         emitter.setPosition(x, y);
         emitter.setPitch(Audio.NORMAL_PITCH + (2.0 * random.nextDouble() - 1.0) * PITCH);

@@ -19,6 +19,7 @@ package com.b3dgs.voltagedamper.audio;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -105,7 +106,7 @@ final class SoundscapeTest
         {
             name(Speaker.ARC + part);
         }
-        name(Speaker.HUM);
+        name(Speaker.HUM_FILE);
     }
 
     /**
@@ -157,7 +158,7 @@ final class SoundscapeTest
     {
         try (InputStream input = resources.open(Speaker.key(name)))
         {
-            assertEquals(null, names.put(identify(new WavDecoder().decode(input)), name), name);
+            assertNull(names.put(identify(new WavDecoder().decode(input)), name), name);
         }
     }
 
@@ -309,7 +310,7 @@ final class SoundscapeTest
             sounds.follow(world, marks);
             sounds.update(view, false, STEP);
 
-            assertEquals(List.of(Speaker.HUM), hear());
+            assertEquals(List.of(Speaker.HUM_FILE), hear());
 
             marks.select(0);
             sounds.update(view, false, STEP);
