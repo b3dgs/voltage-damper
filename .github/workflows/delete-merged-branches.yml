@@ -1,0 +1,81 @@
+# Deletes the branches that are merged. The repository option "Automatically delete head branches" leaves most of them: it
+# does not act on a merge made with the workflow token, which is how merge-agent-pr.yml merges.
+# A branch is deleted only when its head is the head of a merged pull request of this repository. A branch with a newer
+# commit or without a merged pull request stays, and so do the default branch, a protected branch, and a branch that an
+# open pull request comes from or targets. The commits stay available in the pull request.
+# merge-agent-pr.yml starts it after each merge, since a push of the workflow token starts no workflow; the push trigger
+# is for a merge made by a person, and the daily run takes what the others left. It has no checkout.
+name: Delete merged branches
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '20 4 * * *'
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only list the branches, delete nothing
+        type: boolean
+        default: false
+permissions: {}
+concurrency:
+  group: delete-merged-branches
+  cancel-in-progress: false
+jobs:
+  delete:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      DRY_RUN: ${{ inputs.dry-run || false }}
+    steps:
+      - name: Delete the branches whose pull request is merged
+        # With bash named, a failed command of a pipe stops the step: an unread answer never deletes a branch.
+        shell: bash
+        run: |
+          say() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+          url="https://github.com/$GH_REPO.git"
+          git init -q "$RUNNER_TEMP/empty"
+          cd "$RUNNER_TEMP/empty"
+          git config credential.helper '!gh auth git-credential'
+          test -n "$DEFAULT_BRANCH"
+          gh api --paginate "repos/$GH_REPO/branches?per_page=100" \
+            --jq '.[] | [.name, .commit.sha, .protected] | @tsv' > ../branches.tsv
+          failed=0
+          while IFS=$'\t' read -r branch sha protected; do
+            if [ "$branch" = "$DEFAULT_BRANCH" ] || [ "$protected" != false ]; then
+              say "- Kept: $branch (default or protected)"
+              continue
+            fi
+            onto=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open -f base="$branch" --jq length)
+            # One line for each pull request of the branch: its number, its state and its head.
+            gh api --paginate -X GET "repos/$GH_REPO/pulls" -f state=all -f per_page=100 \
+              -f head="${GH_REPO%%/*}:$branch" --jq '.[] | select(.head.repo.full_name == env.GH_REPO) |
+              [.number, (if .merged_at then "merged" else .state end), .head.sha] | @tsv' > ../pulls.tsv
+            pr=$(awk -v sha="$sha" '$2 == "merged" && $3 == sha { found = $1 } END { print found }' ../pulls.tsv)
+            if [ "$onto" != 0 ] || grep -q $'\topen\t' ../pulls.tsv; then
+              say "- Kept: $branch (open pull request)"
+            elif [ -z "$pr" ]; then
+              say "- Kept: $branch (its last commit is not the head of a merged pull request)"
+            elif [ "$DRY_RUN" = true ]; then
+              say "- Would delete: $branch (pull request $pr)"
+            # The lease makes the server refuse the deletion when a commit arrived since the branch was read.
+            elif git push -q --force-with-lease="refs/heads/$branch:$sha" "$url" ":refs/heads/$branch" < /dev/null; then
+              say "- Deleted: $branch (pull request $pr)"
+            else
+              now=$(git ls-remote "$url" "refs/heads/$branch" < /dev/null | cut -f 1)
+              if [ "$now" = "$sha" ]; then
+                echo "::error::$branch (pull request $pr) was not deleted"
+                failed=1
+              else
+                say "- Left: $branch (deleted or changed during the run)"
+              fi
+            fi
+          done < ../branches.tsv
+          exit "$failed"
