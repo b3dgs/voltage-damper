@@ -146,6 +146,7 @@ class GenerateBoardTest(unittest.TestCase):
         self.assertEqual("game.parts", data["format"])
         self.assertEqual(GENERATOR.ART, data["art"])
         radii = {name: radius for name, radius, _ in GENERATOR.DISCS}
+        flat = (*radii, *GENERATOR.SIGNS)
         right = 0
         for name, place in data["parts"].items():
             self.assertEqual(right, place["x"], name)
@@ -158,7 +159,7 @@ class GenerateBoardTest(unittest.TestCase):
             self.assertLessEqual(place["y"] + place["height"], sheet.size[1], name)
             box = (place["x"], place["y"], place["x"] + place["width"], place["y"] + place["height"])
             self.assertIsNotNone(sheet.crop(box).getchannel("A").getbbox(), name)
-            self.assertEqual(name not in radii, place["rise"] > 0, name)
+            self.assertEqual(name not in flat, place["rise"] > 0, name)
             self.assertEqual(name not in radii, shadows.crop(box).getchannel("A").getextrema()[1] > 200, name)
             self.assertEqual(((0, 0),) * 3, shadows.crop(box).getextrema()[:3], name)
             right += place["width"]

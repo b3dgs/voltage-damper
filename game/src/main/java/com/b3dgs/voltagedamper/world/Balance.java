@@ -48,6 +48,10 @@ final class Balance
     private final int[] members;
     /** What gives current in each section, at its number. */
     private final boolean[] giving;
+    /** The current each component draws, in milliamperes. */
+    private final int[] currents;
+    /** What the reserves hold up for now, of the circuits that draw more than they are given. */
+    private final boolean[] held;
     /** The current given in all, in milliamperes. */
     private int supply;
     /** The current drawn in all, in milliamperes. */
@@ -69,23 +73,29 @@ final class Balance
         loads = new int[grid.size()];
         members = new int[grid.size()];
         giving = new boolean[grid.size()];
+        currents = new int[grid.size()];
+        held = new boolean[grid.size()];
     }
 
     /**
-     * Measure the current given and drawn. A Microprocessor draws its current while it makes a unit, a spark gap while
-     * it arcs, any other component while it is powered, and each one draws its peak when it starts again. A unit draws
-     * its own from the component whose field feeds it: it lives on its charge elsewhere.
+     * Measure the current given and drawn. A Microprocessor draws its current while it makes a unit, a Chipset while it
+     * researches, several times as much when they are overclocked, a spark gap while it arcs, any other component while
+     * it is powered, and each one draws its peak when it starts again. A unit draws its own from the component whose
+     * field feeds it: it lives on its charge elsewhere.
      * 
      * @param units The units of both players.
-     * @param idle What has nothing to do on each footprint, and draws nothing.
+     * @param factors How many times its current each component draws, 0 for what has nothing to do.
+     * @param gains What the thermopiles give, in milliamperes.
      * @param breaker What starts again.
      */
-    void measure(List<Unit> units, boolean[] idle, Breaker breaker)
+    void measure(List<Unit> units, int[] factors, int[] gains, Breaker breaker)
     {
         Arrays.fill(supplies, 0);
         Arrays.fill(demands, 0);
         Arrays.fill(loads, 0);
         Arrays.fill(giving, false);
+        Arrays.fill(currents, 0);
+        Arrays.fill(held, false);
         supply = 0;
         load = 0;
         for (int i = 0; i < grid.size(); i++)
@@ -93,10 +103,12 @@ final class Balance
             final ComponentKind kind = grid.getKind(i);
             if (kind != null && kind != ComponentKind.FUSE && grid.isPowered(i))
             {
-                supply += kind.getSupply();
-                supplies[grid.getCircuit(i)] += kind.getSupply();
+                final int given = kind.getSupply() + gains[i];
+                supply += given;
+                supplies[grid.getCircuit(i)] += given;
                 giving[grid.getSection(i)] |= kind.getSupply() > 0;
-                draw(i, getDraw(i, kind, idle[i], breaker));
+                currents[i] = (breaker.isStarting(i) ? Breaker.PEAK : factors[i]) * kind.getDraw();
+                draw(i, currents[i]);
             }
         }
         measureUnits(units);
@@ -150,7 +162,51 @@ final class Balance
     private boolean isOverloaded(int section)
     {
         final int circuit = loads[section] > 0 ? grid.getCircuit(members[section]) : NONE;
-        return circuit != NONE && demands[circuit] > supplies[circuit];
+        return circuit != NONE && demands[circuit] > supplies[circuit] && !held[circuit];
+    }
+
+    /**
+     * Get what is missing to a circuit.
+     * 
+     * @param circuit The circuit.
+     * @return The current drawn over the one given, in milliamperes, below 0 for what is left.
+     */
+    int getExcess(int circuit)
+    {
+        return demands[circuit] - supplies[circuit];
+    }
+
+    /**
+     * Note that the reserves give what is missing to a circuit, until the next measure.
+     * 
+     * @param circuit The circuit.
+     */
+    void hold(int circuit)
+    {
+        held[circuit] = true;
+    }
+
+    /**
+     * Get how much a component works: the current it draws in times its own, or for a Transformer the share of the
+     * supply of its circuit that is drawn.
+     * 
+     * @param footprint The footprint of a powered component of the player.
+     * @return The effort, 0 for a component that draws nothing.
+     */
+    double getEffort(int footprint)
+    {
+        final ComponentKind kind = grid.getKind(footprint);
+        final int circuit = grid.getCircuit(footprint);
+        final double effort;
+        if (kind == ComponentKind.TRANSFORMER)
+        {
+            effort = demands[circuit] / (double) supplies[circuit];
+        }
+        else
+        {
+            effort = kind.getDraw() == 0 ? 0.0 : currents[footprint] / (double) kind.getDraw();
+        }
+        return effort;
     }
 
     /**
@@ -201,29 +257,6 @@ final class Balance
             }
         }
         return stress;
-    }
-
-    /**
-     * Get the current a component draws now.
-     * 
-     * @param footprint Its footprint.
-     * @param kind The component.
-     * @param idle <code>true</code> if it has nothing to do.
-     * @param breaker What starts again.
-     * @return The current in milliamperes.
-     */
-    private static int getDraw(int footprint, ComponentKind kind, boolean idle, Breaker breaker)
-    {
-        final int draw;
-        if (breaker.isStarting(footprint))
-        {
-            draw = Breaker.PEAK * kind.getDraw();
-        }
-        else
-        {
-            draw = idle ? 0 : kind.getDraw();
-        }
-        return draw;
     }
 
     /**

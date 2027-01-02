@@ -45,6 +45,8 @@ import com.b3dgs.voltagedamper.roster.ComponentKind;
  */
 final class PowerGridTest
 {
+    /** Precision of a length and of a voltage. */
+    private static final double PRECISION = 1.0E-6;
     /** The rank of the Transformer. */
     private static final int TRANSFORMER = 0;
     /** The rank of the first relay of the line. */
@@ -156,13 +158,13 @@ final class PowerGridTest
         final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
 
         assertEquals(ComponentKind.TRANSFORMER.getRadius(), grid.getRadius(TRANSFORMER));
-        assertEquals(ComponentKind.RELAY.getRadius(), grid.getRadius(LAST));
+        assertEquals(ComponentKind.RELAY.getRadius() * 0.99, grid.getRadius(LAST), PRECISION);
         assertEquals(0.0, grid.getRadius(COIL));
         assertEquals(0.0, grid.getRadius(ALONE));
         assertEquals(29.0, grid.getX(LAST));
         assertEquals(9.5, grid.getY(LAST));
-        assertTrue(grid.isInField(34.0, 9.5));
-        assertFalse(grid.isInField(34.01, 9.5));
+        assertTrue(grid.isInField(33.94, 9.5));
+        assertFalse(grid.isInField(33.96, 9.5));
         assertFalse(grid.isInField(33.0, 13.0));
         assertTrue(grid.isInField(4.0, 20.0));
         assertFalse(grid.isInField(51.0, 9.5));
@@ -224,6 +226,44 @@ final class PowerGridTest
     }
 
     /**
+     * Test that the voltage falls beyond some length of trace and on a humid footprint, and that a Transistor near
+     * brings it back.
+     */
+    @Test
+    void testVoltage()
+    {
+        final PowerGrid grid = new PowerGrid(new Layout(board), Side.PLAYER);
+        final int changes = grid.getChanges();
+
+        assertEquals(1.0, grid.getVoltage(TRANSFORMER), PRECISION);
+        assertEquals(1.0, grid.getVoltage(FIRST), PRECISION);
+        assertEquals(0.99, grid.getVoltage(LAST), PRECISION);
+        assertEquals(0.0, grid.getVoltage(ALONE), PRECISION);
+
+        final boolean[] humid = new boolean[grid.size()];
+        humid[FIRST] = true;
+        grid.dampen(humid);
+
+        assertEquals(changes + 1, grid.getChanges());
+        assertTrue(grid.isDamp(FIRST));
+        assertEquals(1.0 - PowerGrid.DAMP, grid.getVoltage(FIRST), PRECISION);
+        assertEquals(ComponentKind.RELAY.getRadius() * (1.0 - PowerGrid.DAMP), grid.getRadius(FIRST), PRECISION);
+
+        grid.dampen(humid.clone());
+
+        assertEquals(changes + 1, grid.getChanges());
+
+        final List<Placement> placements = new ArrayList<>(board.placements());
+        placements.set(COIL, new Placement(board.footprints().get(COIL), "transistor", Side.PLAYER, 0));
+        final PowerGrid helped = new PowerGrid(new Layout(withPlacements(placements)), Side.PLAYER);
+
+        assertEquals(1.0, helped.getVoltage(LAST), PRECISION);
+        assertTrue(helped.isNear(25.0, 10.0, ComponentKind.TRANSISTOR));
+        assertFalse(helped.isNear(25.0, 2.0, ComponentKind.TRANSISTOR));
+        assertFalse(helped.isNear(25.0, 10.0, ComponentKind.COIL));
+    }
+
+    /**
      * Test that a component of the device carries the power and gives no field, and that the player owns only what it
      * builds.
      */
@@ -238,7 +278,7 @@ final class PowerGridTest
         assertTrue(grid.isPowered(LAST));
         assertEquals(0.0, grid.getRadius(FIRST));
 
-        placements.set(COIL, new Placement(board.footprints().get(COIL), "coil", Side.PLAYER, 0));
+        placements.set(COIL, new Placement(board.footprints().get(COIL), "valve", Side.PLAYER, 0));
         final Board wrong = withPlacements(placements);
 
         assertThrows(IllegalArgumentException.class, () -> new Layout(wrong));

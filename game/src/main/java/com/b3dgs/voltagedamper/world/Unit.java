@@ -116,12 +116,13 @@ public final class Unit
      * Advance the charge by one fixed step, and wake or go dormant with it.
      * 
      * @param inField <code>true</code> in a field of power.
+     * @param fed <code>true</code> if something else than a field charges it.
      * @param stepSeconds The duration of the step, in seconds.
      */
-    void charge(boolean inField, double stepSeconds)
+    void charge(boolean inField, boolean fed, double stepSeconds)
     {
         controlled = inField;
-        if (inField)
+        if (inField || fed)
         {
             charge = Math.min(FULL_CHARGE, charge + REFILL * stepSeconds);
         }

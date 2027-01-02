@@ -50,6 +50,8 @@ public final class Layout
     private final int[] starts;
     /** The footprint at the last end of each trace, or {@link #NONE} or {@link #SOURCE}. */
     private final int[] ends;
+    /** The length of each trace, in cells. */
+    private final double[] lengths;
     /** The name of the component on each footprint, {@link #EMPTY} for none. */
     private final String[] parts;
     /** The component of a player on each footprint, <code>null</code> for none. */
@@ -86,12 +88,14 @@ public final class Layout
         final List<Trace> traces = board.traces();
         starts = new int[traces.size()];
         ends = new int[traces.size()];
+        lengths = new double[traces.size()];
         for (int i = 0; i < starts.length; i++)
         {
             final Trace trace = traces.get(i);
             final double length = trace.getLength();
             starts[i] = findEnd(board.sources(), trace.getX(0.0), trace.getY(0.0));
             ends[i] = findEnd(board.sources(), trace.getX(length), trace.getY(length));
+            lengths[i] = length;
             join(starts[i], ends[i]);
             join(ends[i], starts[i]);
         }
@@ -242,6 +246,17 @@ public final class Layout
     int getEnd(int trace)
     {
         return ends[trace];
+    }
+
+    /**
+     * Get the length of a trace.
+     * 
+     * @param trace The rank of the trace.
+     * @return The length in cells.
+     */
+    double getLength(int trace)
+    {
+        return lengths[trace];
     }
 
     /**

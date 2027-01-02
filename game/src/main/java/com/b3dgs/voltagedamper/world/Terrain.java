@@ -22,6 +22,7 @@ import java.util.List;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.climate.Climate;
 import com.b3dgs.voltagedamper.power.Layout;
 
 /**
@@ -36,6 +37,8 @@ final class Terrain
     private final List<Unit> units = new ArrayList<>();
     /** The ways of the units. */
     private final Router router;
+    /** The heat, the humidity and the light of the board. */
+    private final Climate climate;
     /** The copper left in the component of each footprint. */
     private final int[] deposits;
     /** The component being soldered on each footprint, <code>null</code> for none. */
@@ -55,6 +58,7 @@ final class Terrain
         cells = board.width() * board.height();
         layout = new Layout(board);
         router = new Router(board, units);
+        climate = new Climate(board);
         deposits = new int[layout.size()];
         sites = new Site[layout.size()];
         for (final Placement placement : board.placements())
@@ -91,6 +95,16 @@ final class Terrain
     Router getRouter()
     {
         return router;
+    }
+
+    /**
+     * Get the heat, the humidity and the light of the board.
+     * 
+     * @return The climate.
+     */
+    Climate getClimate()
+    {
+        return climate;
     }
 
     /**

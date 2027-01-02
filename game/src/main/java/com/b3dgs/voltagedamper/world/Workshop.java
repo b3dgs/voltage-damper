@@ -16,7 +16,7 @@
  */
 package com.b3dgs.voltagedamper.world;
 
-import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.roster.Buildable;
 
 /**
  * The units a Microprocessor makes, one after the other, paid for already.
@@ -26,8 +26,8 @@ public final class Workshop
     /** The most units that wait, the one being made included. */
     public static final int CAPACITY = 5;
 
-    /** The units to make, the first one being made. */
-    private final UnitKind[] queue = new UnitKind[CAPACITY];
+    /** The units to make or the upgrades to research, the first one being made. */
+    private final Buildable[] queue = new Buildable[CAPACITY];
     /** The number of units to make. */
     private int count;
     /** The work done on the first one, in seconds. */
@@ -42,11 +42,11 @@ public final class Workshop
     }
 
     /**
-     * Add a unit to make.
+     * Add a unit to make, or an upgrade to research.
      * 
-     * @param kind The unit.
+     * @param kind The unit or the upgrade.
      */
-    void add(UnitKind kind)
+    void add(Buildable kind)
     {
         queue[count] = kind;
         count++;
@@ -92,6 +92,22 @@ public final class Workshop
     }
 
     /**
+     * Check if something is to be made.
+     * 
+     * @param kind The unit or the upgrade.
+     * @return <code>true</code> if it is made or waits.
+     */
+    boolean contains(Buildable kind)
+    {
+        boolean found = false;
+        for (int i = 0; i < count && !found; i++)
+        {
+            found = queue[i] == kind;
+        }
+        return found;
+    }
+
+    /**
      * Get the number of units to make.
      * 
      * @return The count, the one being made included.
@@ -102,11 +118,11 @@ public final class Workshop
     }
 
     /**
-     * Get the unit being made.
+     * Get the unit or the upgrade being made.
      * 
-     * @return The unit, <code>null</code> if none.
+     * @return What is made, <code>null</code> if none.
      */
-    public UnitKind getCurrent()
+    public Buildable getCurrent()
     {
         return count > 0 ? queue[0] : null;
     }

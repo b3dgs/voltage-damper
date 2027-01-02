@@ -502,20 +502,20 @@ final class CommanderTest
         marks.showCursor(FREE_X, FREE_Y);
         press(GamepadButton.A);
 
-        assertEquals(2, ring.size());
+        assertEquals(6, ring.size());
 
         final double x = marks.getCursorX();
         input.setAxis(GamepadAxis.LEFT_X, 1.0);
         step(Game.RATE / 4);
 
-        assertEquals(1, ring.getCurrent());
+        assertEquals(4, ring.getCurrent());
 
         input.setAxis(GamepadAxis.LEFT_X, -1.0);
         step(Game.RATE / 4);
         input.setAxis(GamepadAxis.LEFT_X, 0.0);
         step(1);
 
-        assertEquals(0, ring.getCurrent());
+        assertEquals(1, ring.getCurrent());
         assertEquals(x, marks.getCursorX(), PRECISION);
 
         press(GamepadButton.B);
@@ -578,6 +578,25 @@ final class CommanderTest
             assertEquals(i + 1, other.getColony(Side.PLAYER).getWorkshop(maker).getCount());
         }
         assertEquals(UnitKind.SMELTER, other.getColony(Side.PLAYER).getWorkshop(maker).getCurrent());
+
+        final int overclock = units.size() - 1;
+        input.setPointer(0, units.getX(overclock), units.getY(overclock), true);
+        for (int i = 0; i < 2; i++)
+        {
+            assertEquals(0.0, orders.getMarks().getRefusal(), PRECISION);
+
+            input.press(PointerButton.LEFT);
+            input.advance();
+            orders.update(view, hud, STEP);
+            input.release(PointerButton.LEFT);
+            input.advance();
+            orders.update(view, hud, STEP);
+
+            assertEquals(Ring.WIDE_RADIUS, units.getRadius());
+            assertTrue(other.getColony(Side.PLAYER).getOverclock().isRunning(maker));
+        }
+        // The second time it is not ready.
+        assertTrue(orders.getMarks().getRefusal() > 0.0);
     }
 
     /**

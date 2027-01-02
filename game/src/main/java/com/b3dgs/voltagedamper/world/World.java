@@ -21,9 +21,11 @@ import java.util.List;
 import com.b3dgs.voltagedamper.board.Board;
 import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.board.UnitStart;
+import com.b3dgs.voltagedamper.climate.Climate;
 import com.b3dgs.voltagedamper.power.Layout;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.roster.Upgrade;
 
 /**
  * A match on a board between two players, each with its {@link Colony}. It changes only by their orders and in
@@ -38,6 +40,8 @@ public final class World
     public static final int EXTRACTED = 4;
     /** The time a Smelter takes to extract it, in seconds. */
     public static final double EXTRACT_TIME = 0.5;
+    /** The speed of a unit in a hot place, in share of its own. */
+    public static final double HOT_PACE = 0.6;
     /** The seed of the chances of a match that gives none. */
     public static final long SEED = 2011L;
 
@@ -49,6 +53,8 @@ public final class World
     private final boolean[] playing;
     /** The work of the units. */
     private final Labor labor;
+    /** What the match does to the climate of the board, and what it does to the components. */
+    private final Conditions conditions;
     /** The fights. */
     private final Combat combat;
     /** What shows of the fights. */
@@ -86,6 +92,7 @@ public final class World
             colonies[side.ordinal()] = new Colony(side, terrain);
             playing[side.ordinal()] = hasTransformer(side);
         }
+        conditions = new Conditions(terrain, colonies);
         labor = new Labor(terrain);
         combat = new Combat(terrain, colonies, effects, seed);
         for (final UnitStart start : board.units())
@@ -115,6 +122,7 @@ public final class World
             {
                 colony.update(stepSeconds);
             }
+            conditions.update(stepSeconds);
             judge();
         }
     }
@@ -189,6 +197,16 @@ public final class World
     }
 
     /**
+     * Get the heat, the humidity and the light of the board.
+     * 
+     * @return The climate.
+     */
+    public Climate getClimate()
+    {
+        return terrain.getClimate();
+    }
+
+    /**
      * Get the number of units of both players since the start, those lost included.
      * 
      * @return The count.
@@ -255,12 +273,15 @@ public final class World
             if (!unit.isLost())
             {
                 final Colony colony = getColony(unit.getSide());
-                unit.charge(colony.getGrid().isInField(unit.getX(), unit.getY()), stepSeconds);
+                final Climate climate = terrain.getClimate();
+                unit.charge(colony.getGrid().isInField(unit.getX(), unit.getY()),
+                            colony.hasUpgrade(Upgrade.PHOTOCELLS) && climate.isLit(unit.getX(), unit.getY()),
+                            stepSeconds);
                 if (unit.isDormant())
                 {
                     colony.assign(unit, Target.NONE);
                 }
-                unit.move(stepSeconds);
+                unit.move(climate.isHot(unit.getX(), unit.getY()) ? HOT_PACE * stepSeconds : stepSeconds);
             }
         }
     }

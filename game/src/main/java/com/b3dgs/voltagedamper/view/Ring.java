@@ -23,6 +23,7 @@ import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.world.Colony;
+import com.b3dgs.voltagedamper.world.Workshop;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
@@ -31,8 +32,12 @@ import com.b3dgs.voltagedamper.world.World;
  */
 public final class Ring
 {
-    /** Distance from the center of the ring to the one of a choice, in reference pixels. */
+    /** Distance from the center of the ring to the one of a choice, in reference pixels, when they are few. */
     public static final double RADIUS = 88.0;
+    /** The same distance with more choices. */
+    public static final double WIDE_RADIUS = 132.0;
+    /** The most choices of the small ring. */
+    private static final int FEW = 4;
     /** Radius of a choice, in reference pixels. */
     public static final double DISC = 38.0;
     /** Space kept between the ring and the edges of the frame, in reference pixels: what the counters take. */
@@ -48,6 +53,8 @@ public final class Ring
     private int footprint = PowerGrid.NONE;
     /** The changes of the grid the choices were read at. */
     private int changes;
+    /** What the footprint had to make when the choices were read. */
+    private int orders;
     /** The rank of the choice the gamepad takes. */
     private int current;
     /** The center on the frame, horizontally, in pixels. */
@@ -78,6 +85,7 @@ public final class Ring
         final Colony player = world.getColony(Side.PLAYER);
         choices = player.getChoices(opened);
         changes = player.getGrid().getChanges();
+        orders = countOrders(player, opened);
         current = 0;
         if (choices.isEmpty())
         {
@@ -103,8 +111,12 @@ public final class Ring
      */
     public void update(World world, BoardView view)
     {
-        final PowerGrid grid = world.getColony(Side.PLAYER).getGrid();
-        if (isOpen() && (world.getSite(footprint) != null || changes != grid.getChanges()))
+        final Colony player = world.getColony(Side.PLAYER);
+        final PowerGrid grid = player.getGrid();
+        if (isOpen()
+            && (world.getSite(footprint) != null
+                || changes != grid.getChanges()
+                || orders != countOrders(player, footprint)))
         {
             final int kept = current;
             if (open(world, footprint))
@@ -115,7 +127,7 @@ public final class Ring
         if (isOpen())
         {
             unit = Math.max(1, view.getFrameHeight()) / (double) BoardView.REFERENCE_HEIGHT;
-            final double room = (RADIUS + DISC + EDGE) * unit;
+            final double room = (getRadius() + DISC + EDGE) * unit;
             final double scale = view.getPixelsPerCell();
             final double middleX = view.getFrameWidth() / 2.0;
             final double middleY = view.getFrameHeight() / 2.0;
@@ -250,7 +262,7 @@ public final class Ring
      */
     public double getX(int choice)
     {
-        return centerX + RADIUS * unit * Angles.cos(getAngle(choice));
+        return centerX + getRadius() * unit * Angles.cos(getAngle(choice));
     }
 
     /**
@@ -261,7 +273,7 @@ public final class Ring
      */
     public double getY(int choice)
     {
-        return centerY - RADIUS * unit * Angles.sin(getAngle(choice));
+        return centerY - getRadius() * unit * Angles.sin(getAngle(choice));
     }
 
     /**
@@ -285,6 +297,16 @@ public final class Ring
     }
 
     /**
+     * Get the distance from the center of the ring to the one of a choice.
+     * 
+     * @return The distance in reference pixels.
+     */
+    public double getRadius()
+    {
+        return choices.size() > FEW ? WIDE_RADIUS : RADIUS;
+    }
+
+    /**
      * Get the size of the interface.
      * 
      * @return The pixels of the frame per reference pixel.
@@ -292,6 +314,19 @@ public final class Ring
     public double getUnit()
     {
         return unit;
+    }
+
+    /**
+     * Count what a footprint has to make.
+     * 
+     * @param player What the player has.
+     * @param footprint The footprint.
+     * @return The count, 0 if it makes nothing.
+     */
+    private static int countOrders(Colony player, int footprint)
+    {
+        final Workshop workshop = player.getWorkshop(footprint);
+        return workshop == null ? 0 : workshop.getCount();
     }
 
     /**

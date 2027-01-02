@@ -16,6 +16,8 @@
  */
 package com.b3dgs.voltagedamper.power;
 
+import java.util.Arrays;
+
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
@@ -29,13 +31,24 @@ import com.b3dgs.voltagedamper.roster.ComponentKind;
  * <p>The fuses split the grid into sections: the components that the traces join without going through a fuse. A
  * section that trips carries no power until it is armed again, and what it fed then starts in stages. A footprint
  * is known by its rank on the board, a section by the lowest rank of its components. The state changes only in
- * {@link #place(int, ComponentKind)}, {@link #remove(int)}, {@link #trip(int)}, {@link #arm(boolean[])} and {@link
- * #start(int)}.
+ * {@link #place(int, ComponentKind)}, {@link #remove(int)}, {@link #trip(int)}, {@link #arm(boolean[])}, {@link
+ * #start(int)} and {@link #dampen(boolean[])}.
+ * 
+ * <p>The voltage falls with the length of trace from the Transformer and where the board is humid. It makes the fields
+ * smaller and what the components do slower. A transistor restores it around itself.
  */
 public final class PowerGrid
 {
     /** No footprint. */
     public static final int NONE = Layout.NONE;
+    /** The length of trace from a Transformer along which the voltage is whole, in cells. */
+    public static final double WHOLE = 20.0;
+    /** The share of the voltage lost along each cell of trace past {@link #WHOLE}. */
+    public static final double FALL = 0.01;
+    /** The least that a long trace leaves of the voltage. */
+    public static final double LEAST = 0.6;
+    /** The share of the voltage lost on a humid footprint. */
+    public static final double DAMP = 0.25;
 
     /** What stands on the footprints. */
     private final Layout layout;
@@ -53,6 +66,12 @@ public final class PowerGrid
     private final int[] sections;
     /** The lowest rank of what the power joins to each component, fuses included, {@link #NONE} without power. */
     private final int[] circuits;
+    /** The length of trace from the nearest Transformer to each component that the power reaches. */
+    private final double[] distances;
+    /** What stands where the board is humid. */
+    private final boolean[] damps;
+    /** The voltage of each component, 1 when it is whole and 0 without power. */
+    private final double[] voltages;
     /** The number of changes since the start. */
     private int changes;
 
@@ -73,6 +92,9 @@ public final class PowerGrid
         waiting = new boolean[fed.length];
         sections = new int[fed.length];
         circuits = new int[fed.length];
+        distances = new double[fed.length];
+        damps = new boolean[fed.length];
+        voltages = new double[fed.length];
         compute();
     }
 
@@ -146,6 +168,20 @@ public final class PowerGrid
     {
         waiting[footprint] = false;
         compute();
+    }
+
+    /**
+     * Note where the board is humid.
+     * 
+     * @param humid The footprints that are.
+     */
+    public void dampen(boolean[] humid)
+    {
+        if (!Arrays.equals(damps, humid))
+        {
+            System.arraycopy(humid, 0, damps, 0, damps.length);
+            compute();
+        }
     }
 
     /**
@@ -419,7 +455,52 @@ public final class PowerGrid
     public double getRadius(int footprint)
     {
         final ComponentKind kind = getKind(footprint);
-        return powered[footprint] && kind != null ? kind.getRadius() : 0.0;
+        return powered[footprint] && kind != null ? kind.getRadius() * voltages[footprint] : 0.0;
+    }
+
+    /**
+     * Get the voltage of a component.
+     * 
+     * @param footprint The footprint.
+     * @return The voltage, 1 when it is whole and 0 without power.
+     */
+    public double getVoltage(int footprint)
+    {
+        return voltages[footprint];
+    }
+
+    /**
+     * Check if a footprint is humid.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if it is.
+     */
+    public boolean isDamp(int footprint)
+    {
+        return damps[footprint];
+    }
+
+    /**
+     * Check if a powered component of the player acts on a place.
+     * 
+     * @param x The horizontal place, in cells.
+     * @param y The vertical place, in cells.
+     * @param kind The component.
+     * @return <code>true</code> if one reaches it.
+     */
+    public boolean isNear(double x, double y, ComponentKind kind)
+    {
+        boolean near = false;
+        for (int i = 0; i < powered.length && !near; i++)
+        {
+            if (powered[i] && getKind(i) == kind)
+            {
+                final double dx = x - getX(i);
+                final double dy = y - getY(i);
+                near = dx * dx + dy * dy <= kind.getReach() * kind.getReach();
+            }
+        }
+        return near;
     }
 
     /**
@@ -470,7 +551,88 @@ public final class PowerGrid
         }
         gather(sections);
         gather(circuits);
+        measure();
         changes++;
+    }
+
+    /**
+     * Measure the voltage of what the power reaches.
+     */
+    private void measure()
+    {
+        for (int i = 0; i < distances.length; i++)
+        {
+            distances[i] = gives(i) ? 0.0 : Double.MAX_VALUE;
+        }
+        reach();
+        for (int i = 0; i < voltages.length; i++)
+        {
+            voltages[i] = fed[i] ? getVoltage(i, distances[i]) : 0.0;
+        }
+    }
+
+    /**
+     * Check if a footprint holds a Transformer of the player that works.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if it does.
+     */
+    private boolean gives(int footprint)
+    {
+        return layout.isSourced(footprint) && getKind(footprint) == ComponentKind.TRANSFORMER && !tripped[footprint];
+    }
+
+    /**
+     * Find the shortest way of the power along the traces to each component that it reaches.
+     */
+    private void reach()
+    {
+        boolean shortens = true;
+        while (shortens)
+        {
+            shortens = false;
+            for (int i = 0; i < layout.getTraceCount(); i++)
+            {
+                final int start = layout.getStart(i);
+                final int end = layout.getEnd(i);
+                if (isOn(start) && isOn(end))
+                {
+                    shortens |= shorten(start, end, layout.getLength(i)) || shorten(end, start, layout.getLength(i));
+                }
+            }
+        }
+    }
+
+    /**
+     * Shorten the way of the power to a footprint, if it is shorter through a trace.
+     * 
+     * @param from The footprint the trace comes from.
+     * @param to The other one.
+     * @param length The length of the trace.
+     * @return <code>true</code> if it is shorter.
+     */
+    private boolean shorten(int from, int to, double length)
+    {
+        final boolean shorter = distances[from] + length < distances[to];
+        if (shorter)
+        {
+            distances[to] = distances[from] + length;
+        }
+        return shorter;
+    }
+
+    /**
+     * Get the voltage at the end of a length of trace.
+     * 
+     * @param footprint The footprint.
+     * @param distance The length of trace.
+     * @return The voltage.
+     */
+    private double getVoltage(int footprint, double distance)
+    {
+        final double left = Math.max(LEAST, 1.0 - FALL * Math.max(0.0, distance - WHOLE));
+        final double restored = isNear(getX(footprint), getY(footprint), ComponentKind.TRANSISTOR) ? 1.0 : left;
+        return damps[footprint] ? restored - DAMP : restored;
     }
 
     /**
@@ -509,7 +671,7 @@ public final class PowerGrid
     {
         for (int i = 0; i < fed.length; i++)
         {
-            fed[i] = layout.isSourced(i) && getKind(i) == ComponentKind.TRANSFORMER && !tripped[i];
+            fed[i] = gives(i);
         }
         boolean spreads = true;
         while (spreads)

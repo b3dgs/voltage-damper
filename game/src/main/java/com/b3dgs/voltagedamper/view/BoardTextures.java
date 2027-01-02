@@ -38,8 +38,8 @@ import com.b3dgs.voltagedamper.board.BoardLoader;
 import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.board.UnitStart;
 import com.b3dgs.voltagedamper.effect.Relief;
-import com.b3dgs.voltagedamper.roster.ComponentKind;
-import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.roster.Buildable;
+import com.b3dgs.voltagedamper.roster.Catalog;
 
 /**
  * The textures of a board in the colors of a theme, written by {@code game/src/assets/generate-board.py}: the board
@@ -65,10 +65,13 @@ public final class BoardTextures implements AutoCloseable
     private static final ResourceKey SHEET_RELIEF = new ResourceKey("parts/parts-normal.png");
     /** The shadows of the sheet of the components. */
     private static final ResourceKey SHEET_SHADOW = new ResourceKey("parts/parts-shadow.png");
-    /** The noise of the solder. */
-    private static final ResourceKey NOISE_PICTURE = new ResourceKey("effects/noise.png");
-    /** The glow. */
-    private static final ResourceKey GLOW_PICTURE = new ResourceKey("effects/glow.png");
+    /** The pictures of the effects: the glow, the noise, the drops and their relief. */
+    private static final ResourceKey[] EFFECTS = {new ResourceKey("effects/glow.png"),
+                                                  new ResourceKey("effects/noise.png"),
+                                                  new ResourceKey("effects/drops.png"),
+                                                  new ResourceKey("effects/drops-normal.png")};
+    /** The rank of the drops in these. */
+    private static final int DROPS = 2;
     /** The format of the file of the components. */
     private static final String FORMAT = "game.parts";
     /** Member of the file of the components: its format. */
@@ -108,12 +111,10 @@ public final class BoardTextures implements AutoCloseable
     private final int sheetRelief;
     /** The shadows of the sheet of the components. */
     private final int sheetShadow;
-    /** The noise of the solder. */
-    private final int noise;
     /** The small picture of the whole board. */
     private final int map;
-    /** The glow. */
-    private final int glow;
+    /** The pictures of the effects. */
+    private final int[] effects = new int[EFFECTS.length];
     /** The shapes. */
     private final Shapes shapes;
     /** The font. */
@@ -160,8 +161,10 @@ public final class BoardTextures implements AutoCloseable
             sheet = load(resources, SHEET_PICTURE);
             sheetRelief = load(resources, SHEET_RELIEF);
             sheetShadow = load(resources, SHEET_SHADOW);
-            glow = load(resources, GLOW_PICTURE);
-            noise = load(resources, NOISE_PICTURE);
+            for (int i = 0; i < effects.length; i++)
+            {
+                effects[i] = load(resources, EFFECTS[i]);
+            }
             readParts(resources);
             checkPictures(board);
             loaded = true;
@@ -279,7 +282,7 @@ public final class BoardTextures implements AutoCloseable
      */
     public int getNoise()
     {
-        return noise;
+        return effects[1];
     }
 
     /**
@@ -299,7 +302,27 @@ public final class BoardTextures implements AutoCloseable
      */
     public int getGlow()
     {
-        return glow;
+        return effects[0];
+    }
+
+    /**
+     * Get the drops of water, a tile of two cells on two that repeats.
+     * 
+     * @return The texture.
+     */
+    public int getDrops()
+    {
+        return effects[DROPS];
+    }
+
+    /**
+     * Get the normal map of the drops of water.
+     * 
+     * @return The texture.
+     */
+    public int getDropsRelief()
+    {
+        return effects[DROPS + 1];
     }
 
     /**
@@ -373,11 +396,7 @@ public final class BoardTextures implements AutoCloseable
         {
             getPart(unit.kind());
         }
-        for (final ComponentKind kind : ComponentKind.values())
-        {
-            getPart(kind.getPart());
-        }
-        for (final UnitKind kind : UnitKind.values())
+        for (final Buildable kind : Catalog.getAll())
         {
             getPart(kind.getPart());
         }

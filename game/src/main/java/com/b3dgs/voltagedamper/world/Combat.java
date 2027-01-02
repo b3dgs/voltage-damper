@@ -33,6 +33,8 @@ final class Combat
 {
     /** How far from the place it guards a unit goes for an enemy, in cells. */
     static final double GUARD = 7.0;
+    /** What an arc warms where it strikes, in degrees. */
+    static final double HEAT = 4.0;
     /** The share of its range a unit comes to, so that an enemy that moves a little is still in it. */
     private static final double CLOSE = 0.9;
     /** How far a unit that stopped chasing can be from the place it guards, in cells. */
@@ -289,8 +291,12 @@ final class Combat
      */
     private void arc(Side side, double x, double y, int victim, Weapon weapon)
     {
-        final int damage = random.nextInt(weapon.least(), weapon.most());
-        effects.arc(side, x, y, terrain.getX(victim), terrain.getY(victim));
+        final double toX = terrain.getX(victim);
+        final double toY = terrain.getY(victim);
+        final Colony struck = colonies[side.getOther().ordinal()];
+        final int damage = struck.shield(toX, toY, random.nextInt(weapon.least(), weapon.most()));
+        effects.arc(side, x, y, toX, toY);
+        terrain.getClimate().warm(toX, toY, HEAT);
         if (Target.isUnit(victim))
         {
             terrain.getUnits().get(Target.getUnit(victim)).hurt(damage);
@@ -301,7 +307,7 @@ final class Combat
         }
         else
         {
-            colonies[side.getOther().ordinal()].getBreaker().hurt(victim, damage);
+            struck.strike(victim, damage);
         }
     }
 

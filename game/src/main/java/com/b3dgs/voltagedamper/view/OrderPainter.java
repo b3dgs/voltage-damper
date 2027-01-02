@@ -66,7 +66,7 @@ final class OrderPainter
     {
         counters.render(commands, view, marks);
         reset.render(commands, time);
-        ring.render(commands, marks.getRing());
+        ring.render(commands, view, marks.getRing());
         outcome.render(commands, view);
     }
 }

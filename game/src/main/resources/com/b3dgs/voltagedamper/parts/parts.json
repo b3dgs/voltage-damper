@@ -3,7 +3,7 @@
   "version": 1,
   "art": 64,
   "margin": 16,
-  "width": 2444,
+  "width": 3692,
   "height": 288,
   "parts": {
     "resistor": {
@@ -160,8 +160,85 @@
       ],
       "rise": 20
     },
-    "side-disc": {
+    "thermistor": {
       "x": 2240,
+      "y": 0,
+      "width": 160,
+      "height": 96,
+      "cells": [
+        2,
+        1
+      ],
+      "rise": 14
+    },
+    "crystal": {
+      "x": 2400,
+      "y": 0,
+      "width": 160,
+      "height": 96,
+      "cells": [
+        2,
+        1
+      ],
+      "rise": 16
+    },
+    "thermopile": {
+      "x": 2560,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ],
+      "rise": 16
+    },
+    "supercapacitor": {
+      "x": 2720,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ],
+      "rise": 38
+    },
+    "chipset": {
+      "x": 2880,
+      "y": 0,
+      "width": 288,
+      "height": 288,
+      "cells": [
+        4,
+        4
+      ],
+      "rise": 18
+    },
+    "overclock": {
+      "x": 3168,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ],
+      "rise": 0
+    },
+    "photocells": {
+      "x": 3328,
+      "y": 0,
+      "width": 160,
+      "height": 160,
+      "cells": [
+        2,
+        2
+      ],
+      "rise": 0
+    },
+    "side-disc": {
+      "x": 3488,
       "y": 0,
       "width": 90,
       "height": 90,
@@ -172,7 +249,7 @@
       "rise": 0
     },
     "ring": {
-      "x": 2330,
+      "x": 3578,
       "y": 0,
       "width": 114,
       "height": 114,

@@ -19,6 +19,7 @@ package com.b3dgs.voltagedamper.opponent;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.roster.Upgrade;
 import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.Target;
 import com.b3dgs.voltagedamper.world.Unit;
@@ -46,6 +47,10 @@ final class Steward
     private static final double PEAK = 1.1;
     /** One unit that fights from afar for this many that fight. */
     private static final int MIX = 3;
+    /** The distance from its Transformer to its spark gaps: nearer, the place is for a thermopile. In cells. */
+    private static final double FRONT = 8.0;
+    /** The copper it has before it builds a Chipset: it keeps the price of some units. */
+    private static final int RICH = 1_400;
 
     /** What it knows. */
     private final Survey survey;
@@ -97,8 +102,9 @@ final class Steward
     boolean isStuck()
     {
         final boolean maker = survey.find(survey.getSide(), ComponentKind.MICROPROCESSOR) != PowerGrid.NONE;
-        final int cost = maker ? UnitKind.STATIC.getCost() : ComponentKind.MICROPROCESSOR.getCost();
-        return full || survey.countCopper() == 0 && colony.getCopper() < cost;
+        final int cost = maker ? choose().getCost() : ComponentKind.MICROPROCESSOR.getCost();
+        final boolean earns = survey.countCopper() > 0 && survey.count(UnitKind.SMELTER) > 0;
+        return full || !earns && colony.getCopper() < cost;
     }
 
     /**
@@ -165,7 +171,11 @@ final class Steward
         final boolean escorted = countFighters() >= ESCORT;
         if (survey.count(ComponentKind.MICROPROCESSOR) == 0)
         {
-            build(ComponentKind.MICROPROCESSOR, survey.findPlace(ComponentKind.MICROPROCESSOR));
+            build(ComponentKind.MICROPROCESSOR, survey.findPlace(ComponentKind.MICROPROCESSOR, 0.0));
+        }
+        else if (full && survey.count(ComponentKind.THERMOPILE) == 0)
+        {
+            build(ComponentKind.THERMOPILE, survey.findPlace(ComponentKind.THERMOPILE, 0.0));
         }
         else if (survey.countCopper() == 0 || escorted && isNarrow())
         {
@@ -173,7 +183,22 @@ final class Steward
         }
         else if (escorted && survey.count(ComponentKind.SPARK_GAP) < DEFENSES)
         {
-            build(ComponentKind.SPARK_GAP, survey.findPlace(ComponentKind.SPARK_GAP));
+            build(ComponentKind.SPARK_GAP, survey.findPlace(ComponentKind.SPARK_GAP, FRONT));
+        }
+        else
+        {
+            research();
+        }
+    }
+
+    /**
+     * Build a Chipset, once there is more copper than the units take.
+     */
+    private void research()
+    {
+        if (colony.getCopper() >= RICH && survey.count(ComponentKind.CHIPSET) == 0)
+        {
+            build(ComponentKind.CHIPSET, survey.findPlace(ComponentKind.CHIPSET, 0.0));
         }
     }
 
@@ -202,7 +227,7 @@ final class Steward
     }
 
     /**
-     * Order a unit to each idle Microprocessor, if the grid can feed it with what it has.
+     * Order a unit to each idle Microprocessor, if the grid can feed it with what it has, and its upgrade to a Chipset.
      */
     private void make()
     {
@@ -212,6 +237,10 @@ final class Steward
             if (grid.getKind(i) == ComponentKind.MICROPROCESSOR && colony.getWorkshop(i).getCount() == 0)
             {
                 make(i);
+            }
+            else if (grid.getKind(i) == ComponentKind.CHIPSET)
+            {
+                colony.make(i, Upgrade.PHOTOCELLS);
             }
         }
     }

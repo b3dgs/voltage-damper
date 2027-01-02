@@ -2,6 +2,26 @@
   "format": "game.provenance",
   "version": 1,
   "files": {
+    "drops-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "drops.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
     "glow.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

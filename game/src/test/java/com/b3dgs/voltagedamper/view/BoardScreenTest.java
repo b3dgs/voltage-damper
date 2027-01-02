@@ -67,9 +67,9 @@ final class BoardScreenTest
     private static final double PRECISION = 1.0E-6;
     /**
      * The textures of the board of the game: 6 squares and their relief, the map, the sheet, its
-     * relief, its shadows, the glow, the noise, and the one of the shapes.
+     * relief, its shadows, the glow, the noise, the drops and their relief, and the one of the shapes.
      */
-    private static final int TEXTURES = 19;
+    private static final int TEXTURES = 21;
 
     /** The number of entries of a shadow. */
     private static final int SHADOWS = 3;
@@ -198,7 +198,8 @@ final class BoardScreenTest
                 commands.read(i, command);
                 final boolean zoomed = command.getViewportZoom() == view.getViewport().zoom();
                 if (command.getNormalMap() != CommandBuffer.NO_NORMAL_MAP
-                    && command.getLayer() == BoardPainter.LAYER_BOARD)
+                    && command.getLayer() == BoardPainter.LAYER_BOARD
+                    && command.getSourceWidth() == BoardTextures.CHUNK_PIXELS)
                 {
                     squares++;
                     assertTrue(zoomed);
@@ -496,10 +497,57 @@ final class BoardScreenTest
             marks.getRing().open(world, colony.getGrid().find(12.0, 17.5, 0.0));
             marks.getRing().update(world, view);
 
-            assertEquals(2, marks.getRing().size());
+            assertEquals(6, marks.getRing().size());
             assertTrue(count(screen, Hud.LAYER) > hud + 100);
         }
         assertEquals(0, store.getAlive());
+    }
+
+    /**
+     * Test what is drawn of the climate: the drops until the board is dry, a glow where it is hot, the temperatures
+     * around a Thermistor and the lit places once the units charge there.
+     */
+    @Test
+    void testClimate()
+    {
+        final BoardView view = new BoardView(board.width(), board.height());
+        view.resize(1280, 720);
+        view.zoomNow(0.1, 0.0, 0.0);
+        try (BoardTextures textures = new BoardTextures(resources, store, board, THEME.name()))
+        {
+            final ClimatePainter painter = new ClimatePainter(board, world, textures);
+            final int water = countClimate(painter, view);
+
+            assertTrue(water > 100);
+
+            final int relay = colony.getGrid().find(20.5, 20.0, 0.0);
+            world.getClimate().warm(colony.getGrid().getFootprint(relay), 0, 400.0);
+            final int heat = countClimate(painter, view);
+
+            assertEquals(water + 2, heat);
+
+            colony.getGrid().place(relay, ComponentKind.THERMISTOR);
+
+            // A cell of its disc for each, then the number.
+            assertTrue(countClimate(painter, view) > heat + 60);
+        }
+        assertEquals(Theme.opaque(0x2050FF), ClimatePainter.getColor(0.0));
+        assertEquals(Theme.opaque(0xFF2018), ClimatePainter.getColor(500.0));
+        assertNotEquals(ClimatePainter.getColor(40.0), ClimatePainter.getColor(60.0));
+    }
+
+    /**
+     * Count the commands of the climate, which a frame must have room for.
+     * 
+     * @param painter The painter of the climate.
+     * @param view The view.
+     * @return The count.
+     */
+    private static int countClimate(ClimatePainter painter, BoardView view)
+    {
+        final CommandBuffer commands = new CommandBuffer(1280, 720, 8192);
+        painter.render(commands, view);
+        return commands.size();
     }
 
     /**
