@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.input.ActionSet;
 import com.b3dgs.lionengine.input.BindingsLoader;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PinchGesture;
+import com.b3dgs.lionengine.input.TouchGesture;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.view.BoardView;
@@ -83,6 +84,8 @@ public final class Controls
     private final InputState input;
     /** The pinch of two fingers. */
     private final PinchGesture pinch = new PinchGesture();
+    /** The tap of a finger, or the click of the mouse. */
+    private final TouchGesture gesture = new TouchGesture();
     /** <code>true</code> while a pointer drags. */
     private boolean dragging;
     /** <code>true</code> if the drag started on a button, which it does not move. */
@@ -139,6 +142,8 @@ public final class Controls
     public void update(BoardView view, Hud hud, double stepSeconds)
     {
         pinch.update(input);
+        gesture.update(input, stepSeconds);
+        themeAsked |= gesture.wasTapped() && hud.isOnThemeButton(gesture.getStartX(), gesture.getStartY());
         if (pinch.isActive())
         {
             dragging = false;
@@ -225,9 +230,7 @@ public final class Controls
         {
             dragging = true;
             onMap = hud.isOnMap(x, y);
-            final boolean onTheme = hud.isOnThemeButton(x, y);
-            onButton = onTheme || hud.isOnResetButton(x, y) || hud.isOnArmyButton(x, y);
-            themeAsked |= onTheme;
+            onButton = hud.findButton(x, y) != null;
         }
         else if (!onMap && !onButton)
         {

@@ -733,4 +733,54 @@ final class BoardScreenTest
         }
         assertEquals(0, store.getAlive());
     }
+
+    /**
+     * Test the tip of each button, drawn inside the frame once the player stayed on it, and the buttons of the gamepad
+     * over those of the interface while it is used.
+     */
+    @Test
+    void testTips()
+    {
+        try (BoardScreen screen = createScreen(board, world))
+        {
+            final Tip tip = marks.getTip();
+            for (final HudButton button : HudButton.values())
+            {
+                tip.setKeys(button, "K", "LB");
+            }
+            final int none = count(screen, Hud.LAYER);
+            tip.point(HudButton.RESET, Tip.Device.KEYBOARD, 0.0);
+            tip.point(HudButton.RESET, Tip.Device.KEYBOARD, Tip.DELAY);
+
+            assertEquals(none, count(screen, Hud.LAYER));
+
+            colony.getGrid().trip(colony.getGrid().getSection(colony.getGrid().find(7.0, 16.0, 0.0)));
+            final int tripped = count(screen, Hud.LAYER);
+            for (final HudButton button : HudButton.values())
+            {
+                tip.point(null, Tip.Device.TOUCH, 0.0);
+                final int before = count(screen, Hud.LAYER);
+
+                assertTrue(before < tripped);
+
+                tip.point(button, Tip.Device.TOUCH, 0.0);
+
+                assertEquals(before, count(screen, Hud.LAYER));
+
+                tip.point(button, Tip.Device.TOUCH, Tip.DELAY);
+                final int touched = count(screen, Hud.LAYER);
+
+                assertTrue(touched > before);
+
+                tip.point(button, Tip.Device.KEYBOARD, 0.0);
+
+                assertTrue(count(screen, Hud.LAYER) > touched);
+            }
+            tip.point(null, Tip.Device.GAMEPAD, 0.0);
+            final int hidden = count(screen, Hud.LAYER);
+            marks.showCursor(10.0, 10.0);
+
+            assertTrue(count(screen, Hud.LAYER) > hidden);
+        }
+    }
 }

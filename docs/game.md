@@ -60,11 +60,11 @@ the class it tests. The shared logic of the `game` module:
 | `com.b3dgs.voltagedamper.climate` | The heat, the water and the light of the board, cell by cell (`Climate`). No drawing and no component | `board` |
 | `com.b3dgs.voltagedamper.roster` | What the player orders (`Buildable`, all of it in `Catalog`), with the cost, the time and the current of each one: the components (`ComponentKind`), the units (`UnitKind`), the upgrades (`Upgrade`) and the overclock (`Boost`), what some of them fight with (`Weapon`) or hold (`Storage`). No drawing | `board` |
 | `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make, the voltage and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
-| `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), what the capacitors hold (`Reserves`), what the climate does to the components and they to it (`Conditions`), the components being soldered (`Site`), what is being made (`Industry`, `Workshop`, `Overclock`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `climate`, `roster`, `power`, the engine |
+| `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), what the capacitors hold (`Reserves`), what the climate does to the components and they to it (`Conditions`), the components being soldered (`Site`), what is being made (`Industry`, `Workshop`, `Overclock`), the ways of the units (`Router`, `Ground`), why an order is refused (`Refusal`). No drawing | `board`, `climate`, `roster`, `power`, the engine |
 | `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), what the player must know about the copper (`Hint`, `HintPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), what the player must know about the copper (`Hint`, `HintPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`), the ring of what can be ordered (`Ring`, `RingPainter`) and the tips of the buttons (`HudButton`, `Tip`, `TipText`, `TipPainter`, `ButtonPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Shaders`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
-| `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `roster`, `power`, `world`, `view`, the engine |
+| `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`), the orders they give (`Commander`) and the button they stay on (`Pointer`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
 Add a package for each new subject (for example `world`,
@@ -185,11 +185,28 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Choose in the ring | | left click | left stick, then A | tap |
 | Close the ring, or select nothing | Escape | left click elsewhere | B | tap elsewhere |
 | Select nothing | | left click on the bare board | A on the bare board | |
+| Read the tip of a button of the interface | hold its key | rest the pointer on it for half a second | hold its button | hold the finger on it for half a second |
+| Read the tip of a choice of the ring | | pointer on it | left stick | hold the finger on it |
 | Start another match, after the end of one | Space | press | A or Y | tap |
 
 A finger and the cursor reach wider than the mouse. The cursor appears in the middle of the view at the first use of
 the gamepad, goes by itself to the unit or the footprint next to it once its stick is released, follows that unit, and
 hides when the pointer moves. A press inside a footprint is for the footprint, even with a unit close to it.
+
+Each button that acts has a tip, a case in the style of the displays (`TipPainter`), its letters 12 reference pixels high:
+
+- **Buttons of the interface** (`HudButton`): the name, what it does, the key that does the same on the keyboard or on the
+  gamepad, whichever is used (none for a finger), and in the color of the alerts why a press would do nothing now. `Pointer`
+  finds the button, `Tip` counts its half second. While the gamepad is used, each button also shows over it, or beside it
+  under the counters, the button of the gamepad that does the same.
+- **Choices of the ring**: the tip of the current one always shows, with its name, what it is for, the current it gives or
+  draws, the time it takes, and why it cannot be ordered now (`Refusal`: copper missing, no free Solderer, 5 orders waiting,
+  nothing to speed up, too hot). A choice that cannot be ordered is darkened, and its cost is red only when the copper is
+  missing.
+
+A press held for half a second is no longer a tap: it shows the tip and acts on nothing once released, so a finger reads
+before it orders. A tip stands under what it is about, or over it without the room. A new button takes a value of `HudButton`, its
+texts `button.<name>` and `tip.<name>` in every language, its action in `Pointer` and its place in `Hud`.
 
 ## No power, no control
 
@@ -502,6 +519,8 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - P-14 is built for the corrosion only: a component without power is not weaker.
 - The lit places give no sight, since both sides see the whole board (Q-05), and the Macro Electron, a scout, waits for the same
   question.
+- The tips: the half second before one shows, and whether the player can turn them off. The names of the keys in them are those
+  of the engine, in English (`SPACE`, `BACK`) in every language.
 - The seeds of the matches are the same at each start of the game: the first match is always the same for the same orders.
 - The load by section (REQ-16) is not written: the counter shows the whole grid, its bar where it is the nearest to an
   overload.

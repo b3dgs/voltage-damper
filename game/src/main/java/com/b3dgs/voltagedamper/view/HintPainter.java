@@ -20,7 +20,6 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.b3dgs.lionengine.StringTable;
-import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Footprint;
@@ -39,14 +38,10 @@ import com.b3dgs.voltagedamper.world.World;
  */
 final class HintPainter
 {
-    /** Color behind a text. */
-    private static final int BACK = 0xE0101418;
-    /** Color of a text. */
-    private static final int TEXT = 0xFFFFFFFF;
     /** Height of the letters, in reference pixels. */
-    private static final double LETTERS = 12.0;
-    /** Space around a text, in reference pixels. */
-    private static final double AROUND = 6.0;
+    private static final double LETTERS = TipPainter.LETTERS;
+    /** Space around a text, the border of the case included, in reference pixels. */
+    private static final double AROUND = Display.BORDER + 6.0;
     /** Space between a component and its text, in reference pixels. */
     private static final double AWAY = 14.0;
     /** What a unit that waits beside a component takes, in cells. */
@@ -60,6 +55,8 @@ final class HintPainter
     private final Colony player;
     /** The shapes. */
     private final Shapes shapes;
+    /** The painter of the case. */
+    private final Display display;
     /** The font. */
     private final StrokeFont font;
     /** The texts. */
@@ -79,6 +76,7 @@ final class HintPainter
         player = world.getColony(Side.PLAYER);
         shapes = textures.getShapes();
         font = textures.getFont();
+        display = new Display(textures, shapes, Hud.LAYER);
         for (final Hint hint : Hint.values())
         {
             texts.put(hint, strings.get(Strings.getHintKey(hint.getName())));
@@ -237,9 +235,8 @@ final class HintPainter
             final double over = middleY - away - height;
             final double top = over < TOP * unit ? middleY + away : over;
             final double left = Math.max(0.0, Math.min(view.getFrameWidth() - width, middleX - width / 2.0));
-            shapes.layer(Hud.LAYER).blend(BlendMode.NORMAL).color(BACK);
-            shapes.fillRectangle(commands, (float) left, (float) top, (float) width, (float) height);
-            shapes.color(TEXT);
+            display.renderCase(commands, left, top, width, height, unit);
+            shapes.color(Display.PRINTED);
             font.draw(commands, shapes, text, left + around, top + around, size);
         }
     }

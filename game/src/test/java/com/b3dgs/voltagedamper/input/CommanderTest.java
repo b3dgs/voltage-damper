@@ -44,10 +44,12 @@ import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hint;
 import com.b3dgs.voltagedamper.view.Hud;
+import com.b3dgs.voltagedamper.view.HudButton;
 import com.b3dgs.voltagedamper.view.Selection;
 import com.b3dgs.voltagedamper.view.Theme;
 import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.view.Ring;
+import com.b3dgs.voltagedamper.view.Tip;
 import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.Target;
 import com.b3dgs.voltagedamper.world.Unit;
@@ -898,5 +900,136 @@ final class CommanderTest
         click(orders, PointerButton.LEFT, FREE_X, FREE_Y);
 
         assertTrue(orders.isAgain());
+    }
+
+    /**
+     * Test the tip of a button under the mouse: it shows after a while, with the key of the keyboard, and hides once the
+     * pointer leaves the button or the frame. A pointer that drags the board over it shows none.
+     */
+    @Test
+    void testTipWithMouse()
+    {
+        final Tip tip = marks.getTip();
+        input.setPointer(0, 340.0, 684.0, true);
+        step(Game.RATE / 4);
+
+        assertNull(tip.getShown());
+
+        step(Game.RATE / 2);
+
+        assertEquals(HudButton.ARMY, tip.getShown());
+        assertEquals("F", tip.getKey());
+
+        input.setPointer(0, 286.0, 684.0, true);
+        step(1);
+
+        assertNull(tip.getShown());
+
+        step(Game.RATE);
+
+        assertEquals(HudButton.THEME, tip.getShown());
+        assertEquals("T", tip.getKey());
+
+        input.setPointer(0, 286.0, 684.0, false);
+        step(1);
+
+        assertNull(tip.getShown());
+
+        input.setPointer(0, 600.0, 400.0, true);
+        input.press(PointerButton.LEFT);
+        step(2);
+        input.setPointer(0, 340.0, 684.0, true);
+        step(Game.RATE);
+
+        assertNull(tip.getShown());
+    }
+
+    /**
+     * Test the tip of a button with a finger: a tap presses the button without tip, a finger that holds it shows the tip
+     * without key and presses nothing once lifted, whatever the time it is lifted at.
+     */
+    @Test
+    void testTipWithFinger()
+    {
+        final Tip tip = marks.getTip();
+        trip();
+        for (int steps = 1; steps < Game.RATE; steps++)
+        {
+            input.setPointer(0, 640.0, 80.0, true, true);
+            input.press(PointerButton.LEFT);
+            step(steps);
+            final boolean shown = tip.getShown() != null;
+            if (shown)
+            {
+                assertEquals(HudButton.RESET, tip.getShown());
+                assertNull(tip.getKey());
+            }
+            input.setPointer(0, 640.0, 80.0, false, false);
+            input.release(PointerButton.LEFT);
+            step(1);
+
+            assertNull(tip.getShown());
+            assertEquals(shown, colony.getBreaker().isTripped(), "Lifted after " + steps);
+
+            if (!shown)
+            {
+                trip();
+            }
+        }
+        assertTrue(colony.getBreaker().isTripped());
+    }
+
+    /**
+     * Test the tip of a button whose key is held, on each device, and that a button that does not show has none.
+     */
+    @Test
+    void testTipWithKeys()
+    {
+        final Tip tip = marks.getTip();
+        input.press(Key.F);
+        step(Game.RATE);
+
+        assertEquals(HudButton.ARMY, tip.getShown());
+        assertEquals("F", tip.getKey());
+
+        input.release(Key.F);
+        step(1);
+
+        assertNull(tip.getShown());
+
+        input.press(GamepadButton.LEFT_SHOULDER);
+        step(Game.RATE);
+
+        assertEquals(HudButton.ARMY, tip.getShown());
+        assertEquals("LB", tip.getKey());
+        assertEquals("BACK", tip.getPadKey(HudButton.THEME));
+
+        input.release(GamepadButton.LEFT_SHOULDER);
+        input.press(Key.SPACE);
+        step(Game.RATE);
+
+        assertNull(tip.getShown());
+    }
+
+    /**
+     * Test that a finger that holds a choice of the ring makes it the current one, whose tip shows, and orders nothing.
+     */
+    @Test
+    void testHeldChoice()
+    {
+        tap(FREE_X, FREE_Y);
+        input.setPointer(0, ring.getX(2), ring.getY(2), true, true);
+        input.press(PointerButton.LEFT);
+        step(Game.RATE);
+
+        assertEquals(2, ring.getCurrent());
+
+        input.setPointer(0, ring.getX(2), ring.getY(2), false, false);
+        input.release(PointerButton.LEFT);
+        step(1);
+
+        assertTrue(ring.isOpen());
+        assertEquals(2, ring.getCurrent());
+        assertEquals(Colony.START_COPPER, colony.getCopper());
     }
 }

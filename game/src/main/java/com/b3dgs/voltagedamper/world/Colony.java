@@ -249,8 +249,8 @@ public final class Colony
      */
     public int extract(int unit, int footprint)
     {
-        final boolean other = isWorker(unit, UnitKind.SMELTER) && getUnit(unit).getTarget() != footprint;
-        final int smelter = other ? unit : findIdle(UnitKind.SMELTER, footprint);
+        final boolean there = isWorker(unit, UnitKind.SMELTER) && getUnit(unit).getTarget() == footprint;
+        final int smelter = findWorker(UnitKind.SMELTER, there ? World.NONE : unit, footprint);
         final boolean sent = smelter != World.NONE && isMinable(footprint) && work(smelter, footprint);
         return sent ? smelter : World.NONE;
     }
@@ -376,8 +376,7 @@ public final class Colony
         boolean ordered = false;
         if (copper >= kind.getCost() && isBuildable(footprint, kind))
         {
-            final boolean able = isWorker(unit, UnitKind.SOLDERER);
-            final int solderer = able ? unit : findIdle(UnitKind.SOLDERER, footprint);
+            final int solderer = findWorker(UnitKind.SOLDERER, unit, footprint);
             terrain.setSite(footprint, new Site(side, kind));
             ordered = solderer != World.NONE && work(solderer, footprint);
             if (ordered)
@@ -555,18 +554,19 @@ public final class Colony
     }
 
     /**
-     * Find the unit of a kind nearest to a footprint among those that obey and have no work, one that stands before one
-     * that moves.
+     * Find the unit of a kind to send to a footprint: the one of the player's choice, or else the nearest among those
+     * that obey and have no work, one that stands before one that moves.
      * 
      * @param kind The kind.
+     * @param wanted The rank of the unit to send, if it is one of the kind that obeys.
      * @param footprint The footprint.
      * @return The rank of the unit, {@link World#NONE} if none.
      */
-    private int findIdle(UnitKind kind, int footprint)
+    int findWorker(UnitKind kind, int wanted, int footprint)
     {
-        int nearest = World.NONE;
+        int nearest = isWorker(wanted, kind) ? wanted : World.NONE;
         final List<Unit> units = terrain.getUnits();
-        double best = Double.MAX_VALUE;
+        double best = nearest == World.NONE ? Double.MAX_VALUE : 0.0;
         for (int i = 0; i < units.size(); i++)
         {
             final Unit unit = units.get(i);

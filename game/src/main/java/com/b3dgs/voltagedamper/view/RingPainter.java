@@ -16,6 +16,7 @@
  */
 package com.b3dgs.voltagedamper.view;
 
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -25,17 +26,17 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
-import com.b3dgs.voltagedamper.roster.Boost;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.Catalog;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.world.Colony;
+import com.b3dgs.voltagedamper.world.Refusal;
 import com.b3dgs.voltagedamper.world.Workshop;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * Draws the ring of what can be ordered: the picture, the name and the cost of each choice, what the current one is for
+ * Draws the ring of what can be ordered: the picture, the name and the cost of each choice, the tip of the current one
  * with the circle of its reach, and how many units the Microprocessor has to make.
  */
 final class RingPainter
@@ -72,16 +73,15 @@ final class RingPainter
     private static final double LETTERS = 9.0;
     /** The widest name, in reference pixels: its letters get smaller beyond. */
     private static final double NAME_WIDTH = 122.0;
-    /** Height of the letters of what a choice is for, in reference pixels. */
-    private static final double ROLE = 10.0;
-    /** Distance from the choices down to what the current one is for, in reference pixels. */
-    private static final double ROLE_DOWN = 34.0;
     /** Distance from a choice down to its name, in reference pixels. */
     private static final double NAME_DOWN = 9.0;
     /** Space around a name, in reference pixels. */
     private static final double NAME_AROUND = 4.0;
     /** Height of the digits of the number of units to make, in reference pixels. */
     private static final double COUNT = 22.0;
+
+    /** The most units a Microprocessor has to make, for the text that says it is reached. */
+    private static final String CAPACITY = String.valueOf(Workshop.CAPACITY);
 
     /** What the player has. */
     private final Colony player;
@@ -91,10 +91,12 @@ final class RingPainter
     private final Shapes shapes;
     /** The font. */
     private final StrokeFont font;
-    /** The names of what can be ordered. */
-    private final Map<Buildable, String> names = new HashMap<>();
-    /** What they are for. */
-    private final Map<Buildable, String> roles = new HashMap<>();
+    /** The names of what can be ordered, and the lines of their tips. */
+    private final Map<Buildable, TipText> texts = new HashMap<>();
+    /** The texts of why they cannot. */
+    private final Map<Refusal, String> refusals = new EnumMap<>(Refusal.class);
+    /** The painter of the tips. */
+    private final TipPainter tips;
     /** The painter of the numbers. */
     private final Display display;
     /** The color of the borders. */
@@ -109,12 +111,14 @@ final class RingPainter
      * @param textures The textures, with the shapes and the font.
      * @param strings The texts.
      * @param theme The theme of the colors.
+     * @param tips The painter of the tips.
      */
-    RingPainter(World world, BoardTextures textures, StringTable strings, Theme theme)
+    RingPainter(World world, BoardTextures textures, StringTable strings, Theme theme, TipPainter tips)
     {
         super();
         player = world.getColony(Side.PLAYER);
         this.textures = textures;
+        this.tips = tips;
         font = textures.getFont();
         shapes = textures.getShapes();
         display = new Display(textures, textures.getShapes(), Hud.LAYER);
@@ -122,8 +126,12 @@ final class RingPainter
         lit = Theme.opaque(theme.display());
         for (final Buildable kind : Catalog.getAll())
         {
-            names.put(kind, strings.get(Strings.getPartKey(kind.getPart())));
-            roles.put(kind, strings.get(Strings.getRoleKey(kind.getPart())));
+            texts.put(kind, TipText.of(strings, kind));
+        }
+        for (final Refusal refusal : Refusal.values())
+        {
+            final String key = Strings.getRefusalKey(refusal.getText());
+            refusals.put(refusal, strings.append(new StringBuilder(), key, CAPACITY).toString());
         }
     }
 
@@ -132,10 +140,11 @@ final class RingPainter
      * 
      * @param commands The commands of the frame.
      * @param view The view, for the scale of the board.
-     * @param ring The ring.
+     * @param marks What the player points at, with the ring.
      */
-    void render(CommandBuffer commands, BoardView view, Ring ring)
+    void render(CommandBuffer commands, BoardView view, Marks marks)
     {
+        final Ring ring = marks.getRing();
         if (ring.isOpen())
         {
             final double unit = ring.getUnit();
@@ -150,9 +159,13 @@ final class RingPainter
                 shapes.color(i == ring.getCurrent() ? CURRENT : accent)
                       .width((float) (LINE * unit))
                       .circle(commands, x, y, radius);
-                renderChoice(commands, ring.getChoice(i), isOrdered(ring, i), x, y, unit);
+                final Refusal refusal = Refusal.find(player,
+                                                     marks.getSelected(),
+                                                     ring.getFootprint(),
+                                                     ring.getChoice(i));
+                renderChoice(commands, ring.getChoice(i), refusal, x, y, unit);
             }
-            renderRole(commands, view, ring);
+            renderTip(commands, view, ring, marks.getSelected());
             final Workshop workshop = player.getWorkshop(ring.getFootprint());
             if (workshop != null && workshop.getCount() > 0)
             {
@@ -160,30 +173,6 @@ final class RingPainter
                 writeNumber(commands, workshop.getCount(), COUNT_DIGITS, ring.getCenterX(), top, COUNT, unit, lit);
             }
         }
-    }
-
-    /**
-     * Check if the player can order a choice now.
-     * 
-     * @param ring The ring.
-     * @param choice The rank of the choice.
-     * @return <code>true</code> if its copper is there, and for the overclock if there is something to make faster.
-     */
-    private boolean isOrdered(Ring ring, int choice)
-    {
-        final boolean ordered;
-        if (ring.getChoice(choice) == Boost.OVERCLOCK)
-        {
-            final Workshop workshop = player.getWorkshop(ring.getFootprint());
-            ordered = workshop != null
-                      && workshop.getCount() > 0
-                      && player.getOverclock().isReady(ring.getFootprint());
-        }
-        else
-        {
-            ordered = player.getCopper() >= ring.getChoice(choice).getCost();
-        }
-        return ordered;
     }
 
     /**
@@ -209,20 +198,28 @@ final class RingPainter
     }
 
     /**
-     * Write what the current choice is for, under the ring and inside the frame.
+     * Add the tip of the current choice, under the ring and its names, or over it.
      * 
      * @param commands The commands of the frame.
      * @param view The view, for the size of the frame.
      * @param ring The ring.
+     * @param selected The rank of the selected unit.
      */
-    private void renderRole(CommandBuffer commands, BoardView view, Ring ring)
+    private void renderTip(CommandBuffer commands, BoardView view, Ring ring, int selected)
     {
-        final double unit = ring.getUnit();
-        final String role = roles.get(ring.getChoice(ring.getCurrent()));
-        final double around = font.getWidth(role, ROLE * unit) / 2.0 + 2.0 * NAME_AROUND * unit;
-        final double right = Math.min(view.getFrameWidth() - around, ring.getCenterX());
-        final double x = Math.max(around, right);
-        writeText(commands, role, x, ring.getCenterY() + (ring.getRadius() + Ring.DISC + ROLE_DOWN) * unit, ROLE, unit);
+        final Buildable choice = ring.getChoice(ring.getCurrent());
+        final Refusal refusal = Refusal.find(player, selected, ring.getFootprint(), choice);
+        final String reason = refusal == null ? null : refusals.get(refusal);
+        final double radius = ring.getRadius() + Ring.DISC;
+        final double half = tips.getWidth(texts.get(choice), null, reason) * ring.getUnit() / 2.0;
+        tips.render(commands,
+                    view,
+                    texts.get(choice),
+                    null,
+                    reason,
+                    ring.getCenterX() - half,
+                    ring.getCenterY() - radius * ring.getUnit(),
+                    ring.getCenterY() + (radius + NAME_DOWN + LETTERS + NAME_AROUND) * ring.getUnit());
     }
 
     /**
@@ -230,14 +227,14 @@ final class RingPainter
      * 
      * @param commands The commands of the frame.
      * @param choice The choice.
-     * @param ordered <code>true</code> if the player can order it now.
+     * @param refusal Why the player cannot order it now, <code>null</code> if it can.
      * @param x Its center on the frame, horizontally, in pixels.
      * @param y Its center on the frame, vertically, in pixels.
      * @param unit Pixels of the frame per reference pixel.
      */
     private void renderChoice(CommandBuffer commands,
                               Buildable choice,
-                              boolean ordered,
+                              Refusal refusal,
                               double x,
                               double y,
                               double unit)
@@ -249,16 +246,16 @@ final class RingPainter
                 .position((float) x, (float) (y - PICTURE_UP * unit))
                 .scale(scale, scale)
                 .layer(Hud.LAYER);
-        if (!ordered)
+        if (refusal != null)
         {
             commands.tint(DARK);
         }
         if (choice.getCost() > 0)
         {
-            final int color = ordered ? lit : Display.ALERT;
+            final int color = refusal == Refusal.COPPER ? Display.ALERT : lit;
             writeNumber(commands, choice.getCost(), COST_DIGITS, x, y + COST_DOWN * unit, COST, unit, color);
         }
-        final String name = names.get(choice);
+        final String name = texts.get(choice).name();
         final double letters = Math.min(LETTERS, LETTERS * NAME_WIDTH / font.getWidth(name, LETTERS));
         writeText(commands, name, x, y + (Ring.DISC + NAME_DOWN) * unit, letters, unit);
     }
