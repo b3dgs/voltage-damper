@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.voltagedamper.Game;
+import com.b3dgs.voltagedamper.menu.Menu;
 
 /**
  * Test {@link Board}, {@link BoardLoader}, {@link Footprint} and {@link Trace}.
@@ -250,13 +251,52 @@ final class BoardTest
     }
 
     /**
-     * Test that the board of the game gives each player the same: what one has, the other has it turned by half a turn
+     * Test the large board: 2.5 times the cells of the small one, and for each player a second source with a free
+     * large footprint beside it.
+     */
+    @Test
+    void testLoadLargeBoard()
+    {
+        final Board board = BoardLoader.load(Game.createResources(), "console");
+
+        assertEquals(80, board.width());
+        assertEquals(48, board.height());
+        assertEquals(4, board.sources().size());
+        assertEquals(2,
+                     board.placements().stream().filter(placement -> "transformer".equals(placement.part())).count());
+        for (final String id : List.of("T3", "T4"))
+        {
+            final Footprint free = board.footprints()
+                                        .stream()
+                                        .filter(footprint -> footprint.id().equals(id))
+                                        .findFirst()
+                                        .orElseThrow();
+
+            assertEquals(FootprintSize.LARGE, free.size());
+            assertTrue(board.placements().stream().noneMatch(placement -> placement.footprint().equals(free)));
+        }
+    }
+
+    /**
+     * Test that the boards of the game give each player the same: what one has, the other has it turned by half a turn
      * around the center of the board.
      */
     @Test
     void testGameBoardFair()
     {
-        final Board board = BoardLoader.load(Game.createResources(), "radio");
+        for (final String name : Menu.BOARDS)
+        {
+            checkFair(BoardLoader.load(Game.createResources(), name));
+        }
+    }
+
+    /**
+     * Check that a board is the same once it is turned by half a turn.
+     * 
+     * @param board The board.
+     */
+    private static void checkFair(Board board)
+    {
         for (final UnitStart unit : board.units())
         {
             assertTrue(board.units().contains(new UnitStart(unit.kind(),

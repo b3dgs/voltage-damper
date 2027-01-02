@@ -108,7 +108,7 @@ final class BoardScreenTest
      */
     private BoardScreen createScreen(Board shown, World match)
     {
-        return new BoardScreen(resources, store, shown, match, THEME, THEME, strings);
+        return new BoardScreen(resources, store, shown, match, THEME, strings);
     }
 
     /**
@@ -187,7 +187,7 @@ final class BoardScreenTest
         final RenderCommand command = new RenderCommand();
         try (BoardScreen screen = createScreen(board, world))
         {
-            screen.render(commands, view, pulses, marks, shaders, 1.0);
+            screen.render(commands, view, pulses, marks, shaders, 1.0, true);
 
             int squares = 0;
             int parts = 0;
@@ -371,7 +371,7 @@ final class BoardScreenTest
         view.resize(1280, 720);
         final CommandBuffer commands = new CommandBuffer(1280, 720, 8192);
         final RenderCommand command = new RenderCommand();
-        screen.render(commands, view, new Pulses(board), marks, shaders, 1.0);
+        screen.render(commands, view, new Pulses(board), marks, shaders, 1.0, true);
         int count = 0;
         for (int i = 0; i < commands.size(); i++)
         {
@@ -464,8 +464,8 @@ final class BoardScreenTest
     }
 
     /**
-     * Test what is drawn of the work: the corners of the free footprints, a component being soldered with its gauge, the
-     * light of a unit at work, the copper left, and the ring with its choices and the copper that is missing.
+     * Test what is drawn of the work: the corners of the free footprints, a component being soldered with its gauge,
+     * the light of a unit at work, the copper left, and the ring with its choices and the copper that is missing.
      */
     @Test
     void testOrders()
@@ -593,7 +593,7 @@ final class BoardScreenTest
 
     /**
      * Test that the board has its pictures in each theme of the game, and that the interface has the button of the
-     * themes next to its gauge, at the size of the frame.
+     * menu next to its gauge, at the size of the frame.
      */
     @Test
     void testThemes()
@@ -603,27 +603,27 @@ final class BoardScreenTest
         {
             final Theme theme = themes.get(i);
             final CountingStore counting = new CountingStore();
-            try (BoardScreen screen = new BoardScreen(resources, counting, board, world, theme, themes.get(0), strings))
+            try (BoardScreen screen = new BoardScreen(resources, counting, board, world, theme, strings))
             {
                 assertEquals(TEXTURES, counting.getAlive(), theme.name());
-                assertTrue(screen.getHud().isOnThemeButton(286.0, 684.0));
-                assertFalse(screen.getHud().isOnThemeButton(263.0, 684.0));
-                assertFalse(screen.getHud().isOnThemeButton(286.0, 661.0));
-                assertFalse(screen.getHud().isOnThemeButton(308.0, 684.0));
-                assertFalse(screen.getHud().isOnThemeButton(286.0, 706.0));
+                assertTrue(screen.getHud().isOnMenuButton(286.0, 684.0));
+                assertFalse(screen.getHud().isOnMenuButton(263.0, 684.0));
+                assertFalse(screen.getHud().isOnMenuButton(286.0, 661.0));
+                assertFalse(screen.getHud().isOnMenuButton(308.0, 684.0));
+                assertFalse(screen.getHud().isOnMenuButton(286.0, 706.0));
 
                 screen.getHud().resize(2560, 1440);
 
-                assertTrue(screen.getHud().isOnThemeButton(572.0, 1368.0));
-                assertFalse(screen.getHud().isOnThemeButton(286.0, 684.0));
+                assertTrue(screen.getHud().isOnMenuButton(572.0, 1368.0));
+                assertFalse(screen.getHud().isOnMenuButton(286.0, 684.0));
             }
             assertEquals(0, counting.getAlive());
         }
     }
 
     /**
-     * Test what an overload shows: the lights of what tripped and of what starts again, the life lost, the lights of the
-     * fuses, and the button that waits, then resets.
+     * Test what an overload shows: the lights of what tripped and of what starts again, the life lost, the lights of
+     * the fuses, and the button that waits, then resets.
      */
     @Test
     void testOverload()

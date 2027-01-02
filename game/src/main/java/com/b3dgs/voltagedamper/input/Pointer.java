@@ -70,7 +70,7 @@ final class Pointer
     {
         return switch (button)
         {
-            case THEME -> Controls.THEME;
+            case MENU -> Controls.PAUSE;
             case ARMY -> Controls.ARMY;
             case RESET -> Controls.RESET;
         };

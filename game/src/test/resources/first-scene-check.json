@@ -1,8 +1,8 @@
 {
   "format": "game.first-scene-check",
   "version": 2,
-  "name": "board-view",
-  "description": "The first frame shows the lit board under its view, green of solder mask over most of the display, and the map of the interface at the bottom left.",
+  "name": "title",
+  "description": "The first frame shows the title over the lit board: green of solder mask over a part of the display, the name of the game in the color of its lights, and the dark window of the menu under it.",
   "regions": [
     {
       "name": "not-black",
@@ -21,20 +21,31 @@
       "y": 0.0,
       "width": 1.0,
       "height": 1.0,
-      "color": "#0e5a3c",
-      "tolerance": 45,
-      "coverage": 0.25,
+      "color": "#083826",
+      "tolerance": 36,
+      "coverage": 0.3,
       "most": 1.0
     },
     {
-      "name": "map",
-      "x": 0.03,
-      "y": 0.82,
-      "width": 0.08,
-      "height": 0.13,
-      "color": "#0d5238",
-      "tolerance": 40,
-      "coverage": 0.6,
+      "name": "name",
+      "x": 0.3,
+      "y": 0.33,
+      "width": 0.4,
+      "height": 0.08,
+      "color": "#ff9a1e",
+      "tolerance": 60,
+      "coverage": 0.08,
+      "most": 0.6
+    },
+    {
+      "name": "window",
+      "x": 0.47,
+      "y": 0.573,
+      "width": 0.13,
+      "height": 0.026,
+      "color": "#0c0a0a",
+      "tolerance": 9,
+      "coverage": 0.9,
       "most": 1.0
     }
   ]

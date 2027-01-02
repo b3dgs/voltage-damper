@@ -1,0 +1,36 @@
+{
+  "format": "game.provenance",
+  "version": 1,
+  "files": {
+    "ambient.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "drive.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    },
+    "fight.wav": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Python"
+      ],
+      "comment": "Written by game/src/assets/generate-sounds.py"
+    }
+  }
+}

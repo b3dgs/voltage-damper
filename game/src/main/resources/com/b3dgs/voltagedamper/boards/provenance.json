@@ -2,6 +2,646 @@
   "format": "game.provenance",
   "version": 1,
   "files": {
+    "console-0-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-0-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-0-2-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-1-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-1-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-1-2-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-2-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-2-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-2-2-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-3-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-3-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-3-2-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-4-0-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-4-1-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-4-2-normal.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-0-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-0-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-0-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-1-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-1-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-1-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-2-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-2-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-2-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-3-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-3-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-3-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-4-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-4-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-4-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-blue-map.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-0-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-0-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-0-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-1-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-1-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-1-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-2-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-2-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-2-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-3-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-3-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-3-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-4-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-4-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-4-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-green-map.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-0-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-0-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-0-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-1-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-1-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-1-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-2-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-2-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-2-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-3-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-3-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-3-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-4-0.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-4-1.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-4-2.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console-red-map.png": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
+    "console.json": {
+      "author": "Byron 3D Games Studio",
+      "source": "generated",
+      "license": "GPL-3.0-or-later",
+      "tools": [
+        "Claude",
+        "Pillow"
+      ],
+      "comment": "Written by game/src/assets/generate-board.py"
+    },
     "radio-0-0-normal.png": {
       "author": "Byron 3D Games Studio",
       "source": "generated",

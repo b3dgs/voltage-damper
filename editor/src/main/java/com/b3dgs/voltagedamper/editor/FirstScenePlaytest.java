@@ -98,7 +98,7 @@ final class FirstScenePlaytest implements PlaytestGame
         Run(GameContext context)
         {
             this.context = context;
-            scene = new FirstScene(context);
+            scene = new FirstScene(context, false);
             scene.enter();
         }
 

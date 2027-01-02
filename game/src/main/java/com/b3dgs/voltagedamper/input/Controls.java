@@ -71,6 +71,22 @@ public final class Controls
     public static final Action ARMY = ACTIONS.digital("army");
     /** Go back to the default view. */
     public static final Action HOME = ACTIONS.digital("home");
+    /** Stop the match and open the menu of the pause. */
+    public static final Action PAUSE = ACTIONS.digital("pause");
+    /** Go to the row above in a menu. */
+    public static final Action MENU_UP = ACTIONS.digital("menu_up");
+    /** Go to the row below in a menu. */
+    public static final Action MENU_DOWN = ACTIONS.digital("menu_down");
+    /** Take the previous value of a row, or lower it. */
+    public static final Action MENU_LEFT = ACTIONS.digital("menu_left");
+    /** Take the next value of a row, or raise it. */
+    public static final Action MENU_RIGHT = ACTIONS.digital("menu_right");
+    /** Do what the row of a menu does. */
+    public static final Action MENU_CONFIRM = ACTIONS.digital("menu_confirm");
+    /** Go back to the previous page of a menu. */
+    public static final Action MENU_BACK = ACTIONS.digital("menu_back");
+    /** Press a row of a menu with the pointer. */
+    public static final Action MENU_CLICK = ACTIONS.digital("menu_click");
     /** The file of the bindings. */
     public static final ResourceKey BINDINGS = new ResourceKey("input/controls.json");
     /** Speed of the view at the default zoom, in cells per second. */
@@ -92,6 +108,8 @@ public final class Controls
     private boolean onButton;
     /** <code>true</code> once a change of theme is asked and not taken yet. */
     private boolean themeAsked;
+    /** <code>true</code> once the pause is asked and not taken yet. */
+    private boolean pauseAsked;
     /** <code>true</code> if the drag started on the map. */
     private boolean onMap;
     /** The last place of the pointer that drags, horizontally. */
@@ -143,7 +161,7 @@ public final class Controls
     {
         pinch.update(input);
         gesture.update(input, stepSeconds);
-        themeAsked |= gesture.wasTapped() && hud.isOnThemeButton(gesture.getStartX(), gesture.getStartY());
+        pauseAsked |= gesture.wasTapped() && hud.isOnMenuButton(gesture.getStartX(), gesture.getStartY());
         if (pinch.isActive())
         {
             dragging = false;
@@ -198,14 +216,24 @@ public final class Controls
         {
             view.home();
         }
-        if (input.wasPressed(THEME))
-        {
-            themeAsked = true;
-        }
+        themeAsked |= input.wasPressed(THEME);
+        pauseAsked |= input.wasPressed(PAUSE);
     }
 
     /**
-     * Take the change of theme asked since the last call, by its action or by the button of the interface.
+     * Take the pause asked since the last call, by its action or by the button of the interface.
+     * 
+     * @return <code>true</code> if it was asked.
+     */
+    public boolean takePause()
+    {
+        final boolean asked = pauseAsked;
+        pauseAsked = false;
+        return asked;
+    }
+
+    /**
+     * Take the change of theme asked since the last call.
      * 
      * @return <code>true</code> if a change was asked.
      */

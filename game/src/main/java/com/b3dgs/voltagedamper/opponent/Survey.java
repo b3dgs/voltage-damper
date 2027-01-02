@@ -34,6 +34,8 @@ final class Survey
 {
     /** How far from the edge of a footprint a unit works, in cells. */
     private static final double BESIDE = 0.5;
+    /** How far from its home a source is worth a Transformer, in cells: farther, it is the one of the enemy. */
+    private static final double SOURCE_REACH = 25.0;
 
     /** The match. */
     private final World world;
@@ -211,6 +213,26 @@ final class Survey
             if (near && !world.getLayout().isSourced(i) && colony.isBuildable(i, kind))
             {
                 best = distance;
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Find the source nearest to the home where a Transformer can be built, among those of its side of the board.
+     * 
+     * @return The footprint joined to the source, {@link PowerGrid#NONE} if none.
+     */
+    int findSource()
+    {
+        int found = PowerGrid.NONE;
+        double best = SOURCE_REACH * SOURCE_REACH;
+        for (int i = 0; i < grid.size(); i++)
+        {
+            if (getSquare(home, i) < best && colony.isBuildable(i, ComponentKind.TRANSFORMER))
+            {
+                best = getSquare(home, i);
                 found = i;
             }
         }

@@ -59,6 +59,7 @@ dependencies {
     // The engine modules of game/pom.xml.
     implementation("com.b3dgs.lionengine:lionengine-composition")
     implementation("com.b3dgs.lionengine:lionengine-pathfinding")
+    implementation("com.b3dgs.lionengine:lionengine-ui")
     buildtools("com.b3dgs:b3dgs-buildtools:$buildtoolsVersion")
 }
 

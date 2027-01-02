@@ -295,7 +295,7 @@ final class Combat
         final double toY = terrain.getY(victim);
         final Colony struck = colonies[side.getOther().ordinal()];
         final int damage = struck.shield(toX, toY, random.nextInt(weapon.least(), weapon.most()));
-        effects.arc(side, x, y, toX, toY);
+        effects.arc(side, weapon, x, y, toX, toY);
         terrain.getClimate().warm(toX, toY, HEAT);
         if (Target.isUnit(victim))
         {

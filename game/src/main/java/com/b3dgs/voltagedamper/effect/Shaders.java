@@ -37,6 +37,8 @@ public final class Shaders
 
     /** The surge of an overload. */
     private final Surge surge = new Surge();
+    /** <code>true</code> if the effects over the whole screen show. */
+    private boolean filtered = true;
 
     /**
      * Register the shaders, and compile them now rather than in the middle of the game.
@@ -78,6 +80,16 @@ public final class Shaders
     {
         renderer.registerShader(material.getShader());
         renderer.prepareShader(material.getShader());
+    }
+
+    /**
+     * Show the effects over the whole screen, or not: the bloom and the surge of an overload.
+     * 
+     * @param shown <code>true</code> to show them.
+     */
+    public void setFiltered(boolean shown)
+    {
+        filtered = shown;
     }
 
     /**
@@ -143,7 +155,7 @@ public final class Shaders
      */
     public void bloom(CommandBuffer commands, int layer)
     {
-        if (renderer.isSupported(Bloom.FILTER))
+        if (filtered && renderer.isSupported(Bloom.FILTER))
         {
             renderer.setParameter(Bloom.FILTER, Bloom.SURGE.name(), (float) surge.getStrength());
             commands.effect(layer, Bloom.FILTER);

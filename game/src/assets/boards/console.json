@@ -1,0 +1,1583 @@
+{
+ "format": "game.board",
+ "version": 1,
+ "name": "console",
+ "width": 80,
+ "height": 48,
+ "footprints": [
+  {
+   "id": "X1",
+   "size": "large",
+   "x": 38,
+   "y": 22
+  },
+  {
+   "id": "T1",
+   "size": "large",
+   "x": 5,
+   "y": 22
+  },
+  {
+   "id": "T2",
+   "size": "large",
+   "x": 71,
+   "y": 22
+  },
+  {
+   "id": "T3",
+   "size": "large",
+   "x": 9,
+   "y": 5
+  },
+  {
+   "id": "T4",
+   "size": "large",
+   "x": 67,
+   "y": 39
+  },
+  {
+   "id": "U1",
+   "size": "large",
+   "x": 17,
+   "y": 22
+  },
+  {
+   "id": "U2",
+   "size": "large",
+   "x": 59,
+   "y": 22
+  },
+  {
+   "id": "U3",
+   "size": "large",
+   "x": 13,
+   "y": 33
+  },
+  {
+   "id": "U4",
+   "size": "large",
+   "x": 63,
+   "y": 11
+  },
+  {
+   "id": "U5",
+   "size": "large",
+   "x": 27,
+   "y": 39
+  },
+  {
+   "id": "U6",
+   "size": "large",
+   "x": 49,
+   "y": 5
+  },
+  {
+   "id": "U7",
+   "size": "large",
+   "x": 27,
+   "y": 8
+  },
+  {
+   "id": "U8",
+   "size": "large",
+   "x": 49,
+   "y": 36
+  },
+  {
+   "id": "U9",
+   "size": "large",
+   "x": 14,
+   "y": 13
+  },
+  {
+   "id": "U10",
+   "size": "large",
+   "x": 62,
+   "y": 31
+  },
+  {
+   "id": "U11",
+   "size": "large",
+   "x": 4,
+   "y": 31
+  },
+  {
+   "id": "U12",
+   "size": "large",
+   "x": 72,
+   "y": 13
+  },
+  {
+   "id": "U13",
+   "size": "large",
+   "x": 28,
+   "y": 28
+  },
+  {
+   "id": "U14",
+   "size": "large",
+   "x": 48,
+   "y": 16
+  },
+  {
+   "id": "L1",
+   "size": "medium",
+   "x": 26,
+   "y": 23
+  },
+  {
+   "id": "L2",
+   "size": "medium",
+   "x": 52,
+   "y": 23
+  },
+  {
+   "id": "C1",
+   "size": "medium",
+   "x": 11,
+   "y": 28
+  },
+  {
+   "id": "C2",
+   "size": "medium",
+   "x": 67,
+   "y": 18
+  },
+  {
+   "id": "C3",
+   "size": "medium",
+   "x": 21,
+   "y": 16
+  },
+  {
+   "id": "C4",
+   "size": "medium",
+   "x": 57,
+   "y": 30
+  },
+  {
+   "id": "C5",
+   "size": "medium",
+   "x": 22,
+   "y": 29
+  },
+  {
+   "id": "C6",
+   "size": "medium",
+   "x": 56,
+   "y": 17
+  },
+  {
+   "id": "C7",
+   "size": "medium",
+   "x": 20,
+   "y": 9
+  },
+  {
+   "id": "C8",
+   "size": "medium",
+   "x": 58,
+   "y": 37
+  },
+  {
+   "id": "C9",
+   "size": "medium",
+   "x": 5,
+   "y": 40
+  },
+  {
+   "id": "C10",
+   "size": "medium",
+   "x": 73,
+   "y": 6
+  },
+  {
+   "id": "C11",
+   "size": "medium",
+   "x": 20,
+   "y": 40
+  },
+  {
+   "id": "C12",
+   "size": "medium",
+   "x": 58,
+   "y": 6
+  },
+  {
+   "id": "C13",
+   "size": "medium",
+   "x": 34,
+   "y": 16
+  },
+  {
+   "id": "C14",
+   "size": "medium",
+   "x": 44,
+   "y": 30
+  },
+  {
+   "id": "C15",
+   "size": "medium",
+   "x": 34,
+   "y": 33
+  },
+  {
+   "id": "C16",
+   "size": "medium",
+   "x": 44,
+   "y": 13
+  },
+  {
+   "id": "Q1",
+   "size": "medium",
+   "x": 5,
+   "y": 14
+  },
+  {
+   "id": "Q2",
+   "size": "medium",
+   "x": 73,
+   "y": 32
+  },
+  {
+   "id": "Q3",
+   "size": "medium",
+   "x": 32,
+   "y": 22
+  },
+  {
+   "id": "Q4",
+   "size": "medium",
+   "x": 46,
+   "y": 24
+  },
+  {
+   "id": "D1",
+   "size": "small",
+   "x": 12,
+   "y": 25
+  },
+  {
+   "id": "D2",
+   "size": "small",
+   "x": 66,
+   "y": 22
+  },
+  {
+   "id": "D3",
+   "size": "small",
+   "x": 12,
+   "y": 22
+  },
+  {
+   "id": "D4",
+   "size": "small",
+   "x": 66,
+   "y": 25
+  },
+  {
+   "id": "D5",
+   "size": "small",
+   "x": 4,
+   "y": 28
+  },
+  {
+   "id": "D6",
+   "size": "small",
+   "x": 74,
+   "y": 19
+  },
+  {
+   "id": "D7",
+   "size": "small",
+   "x": 20,
+   "y": 34
+  },
+  {
+   "id": "D8",
+   "size": "small",
+   "x": 58,
+   "y": 13
+  },
+  {
+   "id": "D9",
+   "size": "small",
+   "x": 21,
+   "y": 13
+  },
+  {
+   "id": "D10",
+   "size": "small",
+   "x": 57,
+   "y": 34
+  },
+  {
+   "id": "D11",
+   "size": "small",
+   "x": 20,
+   "y": 37
+  },
+  {
+   "id": "D12",
+   "size": "small",
+   "x": 58,
+   "y": 10
+  },
+  {
+   "id": "D13",
+   "size": "small",
+   "x": 27,
+   "y": 19
+  },
+  {
+   "id": "D14",
+   "size": "small",
+   "x": 51,
+   "y": 28
+  },
+  {
+   "id": "D15",
+   "size": "small",
+   "x": 34,
+   "y": 41
+  },
+  {
+   "id": "D16",
+   "size": "small",
+   "x": 44,
+   "y": 6
+  },
+  {
+   "id": "D17",
+   "size": "small",
+   "x": 22,
+   "y": 6
+  },
+  {
+   "id": "D18",
+   "size": "small",
+   "x": 56,
+   "y": 41
+  },
+  {
+   "id": "D19",
+   "size": "small",
+   "x": 34,
+   "y": 10
+  },
+  {
+   "id": "D20",
+   "size": "small",
+   "x": 44,
+   "y": 37
+  },
+  {
+   "id": "D21",
+   "size": "small",
+   "x": 35,
+   "y": 28
+  },
+  {
+   "id": "D22",
+   "size": "small",
+   "x": 43,
+   "y": 19
+  },
+  {
+   "id": "F1",
+   "size": "small",
+   "x": 23,
+   "y": 25
+  },
+  {
+   "id": "F2",
+   "size": "small",
+   "x": 55,
+   "y": 22
+  },
+  {
+   "id": "F3",
+   "size": "small",
+   "x": 16,
+   "y": 29
+  },
+  {
+   "id": "F4",
+   "size": "small",
+   "x": 62,
+   "y": 18
+  },
+  {
+   "id": "F5",
+   "size": "small",
+   "x": 10,
+   "y": 18
+  },
+  {
+   "id": "F6",
+   "size": "small",
+   "x": 68,
+   "y": 29
+  },
+  {
+   "id": "F7",
+   "size": "small",
+   "x": 24,
+   "y": 35
+  },
+  {
+   "id": "F8",
+   "size": "small",
+   "x": 54,
+   "y": 12
+  },
+  {
+   "id": "F9",
+   "size": "small",
+   "x": 25,
+   "y": 13,
+   "turned": true
+  },
+  {
+   "id": "F10",
+   "size": "small",
+   "x": 54,
+   "y": 33,
+   "turned": true
+  },
+  {
+   "id": "R1",
+   "size": "small",
+   "x": 9,
+   "y": 11
+  },
+  {
+   "id": "R2",
+   "size": "small",
+   "x": 69,
+   "y": 36
+  },
+  {
+   "id": "R3",
+   "size": "small",
+   "x": 17,
+   "y": 19
+  },
+  {
+   "id": "R4",
+   "size": "small",
+   "x": 61,
+   "y": 28
+  },
+  {
+   "id": "R5",
+   "size": "small",
+   "x": 26,
+   "y": 33
+  },
+  {
+   "id": "R6",
+   "size": "small",
+   "x": 52,
+   "y": 14
+  },
+  {
+   "id": "R7",
+   "size": "small",
+   "x": 16,
+   "y": 4
+  },
+  {
+   "id": "R8",
+   "size": "small",
+   "x": 62,
+   "y": 43
+  },
+  {
+   "id": "R9",
+   "size": "small",
+   "x": 29,
+   "y": 16
+  },
+  {
+   "id": "R10",
+   "size": "small",
+   "x": 49,
+   "y": 31
+  },
+  {
+   "id": "R11",
+   "size": "small",
+   "x": 11,
+   "y": 40
+  },
+  {
+   "id": "R12",
+   "size": "small",
+   "x": 67,
+   "y": 7
+  },
+  {
+   "id": "R13",
+   "size": "small",
+   "x": 16,
+   "y": 39
+  },
+  {
+   "id": "R14",
+   "size": "small",
+   "x": 62,
+   "y": 8
+  },
+  {
+   "id": "R15",
+   "size": "small",
+   "x": 33,
+   "y": 37
+  },
+  {
+   "id": "R16",
+   "size": "small",
+   "x": 45,
+   "y": 10
+  },
+  {
+   "id": "R17",
+   "size": "small",
+   "x": 29,
+   "y": 5
+  },
+  {
+   "id": "R18",
+   "size": "small",
+   "x": 49,
+   "y": 42
+  }
+ ],
+ "sources": [
+  {
+   "id": "BT1",
+   "x": 2.5,
+   "y": 24.0
+  },
+  {
+   "id": "J1",
+   "x": 77.5,
+   "y": 24.0
+  },
+  {
+   "id": "VR1",
+   "x": 5.5,
+   "y": 7.0
+  },
+  {
+   "id": "VR2",
+   "x": 74.5,
+   "y": 41.0
+  }
+ ],
+ "traces": [
+  {
+   "width": 0.34,
+   "points": [
+    2.5,
+    24,
+    4,
+    23.75,
+    5.3,
+    23.75
+   ]
+  },
+  {
+   "width": 0.34,
+   "points": [
+    77.5,
+    24,
+    76,
+    24.25,
+    74.7,
+    24.25
+   ]
+  },
+  {
+   "width": 0.34,
+   "points": [
+    2.5,
+    24,
+    4,
+    24.25,
+    5.3,
+    24.25
+   ]
+  },
+  {
+   "width": 0.34,
+   "points": [
+    77.5,
+    24,
+    76,
+    23.75,
+    74.7,
+    23.75
+   ]
+  },
+  {
+   "width": 0.34,
+   "points": [
+    5.5,
+    7,
+    7.5,
+    6.75,
+    9.3,
+    6.75
+   ]
+  },
+  {
+   "width": 0.34,
+   "points": [
+    74.5,
+    41,
+    72.5,
+    41.25,
+    70.7,
+    41.25
+   ]
+  },
+  {
+   "width": 0.34,
+   "points": [
+    5.5,
+    7,
+    7.5,
+    7.25,
+    9.3,
+    7.25
+   ]
+  },
+  {
+   "width": 0.34,
+   "points": [
+    74.5,
+    41,
+    72.5,
+    40.75,
+    70.7,
+    40.75
+   ]
+  }
+ ],
+ "parts": [
+  {
+   "footprint": "X1",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "T1",
+   "part": "transformer",
+   "side": "player"
+  },
+  {
+   "footprint": "T2",
+   "part": "transformer",
+   "side": "opponent"
+  },
+  {
+   "footprint": "U1",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "U2",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "U3",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "U4",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "U5",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "U6",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "U7",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "U8",
+   "part": "microprocessor",
+   "copper": 16000
+  },
+  {
+   "footprint": "L1",
+   "part": "coil"
+  },
+  {
+   "footprint": "L2",
+   "part": "coil"
+  },
+  {
+   "footprint": "C1",
+   "part": "capacitor"
+  },
+  {
+   "footprint": "C2",
+   "part": "capacitor"
+  },
+  {
+   "footprint": "C3",
+   "part": "capacitor"
+  },
+  {
+   "footprint": "C4",
+   "part": "capacitor"
+  },
+  {
+   "footprint": "C15",
+   "part": "capacitor"
+  },
+  {
+   "footprint": "C16",
+   "part": "capacitor"
+  },
+  {
+   "footprint": "D5",
+   "part": "led"
+  },
+  {
+   "footprint": "D6",
+   "part": "led"
+  },
+  {
+   "footprint": "D9",
+   "part": "led"
+  },
+  {
+   "footprint": "D10",
+   "part": "led"
+  },
+  {
+   "footprint": "D19",
+   "part": "led"
+  },
+  {
+   "footprint": "D20",
+   "part": "led"
+  },
+  {
+   "footprint": "F1",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F2",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F3",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F4",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F5",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F6",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F7",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F8",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F9",
+   "part": "fuse"
+  },
+  {
+   "footprint": "F10",
+   "part": "fuse"
+  },
+  {
+   "footprint": "R1",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R2",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R3",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R4",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R5",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R6",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R7",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R8",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R9",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R10",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R11",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R12",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R15",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R16",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R17",
+   "part": "resistor"
+  },
+  {
+   "footprint": "R18",
+   "part": "resistor"
+  }
+ ],
+ "units": [
+  {
+   "kind": "solderer",
+   "x": 14,
+   "y": 27
+  },
+  {
+   "kind": "solderer",
+   "x": 14,
+   "y": 20
+  },
+  {
+   "kind": "smelter",
+   "x": 15,
+   "y": 24
+  },
+  {
+   "kind": "solderer",
+   "side": "opponent",
+   "x": 65,
+   "y": 20
+  },
+  {
+   "kind": "solderer",
+   "side": "opponent",
+   "x": 65,
+   "y": 27
+  },
+  {
+   "kind": "smelter",
+   "side": "opponent",
+   "x": 64,
+   "y": 23
+  }
+ ],
+ "turned": true,
+ "nets": [
+  {
+   "from": [
+    8.7,
+    25.25
+   ],
+   "to": [
+    12.37,
+    25.5
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    8.7,
+    22.75
+   ],
+   "to": [
+    12.37,
+    22.5
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    13.63,
+    25.5
+   ],
+   "to": [
+    17.3,
+    25.25
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    13.63,
+    22.5
+   ],
+   "to": [
+    17.3,
+    22.75
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    20.7,
+    25.25
+   ],
+   "to": [
+    23.37,
+    25.5
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    24.63,
+    25.5
+   ],
+   "to": [
+    26.35,
+    24
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    27.65,
+    24
+   ],
+   "to": [
+    32.35,
+    23
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    33.65,
+    23
+   ],
+   "to": [
+    38.3,
+    22.75
+   ],
+   "width": 0.34
+  },
+  {
+   "from": [
+    8.25,
+    25.7
+   ],
+   "to": [
+    11.35,
+    29
+   ]
+  },
+  {
+   "from": [
+    7.25,
+    25.7
+   ],
+   "to": [
+    5.63,
+    28.5
+   ]
+  },
+  {
+   "from": [
+    4.37,
+    28.5
+   ],
+   "to": [
+    4.3,
+    31.75
+   ]
+  },
+  {
+   "from": [
+    6.75,
+    34.7
+   ],
+   "to": [
+    6.65,
+    41
+   ]
+  },
+  {
+   "from": [
+    5.35,
+    41
+   ],
+   "to": [
+    11.37,
+    40.5
+   ]
+  },
+  {
+   "from": [
+    12.63,
+    40.5
+   ],
+   "to": [
+    16.37,
+    39.5
+   ]
+  },
+  {
+   "from": [
+    17.63,
+    39.5
+   ],
+   "to": [
+    20.35,
+    41
+   ]
+  },
+  {
+   "from": [
+    21.65,
+    41
+   ],
+   "to": [
+    27.3,
+    40.75
+   ]
+  },
+  {
+   "from": [
+    12.65,
+    29
+   ],
+   "to": [
+    16.37,
+    29.5
+   ]
+  },
+  {
+   "from": [
+    17.63,
+    29.5
+   ],
+   "to": [
+    22.35,
+    30
+   ]
+  },
+  {
+   "from": [
+    23.65,
+    30
+   ],
+   "to": [
+    28.3,
+    29.75
+   ]
+  },
+  {
+   "from": [
+    12.65,
+    29
+   ],
+   "to": [
+    13.3,
+    33.75
+   ]
+  },
+  {
+   "from": [
+    16.7,
+    34.25
+   ],
+   "to": [
+    20.37,
+    34.5
+   ]
+  },
+  {
+   "from": [
+    21.63,
+    34.5
+   ],
+   "to": [
+    24.37,
+    35.5
+   ]
+  },
+  {
+   "from": [
+    25.63,
+    35.5
+   ],
+   "to": [
+    27.3,
+    39.75
+   ]
+  },
+  {
+   "from": [
+    16.7,
+    36.25
+   ],
+   "to": [
+    20.37,
+    37.5
+   ]
+  },
+  {
+   "from": [
+    21.63,
+    37.5
+   ],
+   "to": [
+    27.3,
+    40.25
+   ]
+  },
+  {
+   "from": [
+    7.25,
+    22.3
+   ],
+   "to": [
+    10.37,
+    18.5
+   ]
+  },
+  {
+   "from": [
+    11.63,
+    18.5
+   ],
+   "to": [
+    17.37,
+    19.5
+   ]
+  },
+  {
+   "from": [
+    18.63,
+    19.5
+   ],
+   "to": [
+    21.35,
+    17
+   ]
+  },
+  {
+   "from": [
+    22.65,
+    17
+   ],
+   "to": [
+    27.37,
+    19.5
+   ]
+  },
+  {
+   "from": [
+    28.63,
+    19.5
+   ],
+   "to": [
+    27.65,
+    24
+   ]
+  },
+  {
+   "from": [
+    11.63,
+    18.5
+   ],
+   "to": [
+    14.3,
+    16.25
+   ]
+  },
+  {
+   "from": [
+    17.7,
+    13.75
+   ],
+   "to": [
+    21.37,
+    13.5
+   ]
+  },
+  {
+   "from": [
+    22.63,
+    13.5
+   ],
+   "to": [
+    25.5,
+    13.37
+   ]
+  },
+  {
+   "from": [
+    25.5,
+    14.63
+   ],
+   "to": [
+    27.3,
+    11.25
+   ]
+  },
+  {
+   "from": [
+    5.3,
+    22.75
+   ],
+   "to": [
+    5.35,
+    15
+   ]
+  },
+  {
+   "from": [
+    6.65,
+    15
+   ],
+   "to": [
+    9.37,
+    11.5
+   ]
+  },
+  {
+   "from": [
+    10.63,
+    11.5
+   ],
+   "to": [
+    11.25,
+    8.7
+   ]
+  },
+  {
+   "from": [
+    12.7,
+    5.75
+   ],
+   "to": [
+    16.37,
+    4.5
+   ]
+  },
+  {
+   "from": [
+    17.63,
+    4.5
+   ],
+   "to": [
+    22.37,
+    6.5
+   ]
+  },
+  {
+   "from": [
+    23.63,
+    6.5
+   ],
+   "to": [
+    27.3,
+    8.75
+   ]
+  },
+  {
+   "from": [
+    17.25,
+    13.3
+   ],
+   "to": [
+    20.35,
+    10
+   ]
+  },
+  {
+   "from": [
+    21.65,
+    10
+   ],
+   "to": [
+    27.3,
+    9.75
+   ]
+  },
+  {
+   "from": [
+    10.63,
+    11.5
+   ],
+   "to": [
+    14.3,
+    13.75
+   ]
+  },
+  {
+   "from": [
+    29.25,
+    8.3
+   ],
+   "to": [
+    29.37,
+    5.5
+   ]
+  },
+  {
+   "from": [
+    30.7,
+    10.25
+   ],
+   "to": [
+    34.37,
+    10.5
+   ]
+  },
+  {
+   "from": [
+    35.63,
+    10.5
+   ],
+   "to": [
+    35.65,
+    17
+   ]
+  },
+  {
+   "from": [
+    34.35,
+    17
+   ],
+   "to": [
+    30.63,
+    16.5
+   ]
+  },
+  {
+   "from": [
+    29.37,
+    16.5
+   ],
+   "to": [
+    22.65,
+    17
+   ]
+  },
+  {
+   "from": [
+    31.7,
+    28.75
+   ],
+   "to": [
+    35.37,
+    28.5
+   ]
+  },
+  {
+   "from": [
+    36.63,
+    28.5
+   ],
+   "to": [
+    38.3,
+    25.25
+   ]
+  },
+  {
+   "from": [
+    28.3,
+    31.25
+   ],
+   "to": [
+    26.37,
+    33.5
+   ]
+  },
+  {
+   "from": [
+    27.63,
+    33.5
+   ],
+   "to": [
+    25.63,
+    35.5
+   ]
+  },
+  {
+   "from": [
+    30.7,
+    41.25
+   ],
+   "to": [
+    34.37,
+    41.5
+   ]
+  },
+  {
+   "from": [
+    30.7,
+    39.75
+   ],
+   "to": [
+    33.37,
+    37.5
+   ]
+  },
+  {
+   "from": [
+    34.63,
+    37.5
+   ],
+   "to": [
+    34.35,
+    34
+   ]
+  },
+  {
+   "from": [
+    35.65,
+    34
+   ],
+   "to": [
+    35.37,
+    28.5
+   ]
+  },
+  {
+   "from": [
+    35.65,
+    17
+   ],
+   "to": [
+    40.25,
+    22.3
+   ]
+  },
+  {
+   "from": [
+    35.63,
+    41.5
+   ],
+   "to": [
+    49.3,
+    39.25
+   ]
+  }
+ ],
+ "decor": [
+  {
+   "kind": "label",
+   "x": 40,
+   "y": 47.1,
+   "text": "VOLTAGE DAMPER",
+   "size": 0.42
+  },
+  {
+   "kind": "header",
+   "x": 33.5,
+   "y": 45.2,
+   "count": 14,
+   "text": "CARTRIDGE"
+  },
+  {
+   "kind": "header",
+   "x": 33.5,
+   "y": 2.8,
+   "count": 14,
+   "text": "LCD"
+  }
+ ],
+ "fill": {
+  "seed": 1989,
+  "density": 0.6
+ },
+ "humid": [
+  {
+   "x": 24.0,
+   "y": 10.0,
+   "radius": 5.5
+  },
+  {
+   "x": 12.0,
+   "y": 42.0,
+   "radius": 5.0
+  },
+  {
+   "x": 56.0,
+   "y": 38.0,
+   "radius": 5.5
+  },
+  {
+   "x": 68.0,
+   "y": 6.0,
+   "radius": 5.0
+  }
+ ],
+ "lit": [
+  {
+   "x": 30.0,
+   "y": 18.0,
+   "radius": 3.5
+  },
+  {
+   "x": 33.0,
+   "y": 31.0,
+   "radius": 4.0
+  },
+  {
+   "x": 50.0,
+   "y": 30.0,
+   "radius": 3.5
+  },
+  {
+   "x": 47.0,
+   "y": 17.0,
+   "radius": 4.0
+  }
+ ]
+}

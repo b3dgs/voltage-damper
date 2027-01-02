@@ -12,8 +12,10 @@ generative model, so the images share the license of the repository. A picture i
 reduced, which smooths its edges.
 
 The source of a board, game/src/assets/boards/<name>.json, is written by hand: its size, its footprints, its power
-sources, its traces and the components in place, as the game reads them, and three members for this script only:
+sources, its traces and the components in place, as the game reads them, and four members for this script only:
     nets   pairs of points joined here by a trace, routed around what is already there
+    turned true to add each of these traces a second time after half a turn of the board, so that both players have the
+           same ones
     decor  what is soldered or printed on the board and never played: pin headers, test points, labels
     fill   the seed and the density of the small decor scattered over the free places
 From each one, with every theme of themes/themes.json (game.themes, written by hand, read here and by the game):
@@ -359,6 +361,10 @@ class Space:
             for rank in range(count + 1):
                 self.disc(x1 + (x2 - x1) * rank / count, y1 + (y2 - y1) * rank / count, radius)
 
+    def turn(self):
+        """Take also, for everything that is taken, its place after half a turn of the board."""
+        self.taken = bytearray(one | other for one, other in zip(self.taken, reversed(self.taken)))
+
     def free(self, left, bottom, right, top):
         """Tell if a rectangle is on the board and nothing of it is taken."""
         if left < 0 or bottom < 0 or right > self.width / GRID or top > self.height / GRID:
@@ -548,13 +554,20 @@ def dress(source):
     """Return the board the game reads and the decor drawn on it, from the source of a board."""
     space = take_board(source)
     traces = [dict(trace) for trace in source["traces"]]
+    turned = source.get("turned", False)
+    if turned:
+        space.turn()
     for net in source.get("nets", []):
         points = route(space, net["from"], net["to"], source["width"], source["height"])
         if points is None:
             fail(f"{source['name']}: no way from {net['from']} to {net['to']}")
-        space.line(points, NET_WIDTH / 2 + 0.28)
-        traces.append({"width": net.get("width", NET_WIDTH),
-                       "points": [round(value, 3) for point in points for value in point]})
+        ways = [points]
+        if turned:
+            ways.append([(source["width"] - x, source["height"] - y) for x, y in points])
+        for way in ways:
+            space.line(way, net.get("width", NET_WIDTH) / 2 + 0.28)
+            traces.append({"width": net.get("width", NET_WIDTH),
+                           "points": [round(value, 3) for point in way for value in point]})
     decor = list(source.get("decor", []))
     for unit in source.get("units", []):
         space.disc(unit["x"] + 0.5, unit["y"] + 0.5, 0.7)

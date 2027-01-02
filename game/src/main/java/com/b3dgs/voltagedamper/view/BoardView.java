@@ -52,6 +52,10 @@ public final class BoardView
     private double centerX;
     /** The cell at the center of the frame, vertically. */
     private double centerY;
+    /** The cell the default view looks at, horizontally. */
+    private double homeX;
+    /** The cell the default view looks at, vertically. */
+    private double homeY;
     /** The zoom, in pixels per cell of the reference frame. */
     private double zoom = DEFAULT_ZOOM;
     /** The zoom the view goes to. */
@@ -76,6 +80,8 @@ public final class BoardView
         super();
         this.boardWidth = boardWidth;
         this.boardHeight = boardHeight;
+        homeX = boardWidth / 2.0;
+        homeY = boardHeight / 2.0;
         resize(frameWidth, frameHeight);
         home();
     }
@@ -102,14 +108,26 @@ public final class BoardView
     }
 
     /**
+     * Set what the default view looks at, the middle of the board at first. The view stays where it is.
+     * 
+     * @param cellX The cell, horizontally.
+     * @param cellY The cell, vertically.
+     */
+    public void setHome(double cellX, double cellY)
+    {
+        homeX = cellX;
+        homeY = cellY;
+    }
+
+    /**
      * Go back to the center of the board at the default zoom, at once.
      */
     public void home()
     {
         zoom = DEFAULT_ZOOM;
         wanted = DEFAULT_ZOOM;
-        centerX = boardWidth / 2.0;
-        centerY = boardHeight / 2.0;
+        centerX = homeX;
+        centerY = homeY;
         keepInBoard();
     }
 
