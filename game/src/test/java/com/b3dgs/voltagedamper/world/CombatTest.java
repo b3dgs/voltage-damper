@@ -18,6 +18,7 @@ package com.b3dgs.voltagedamper.world;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -435,6 +436,6 @@ final class CombatTest
         }
 
         assertEquals(lives[0], lives[1], 0.0);
-        assertTrue(Double.compare(lives[0], lives[2]) != 0);
+        assertNotEquals(lives[0], lives[2], 0.0);
     }
 }

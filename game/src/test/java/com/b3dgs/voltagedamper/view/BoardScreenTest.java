@@ -633,7 +633,7 @@ final class BoardScreenTest
             final int transformer = fight.getColony(Side.OPPONENT).getGrid().find(41.0, 16.0, 0.0);
 
             assertTrue(two > one);
-            assertTrue(fight.getColony(Side.PLAYER).getGrid().find(41.0, 16.0, 0.0) == transformer);
+            assertEquals(transformer, fight.getColony(Side.PLAYER).getGrid().find(41.0, 16.0, 0.0));
 
             final int hud = count(screen, Hud.LAYER);
             fight.getColony(Side.OPPONENT).getGrid().remove(transformer);

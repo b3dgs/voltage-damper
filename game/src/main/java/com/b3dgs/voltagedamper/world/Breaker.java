@@ -97,7 +97,8 @@ public final class Breaker
                 if (kind != null)
                 {
                     final int part = kind.getLife() / DAMAGE;
-                    damages[i] = Math.max(damages[i], Math.min(kind.getLife() - part, damages[i] + part));
+                    final int most = Math.max(damages[i], kind.getLife() - part);
+                    damages[i] = Math.min(most, damages[i] + part);
                 }
             }
         }

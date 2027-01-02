@@ -38,7 +38,7 @@ public final class Fight
     /** The time before the next arc, in seconds. */
     private double cooldown;
     /** The time before the next look around, in seconds. */
-    private double watch;
+    private double delay;
 
     /**
      * Create the fight, with no enemy.
@@ -57,11 +57,11 @@ public final class Fight
     boolean update(double stepSeconds)
     {
         cooldown = Math.max(0.0, cooldown - stepSeconds);
-        watch -= stepSeconds;
-        final boolean looks = watch <= 0.0;
+        delay -= stepSeconds;
+        final boolean looks = delay <= 0.0;
         if (looks)
         {
-            watch += WATCH;
+            delay += WATCH;
         }
         return looks;
     }
@@ -76,7 +76,7 @@ public final class Fight
         target = enemy;
         ordered = true;
         chasing = false;
-        watch = 0.0;
+        delay = 0.0;
     }
 
     /**

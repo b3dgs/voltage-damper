@@ -83,9 +83,9 @@ final class UnitPainter
     /** The picture of each kind of unit. */
     private final PartPicture[] pictures;
     /** The picture of the disc under a unit. */
-    private final PartPicture disc;
+    private final PartPicture discPicture;
     /** The picture of a ring. */
-    private final PartPicture ring;
+    private final PartPicture ringPicture;
 
     /**
      * Create the painter.
@@ -102,8 +102,8 @@ final class UnitPainter
         this.textures = textures;
         effects = new EffectPainter(world, textures);
         this.shapes = shapes;
-        disc = textures.getPart(DISC);
-        ring = textures.getPart(CIRCLE);
+        discPicture = textures.getPart(DISC);
+        ringPicture = textures.getPart(CIRCLE);
         final UnitKind[] kinds = UnitKind.values();
         pictures = new PartPicture[kinds.length];
         for (int i = 0; i < pictures.length; i++)
@@ -263,7 +263,7 @@ final class UnitPainter
      */
     private void renderUnit(CommandBuffer commands, BoardView view, Unit unit, PartPicture picture)
     {
-        stamp(commands, view, disc, unit.getX(), unit.getY(), 1.0);
+        stamp(commands, view, discPicture, unit.getX(), unit.getY(), 1.0);
         commands.tint(SideColors.get(unit.getSide())).layer(BoardPainter.LAYER_FIELD);
         commands.add(textures.getSheet(), picture.x(), picture.y(), picture.width(), picture.height())
                 .pivot((float) (picture.width() / 2.0), (float) (picture.height() / 2.0))
@@ -354,7 +354,7 @@ final class UnitPainter
      */
     private void circle(CommandBuffer commands, BoardView view, double x, double y, double radius)
     {
-        stamp(commands, view, ring, x, y, radius / RING);
+        stamp(commands, view, ringPicture, x, y, radius / RING);
         commands.tint(shapes.getColor()).layer(BoardPainter.LAYER_MARKS);
     }
 
