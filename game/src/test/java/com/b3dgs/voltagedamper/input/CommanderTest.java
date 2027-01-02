@@ -42,6 +42,7 @@ import com.b3dgs.voltagedamper.board.Placement;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.view.BoardView;
+import com.b3dgs.voltagedamper.view.Hint;
 import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.view.HudButton;
 import com.b3dgs.voltagedamper.view.Selection;
@@ -78,6 +79,8 @@ final class CommanderTest
     private static final double CHIP_X = 24.0;
     /** The same chip, vertically, in cells. */
     private static final double CHIP_Y = 16.0;
+    /** The chip below it, out of the field, vertically, in cells. */
+    private static final double FAR_CHIP_Y = 5.0;
     /** The rank of the Smelter. */
     private static final int SMELTER = 2;
 
@@ -383,6 +386,62 @@ final class CommanderTest
         step(3 * Game.RATE);
 
         assertTrue(marks.getCursorX() <= view.getCenterX() + view.getCellsWide() / 2.0 + PRECISION);
+    }
+
+    /**
+     * Test that a press of a chip sends the Smelter to its copper, with each device and whatever is selected, and that
+     * the interface tells why none goes.
+     */
+    @Test
+    void testExtract()
+    {
+        final int chip = colony.getGrid().find(CHIP_X, CHIP_Y, 0.0);
+        click(PointerButton.LEFT, CHIP_X, CHIP_Y);
+
+        assertEquals(SMELTER, marks.getSelected());
+        assertEquals(chip, world.getUnit(SMELTER).getTarget());
+        assertNull(marks.getHint());
+        assertEquals(1, marks.getOrders());
+
+        click(PointerButton.LEFT, CHIP_X, CHIP_Y);
+
+        assertEquals(Hint.SMELTER, marks.getHint());
+        assertEquals(1, marks.getOrders());
+        assertEquals(chip, marks.getHinted());
+        assertEquals(chip, world.getUnit(SMELTER).getTarget());
+
+        step((int) (Marks.HINT_TIME * Game.RATE) + 1);
+
+        assertNull(marks.getHint());
+
+        assertTrue(colony.order(SMELTER, 18.5, 14.5));
+        marks.select(0);
+        tap(CHIP_X, CHIP_Y);
+
+        assertEquals(chip, world.getUnit(SMELTER).getTarget());
+        assertFalse(unit.isMoving());
+
+        assertTrue(colony.order(SMELTER, 18.5, 14.5));
+        marks.showCursor(CHIP_X, CHIP_Y);
+        press(GamepadButton.A);
+
+        assertEquals(chip, world.getUnit(SMELTER).getTarget());
+    }
+
+    /**
+     * Test that a press of a chip out of the field sends nothing and tells why.
+     */
+    @Test
+    void testExtractOutOfField()
+    {
+        final int far = colony.getGrid().find(CHIP_X, FAR_CHIP_Y, 0.0);
+        view.center(CHIP_X, FAR_CHIP_Y);
+        click(PointerButton.LEFT, CHIP_X, FAR_CHIP_Y);
+
+        assertEquals(Hint.FIELD, marks.getHint());
+        assertEquals(far, marks.getHinted());
+        assertTrue(marks.getRefusal() > 0.0);
+        assertEquals(Target.NONE, world.getUnit(SMELTER).getTarget());
     }
 
     /**

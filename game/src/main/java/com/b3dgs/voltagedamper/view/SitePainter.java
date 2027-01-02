@@ -17,6 +17,7 @@
 package com.b3dgs.voltagedamper.view;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -25,6 +26,7 @@ import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.effect.Shaders;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.strings.Strings;
 import com.b3dgs.voltagedamper.world.Colony;
 import com.b3dgs.voltagedamper.world.Site;
 import com.b3dgs.voltagedamper.world.Unit;
@@ -40,6 +42,8 @@ final class SitePainter
 {
     /** Color of a footprint that can take a component. */
     private static final int FREE = 0xFF60F0FF;
+    /** Color of the copper: the corners of a chip that holds some, its name, and the drops. */
+    private static final int COPPER = 0xFFFFA060;
     /** Color of the work done. */
     private static final int DONE = 0xFFFFE070;
     /** Color behind the work done. */
@@ -74,6 +78,22 @@ final class SitePainter
     private static final double LETTERS = 0.55;
     /** Distance from the bottom of a chip up to its number, in cells. */
     private static final double COPPER_UP = 1.1;
+    /** Height of the letters of the name of the copper, in cells. */
+    private static final double NAME = 0.32;
+    /** The widest name of the copper, in cells: its letters get smaller beyond. */
+    private static final double NAME_WIDTH = 2.6;
+    /** Distance from the top of a chip down to the name of the copper, in cells. */
+    private static final double NAME_DOWN = 0.75;
+    /** Drops of copper that go to a Smelter at once. */
+    private static final int DROPS = 3;
+    /** Times a drop goes to its Smelter in a second. */
+    private static final double DROP_RATE = 1.0;
+    /** Distance from a Smelter to where its drops come from, in cells. */
+    private static final double DROP_FAR = 2.1;
+    /** Distance from a Smelter to where its drops end, in cells. */
+    private static final double DROP_NEAR = 0.3;
+    /** Radius of a drop, in cells. */
+    private static final double DROP = 0.15;
     /** Distance from a unit to its sparks, in cells. */
     private static final double TIP = 0.75;
     /** Width of the sparks of a Solderer, in cells. */
@@ -101,6 +121,12 @@ final class SitePainter
     private final LampPainter[] lamps;
     /** The painter of the copper left. */
     private final Display display;
+    /** The font. */
+    private final StrokeFont font;
+    /** The name of the copper. */
+    private final String copperName;
+    /** The height of its letters, in pixels of the pictures. */
+    private final double copperLetters;
     /** The color of the lit segments. */
     private final int lit;
 
@@ -108,16 +134,22 @@ final class SitePainter
      * Create the painter.
      * 
      * @param world The match.
-     * @param textures The textures, with the shapes and the glow.
+     * @param textures The textures, with the shapes, the font and the glow.
+     * @param strings The texts.
      * @param theme The theme of the colors.
      */
-    SitePainter(World world, BoardTextures textures, Theme theme)
+    SitePainter(World world, BoardTextures textures, StringTable strings, Theme theme)
     {
         super();
         this.world = world;
         this.textures = textures;
         display = new Display(textures, textures.getShapes(), BoardPainter.LAYER_MARKS);
         lit = Theme.opaque(theme.display());
+        font = textures.getFont();
+        copperName = strings.get(Strings.COPPER);
+        final double letters = NAME * BoardView.ART;
+        copperLetters = Math.min(letters,
+                                 letters * NAME_WIDTH * BoardView.ART / font.getWidth(copperName, letters));
         shapes = textures.getShapes();
         player = world.getColony(Side.PLAYER);
         lamps = new LampPainter[] {new LampPainter(player, textures),
@@ -135,32 +167,68 @@ final class SitePainter
      */
     void render(CommandBuffer commands, BoardView view, Marks marks, Shaders shaders, double time)
     {
-        final boolean builds = marks.getSelected() != World.NONE
-                               && world.getUnit(marks.getSelected()).getKind() == UnitKind.SOLDERER;
+        final UnitKind selected = marks.getSelected() == World.NONE ? null
+                                                                    : world.getUnit(marks.getSelected()).getKind();
+        final boolean builds = selected == UnitKind.SOLDERER;
+        final boolean extracts = selected == UnitKind.SMELTER || !player.isMiner();
         final double wave = (1.0 + Angles.sin(time * BEAT)) / 2.0;
-        final double opacity = builds ? CALM + (1.0 - CALM) * wave : CALM;
+        final double called = CALM + (1.0 - CALM) * wave;
+        renderFootprints(commands, view, shaders, builds ? called : CALM, extracts ? called : CALM);
+        renderUnits(commands, view, time);
+        for (final LampPainter lamp : lamps)
+        {
+            lamp.render(commands, view, time);
+        }
+    }
+
+    /**
+     * Add what the footprints can take, hold, or have soldered on them.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param shaders The shaders of the game.
+     * @param free The opacity of the corners of those that can take a component.
+     * @param copper The opacity of the corners of those whose copper can be extracted.
+     */
+    private void renderFootprints(CommandBuffer commands, BoardView view, Shaders shaders, double free, double copper)
+    {
         final PowerGrid grid = player.getGrid();
         for (int i = 0; i < grid.size(); i++)
         {
             if (player.isBuildable(i))
             {
-                renderCorners(commands, view, grid.getFootprint(i), opacity);
+                renderCorners(commands, view, grid.getFootprint(i), FREE, free);
             }
             else
             {
                 renderComponent(commands, view, i, shaders);
+                if (player.isMinable(i))
+                {
+                    renderCorners(commands, view, grid.getFootprint(i), COPPER, copper);
+                }
             }
         }
+    }
+
+    /**
+     * Add the lights of the units at work, and the copper that goes to the Smelters.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param time The simulated time, in seconds.
+     */
+    private void renderUnits(CommandBuffer commands, BoardView view, double time)
+    {
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             if (world.getUnit(i).isWorking() && world.getUnit(i).getFight() == null)
             {
                 renderWork(commands, view, world.getUnit(i), (1.0 + Angles.sin(time * FLICKER + i * SHIFT)) / 2.0);
+                if (world.getUnit(i).getKind() == UnitKind.SMELTER)
+                {
+                    renderDrops(commands, view, world.getUnit(i), time);
+                }
             }
-        }
-        for (final LampPainter lamp : lamps)
-        {
-            lamp.render(commands, view, time);
         }
     }
 
@@ -233,24 +301,25 @@ final class SitePainter
     }
 
     /**
-     * Add the corners of a footprint that can take a component.
+     * Add the corners of a footprint that can take a component, or that holds copper.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
      * @param footprint The footprint.
+     * @param color The color of the corners.
      * @param opacity The opacity of the corners.
      */
-    private void renderCorners(CommandBuffer commands, BoardView view, Footprint footprint, double opacity)
+    private void renderCorners(CommandBuffer commands, BoardView view, Footprint footprint, int color, double opacity)
     {
         final double left = footprint.x() - AROUND;
         final double right = footprint.x() + footprint.width() + AROUND;
         final double bottom = footprint.y() - AROUND;
         final double top = footprint.y() + footprint.height() + AROUND;
-        final int alpha = (int) Math.round(opacity * (FREE >>> ALPHA_SHIFT));
+        final int alpha = (int) Math.round(opacity * (color >>> ALPHA_SHIFT));
         shapes.layer(BoardPainter.LAYER_MARKS)
               .blend(BlendMode.NORMAL)
               .width(LINE)
-              .color(alpha << ALPHA_SHIFT | FREE & COLOR);
+              .color(alpha << ALPHA_SHIFT | color & COLOR);
         renderCorner(commands, view, left, bottom, CORNER, CORNER);
         renderCorner(commands, view, right, bottom, -CORNER, CORNER);
         renderCorner(commands, view, left, top, CORNER, -CORNER);
@@ -274,7 +343,7 @@ final class SitePainter
     }
 
     /**
-     * Write the copper left in a chip on it.
+     * Write the copper left in a chip on it, with its name.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
@@ -292,6 +361,35 @@ final class SitePainter
                              view.toViewY(footprint.y() + COPPER_UP) - size / 2.0,
                              size,
                              lit);
+        shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL).color(COPPER);
+        font.draw(commands,
+                  shapes,
+                  copperName,
+                  view.toViewX(footprint.getCenterX()) - font.getWidth(copperName, copperLetters) / 2.0,
+                  view.toViewY(footprint.y() + footprint.height() - NAME_DOWN),
+                  copperLetters);
+    }
+
+    /**
+     * Add the drops of copper that go from what a Smelter works on to the Smelter.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param unit The Smelter.
+     * @param time The simulated time, in seconds.
+     */
+    private void renderDrops(CommandBuffer commands, BoardView view, Unit unit, double time)
+    {
+        shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL).color(COPPER);
+        for (int i = 0; i < DROPS; i++)
+        {
+            final double turn = time * DROP_RATE + i / (double) DROPS;
+            final double away = DROP_FAR + (DROP_NEAR - DROP_FAR) * (turn - Math.floor(turn));
+            shapes.fillCircle(commands,
+                              view.toViewX(unit.getX() + away * unit.getFacingX()),
+                              view.toViewY(unit.getY() + away * unit.getFacingY()),
+                              (float) (DROP * BoardView.ART));
+        }
     }
 
     /**

@@ -19,6 +19,7 @@ package com.b3dgs.voltagedamper.world;
 import com.b3dgs.voltagedamper.roster.Boost;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
+import com.b3dgs.voltagedamper.roster.UnitKind;
 
 /**
  * Why a player cannot order now one of the choices of a footprint.
@@ -71,7 +72,7 @@ public enum Refusal
         }
         else if (kind instanceof ComponentKind)
         {
-            refusal = colony.findSolderer(unit, footprint) == World.NONE ? SOLDERER : null;
+            refusal = colony.findWorker(UnitKind.SOLDERER, unit, footprint) == World.NONE ? SOLDERER : null;
         }
         else
         {

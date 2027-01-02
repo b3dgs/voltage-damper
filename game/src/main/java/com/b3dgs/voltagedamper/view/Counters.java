@@ -68,6 +68,10 @@ final class Counters
     private static final int AMPERE = 1_000;
     /** What stands between the load and the supply. */
     private static final String OF = "/";
+    /** What follows the copper extracted per second. */
+    private static final String PER_SECOND = "/s";
+    /** The widest copper extracted per second. */
+    private static final String MOST_INCOME = "+888" + PER_SECOND;
     /** The sign of the amperes. */
     private static final String UNIT = "A";
 
@@ -85,6 +89,10 @@ final class Counters
     private final String copperName;
     /** The name of the current. */
     private final String currentName;
+    /** The copper extracted per second that is written. */
+    private int income;
+    /** What is written of it. */
+    private String incomeText = "";
     /** The width of the copper, in reference pixels. */
     private final double copperWidth;
     /** The place of the supply from the left of the current, in reference pixels. */
@@ -110,7 +118,8 @@ final class Counters
         font = textures.getFont();
         copperName = strings.get(Strings.COPPER);
         currentName = strings.get(Strings.CURRENT);
-        copperWidth = Math.max(Display.getWidth(COPPER_DIGITS, DIGITS), font.getWidth(copperName, LETTERS));
+        copperWidth = Math.max(Display.getWidth(COPPER_DIGITS, DIGITS),
+                               font.getWidth(copperName, LETTERS) + SPACE + font.getWidth(MOST_INCOME, LETTERS));
         supplyLeft = Display.getWidth(LOAD_DIGITS, DIGITS) + SPACE + font.getWidth(OF, SIGN) + SPACE;
         barLeft = supplyLeft + Display.getWidth(SUPPLY_DIGITS, DIGITS) + SPACE + font.getWidth(UNIT, SIGN) + PADDING;
     }
@@ -144,6 +153,7 @@ final class Counters
         final double digits = (TOP + DIGITS_TOP) * unit;
         final double size = DIGITS * unit;
         print(commands, copperName, copperX, TOP + LETTERS_TOP, LETTERS, unit);
+        renderIncome(commands, copperX, unit);
         display.renderNumber(commands,
                              player.getCopper(),
                              COPPER_DIGITS,
@@ -181,6 +191,29 @@ final class Counters
                           Display.getLit(share, SEGMENTS),
                           1,
                           lit);
+    }
+
+    /**
+     * Add the copper extracted per second, if there is some, next to the name of the copper.
+     * 
+     * @param commands The commands of the frame.
+     * @param copperX The left of the copper, in pixels.
+     * @param unit Pixels of the frame per reference pixel.
+     */
+    private void renderIncome(CommandBuffer commands, double copperX, double unit)
+    {
+        final int current = player.getIncome();
+        if (current != income)
+        {
+            income = current;
+            incomeText = "+" + current + PER_SECOND;
+        }
+        if (current > 0)
+        {
+            final double left = copperX + (copperWidth - font.getWidth(incomeText, LETTERS)) * unit;
+            shapes.color(lit);
+            font.draw(commands, shapes, incomeText, left, (TOP + LETTERS_TOP) * unit, LETTERS * unit);
+        }
     }
 
     /**

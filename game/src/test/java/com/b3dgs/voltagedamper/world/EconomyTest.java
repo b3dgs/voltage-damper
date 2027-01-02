@@ -80,8 +80,8 @@ final class EconomyTest
     private final Colony colony = world.getColony(Side.PLAYER);
 
     /**
-     * Create the board of the test. A spare Transformer without current keeps the match going when the other one is
-     * taken away.
+     * Create the board of the test. A spare Transformer without current keeps the match going when the other one is taken
+     * away.
      * 
      * @return The board.
      */
@@ -329,6 +329,85 @@ final class EconomyTest
     }
 
     /**
+     * Test that the order to extract sends the Smelter without work, or the one given, and tells what it brings.
+     */
+    @Test
+    void testExtractOrder()
+    {
+        assertTrue(colony.isMinable(CHIP));
+        assertFalse(colony.isMinable(MAKER));
+        assertFalse(colony.isMiner());
+        assertEquals(0, colony.getIncome());
+        assertEquals(SMELTER, colony.extract(World.NONE, CHIP));
+        assertEquals(CHIP, world.getUnit(SMELTER).getTarget());
+        assertEquals(World.NONE, colony.extract(World.NONE, CHIP));
+        assertEquals(World.NONE, colony.extract(SMELTER, CHIP));
+
+        assertTrue(colony.order(SMELTER, 9.5, 12.5));
+        assertEquals(SMELTER, colony.extract(SOLDERER, CHIP));
+        while (!world.getUnit(SMELTER).isWorking())
+        {
+            world.update(STEP);
+        }
+
+        assertEquals((int) (World.EXTRACTED / World.EXTRACT_TIME), colony.getIncome());
+        assertFalse(colony.isMiner());
+
+        play(World.EXTRACT_TIME);
+
+        assertTrue(colony.isMiner());
+
+        play(2.0);
+
+        assertEquals(0, colony.getIncome());
+        assertFalse(colony.isMinable(CHIP));
+    }
+
+    /**
+     * Test that copper out of the field sends no Smelter.
+     */
+    @Test
+    void testExtractOutOfField()
+    {
+        colony.getGrid().remove(TRANSFORMER);
+
+        assertFalse(colony.isMinable(CHIP));
+        assertEquals(World.NONE, colony.extract(SMELTER, CHIP));
+    }
+
+    /**
+     * Test that a Smelter stands in the field beside copper the field only reaches in part, even when the shortest way
+     * ends out of it.
+     */
+    @Test
+    void testExtractOnEdge()
+    {
+        final Footprint transformer = new Footprint("T", 2, 8, FootprintSize.LARGE, false);
+        final Footprint chip = new Footprint("U", 18, 8, FootprintSize.LARGE, false);
+        final Board edge = new Board("edge",
+                                     32,
+                                     20,
+                                     List.of(transformer, chip),
+                                     List.of(new Trace(0.3, new double[] {1.0, 10.0, 2.5, 10.0})),
+                                     List.of(new Placement(transformer, "transformer", Side.PLAYER, 0),
+                                             new Placement(chip, "microprocessor", null, 100)),
+                                     List.of(new Source("S", 1.0, 10.0)),
+                                     List.of(new UnitStart("smelter", Side.PLAYER, 18, 13),
+                                             new UnitStart("smelter", Side.PLAYER, 18, 12),
+                                             new UnitStart("solderer", Side.PLAYER, 17, 12)));
+        final World match = new World(edge);
+        final Colony player = match.getColony(Side.PLAYER);
+        assertTrue(player.work(0, 1));
+        for (int i = 0; i < 4 * Game.RATE; i++)
+        {
+            match.update(STEP);
+        }
+
+        assertTrue(match.getUnit(0).isWorking());
+        assertTrue(match.getUnit(0).isControlled());
+    }
+
+    /**
      * Test that a Microprocessor makes the units one after the other, paid when ordered, which come out beside it in
      * the field, and that it waits without power.
      */
@@ -434,8 +513,8 @@ final class EconomyTest
     }
 
     /**
-     * Test why a choice cannot be ordered: the copper first, no free Solderer, a Microprocessor that has all it takes
-     * to make, and an overclock with nothing to make or too near the last one.
+     * Test why a choice cannot be ordered: the copper first, no free Solderer, a Microprocessor that has all it takes to
+     * make, and an overclock with nothing to make or too near the last one.
      */
     @Test
     void testRefusals()

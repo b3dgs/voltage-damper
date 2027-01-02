@@ -192,7 +192,7 @@ final class Combat
         final double y = unit.isMoving() ? unit.getPathY(last) : unit.getY();
         if (!isWithin(enemy, x, y, weapon.range()))
         {
-            terrain.send(unit, enemy, weapon.range() * CLOSE);
+            terrain.send(unit, enemy, weapon.range() * CLOSE, null);
         }
     }
 

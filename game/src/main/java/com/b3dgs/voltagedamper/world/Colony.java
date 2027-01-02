@@ -71,6 +71,8 @@ public final class Colony
     private final int[] gains;
     /** What the capacitors hold. */
     private final Reserves reserves;
+    /** <code>true</code> once the player has extracted copper. */
+    private boolean miner;
     /** The copper of the player. */
     private int copper = START_COPPER;
 
@@ -190,8 +192,8 @@ public final class Colony
     }
 
     /**
-     * Check if a unit has work on a target: a Solderer on a component of the player being soldered, a Smelter on
-     * copper or on a dormant unit of the enemy.
+     * Check if a unit has work on a target: a Solderer on a component of the player being soldered, a Smelter on copper
+     * or on a dormant unit of the enemy.
      * 
      * @param unit The rank of the unit.
      * @param target The {@link Target}.
@@ -212,12 +214,76 @@ public final class Colony
     public boolean work(int unit, int target)
     {
         final Unit ordered = getUnit(unit);
-        final boolean obeys = hasWork(ordered, target) && isObeying(ordered) && terrain.send(ordered, target, BESIDE);
+        final PowerGrid covered = ordered.getKind() == UnitKind.SMELTER ? grid : null;
+        final boolean obeys = hasWork(ordered, target)
+                              && isObeying(ordered)
+                              && terrain.send(ordered, target, BESIDE, covered);
         if (obeys)
         {
             assign(ordered, target);
         }
         return obeys;
+    }
+
+    /**
+     * Check if the player can extract copper from the component of a footprint: some is left, and a Smelter can stand
+     * beside it in a field of power.
+     * 
+     * @param footprint The footprint.
+     * @return <code>true</code> if the player can.
+     */
+    public boolean isMinable(int footprint)
+    {
+        return terrain.getDeposit(footprint) > 0
+               && terrain.getRouter().isCovered(grid.getFootprint(footprint), grid);
+    }
+
+    /**
+     * Send a Smelter to extract the copper of the component of a footprint.
+     * 
+     * @param unit The rank of the unit to send. If it is no Smelter that obeys, or if it is at this copper already, the
+     *            nearest one without work goes.
+     * @param footprint The footprint.
+     * @return The rank of the Smelter that goes, {@link World#NONE} if the copper is out of the field, or if no Smelter
+     *         can go.
+     */
+    public int extract(int unit, int footprint)
+    {
+        final boolean there = isWorker(unit, UnitKind.SMELTER) && getUnit(unit).getTarget() == footprint;
+        final int smelter = findWorker(UnitKind.SMELTER, there ? World.NONE : unit, footprint);
+        final boolean sent = smelter != World.NONE && isMinable(footprint) && work(smelter, footprint);
+        return sent ? smelter : World.NONE;
+    }
+
+    /**
+     * Get the copper the Smelters of the player extract.
+     * 
+     * @return The copper per second, 0 if none works on copper.
+     */
+    public int getIncome()
+    {
+        int smelters = 0;
+        final List<Unit> units = terrain.getUnits();
+        for (int i = 0; i < units.size(); i++)
+        {
+            final Unit unit = units.get(i);
+            final boolean extracts = unit.getKind() == UnitKind.SMELTER && !Target.isUnit(unit.getTarget());
+            if (unit.getSide() == side && unit.isWorking() && extracts)
+            {
+                smelters++;
+            }
+        }
+        return (int) Math.round(smelters * World.EXTRACTED / World.EXTRACT_TIME);
+    }
+
+    /**
+     * Check if the player has extracted copper in this match.
+     * 
+     * @return <code>true</code> if it has.
+     */
+    public boolean isMiner()
+    {
+        return miner;
     }
 
     /**
@@ -310,7 +376,7 @@ public final class Colony
         boolean ordered = false;
         if (copper >= kind.getCost() && isBuildable(footprint, kind))
         {
-            final int solderer = findSolderer(unit, footprint);
+            final int solderer = findWorker(UnitKind.SOLDERER, unit, footprint);
             terrain.setSite(footprint, new Site(side, kind));
             ordered = solderer != World.NONE && work(solderer, footprint);
             if (ordered)
@@ -474,34 +540,37 @@ public final class Colony
     }
 
     /**
-     * Check if a unit is a Solderer of the player that obeys.
+     * Check if a unit is one of the player, of a kind, that obeys.
      * 
      * @param unit The rank of the unit, {@link World#NONE} for none.
+     * @param kind The kind.
      * @return <code>true</code> if it is one.
      */
-    private boolean isSolderer(int unit)
+    private boolean isWorker(int unit, UnitKind kind)
     {
         final Unit found = unit == World.NONE ? null : terrain.getUnits().get(unit);
-        return found != null && found.getSide() == side && found.getKind() == UnitKind.SOLDERER && isObeying(found);
+        final boolean own = found != null && found.getSide() == side;
+        return own && found.getKind() == kind && isObeying(found);
     }
 
     /**
-     * Find the Solderer to send to a footprint: the one of the player's choice, or else the nearest among those that
-     * obey and have no work, one that stands before one that moves.
+     * Find the unit of a kind to send to a footprint: the one of the player's choice, or else the nearest among those
+     * that obey and have no work, one that stands before one that moves.
      * 
-     * @param wanted The rank of the unit to send, if it is a Solderer that obeys.
+     * @param kind The kind.
+     * @param wanted The rank of the unit to send, if it is one of the kind that obeys.
      * @param footprint The footprint.
      * @return The rank of the unit, {@link World#NONE} if none.
      */
-    int findSolderer(int wanted, int footprint)
+    int findWorker(UnitKind kind, int wanted, int footprint)
     {
-        int nearest = isSolderer(wanted) ? wanted : World.NONE;
+        int nearest = isWorker(wanted, kind) ? wanted : World.NONE;
         final List<Unit> units = terrain.getUnits();
         double best = nearest == World.NONE ? Double.MAX_VALUE : 0.0;
         for (int i = 0; i < units.size(); i++)
         {
             final Unit unit = units.get(i);
-            if (isSolderer(i) && unit.getTarget() == Unit.NONE)
+            if (isWorker(i, kind) && unit.getTarget() == Unit.NONE)
             {
                 final double distance = unit.getSquare(grid.getX(footprint), grid.getY(footprint))
                                         + (unit.isMoving() ? FAR : 0.0);
@@ -578,6 +647,17 @@ public final class Colony
             wanted = unit.getSide() == side && unit.getKind() == UnitKind.SOLDERER && unit.getTarget() == footprint;
         }
         return wanted;
+    }
+
+    /**
+     * Win copper that was extracted.
+     * 
+     * @param won The copper.
+     */
+    void collect(int won)
+    {
+        miner = true;
+        earn(won);
     }
 
     /**
@@ -703,8 +783,8 @@ public final class Colony
     }
 
     /**
-     * Trip a section, which warms it. Its Microprocessors forget the units they had to make, and its Chipsets what
-     * they researched, whose copper is given back, so that they do not trip it again as soon as they start.
+     * Trip a section, which warms it. Its Microprocessors forget the units they had to make, and its Chipsets what they
+     * researched, whose copper is given back, so that they do not trip it again as soon as they start.
      * 
      * @param section The section.
      */
@@ -724,8 +804,8 @@ public final class Colony
     }
 
     /**
-     * Keep the upgrade a workshop has researched, or let the unit it has made come out and wait while there is no
-     * place around it.
+     * Keep the upgrade a workshop has researched, or let the unit it has made come out and wait while there is no place
+     * around it.
      * 
      * @param footprint The footprint of the workshop.
      */

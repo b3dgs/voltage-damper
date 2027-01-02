@@ -42,6 +42,8 @@ public final class Strings
     public static final String OVERLOAD = "hud.overload";
     /** Key of the reset. */
     public static final String RESET = "hud.reset";
+    /** Start of the key of what the interface tells the player about a place of the board. */
+    private static final String HINT = "hint.";
     /** Key of the victory of the player. */
     public static final String VICTORY = "match.victory";
     /** Key of its defeat. */
@@ -130,6 +132,17 @@ public final class Strings
     public static String getThemeKey(String theme)
     {
         return THEME + theme;
+    }
+
+    /**
+     * Get the key of what the interface tells the player about a place of the board.
+     * 
+     * @param name The name of the hint.
+     * @return The key of the text.
+     */
+    public static String getHintKey(String name)
+    {
+        return HINT + name;
     }
 
     /**

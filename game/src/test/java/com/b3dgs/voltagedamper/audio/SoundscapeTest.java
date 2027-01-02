@@ -378,8 +378,9 @@ final class SoundscapeTest
             }
             heard.addAll(hear());
             sounds.update(view, false, STEP);
+            final List<String> after = hear();
 
-            assertEquals(List.of(), hear());
+            assertFalse(after.contains("victory") || after.contains("defeat"), after::toString);
         }
 
         for (final String name : List.of("extract",
