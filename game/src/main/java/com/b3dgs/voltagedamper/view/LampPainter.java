@@ -40,6 +40,10 @@ final class LampPainter
     private static final int TRIPPED = 0xFFFF3020;
     /** Color behind a gauge. */
     private static final int BACK = 0xC0101418;
+    /** Color of an overclocked component. */
+    private static final int FAST = 0xFF90C8FF;
+    /** Color of the charge of a capacitor. */
+    private static final int CHARGE = 0xFF60D0FF;
     /** Color of the life left. */
     static final int LIFE = 0xFF70E070;
     /** Beat of a light, in degrees per second. */
@@ -111,14 +115,33 @@ final class LampPainter
             {
                 renderComponent(commands, view, i, kind, beat);
             }
-            if (kind != null && colony.getSide() == Side.OPPONENT)
+            if (kind != null)
             {
-                renderOwner(commands, view, grid.getFootprint(i));
+                renderState(commands, view, i, kind);
             }
-            if (kind != null && breaker.getLife(i) < 1.0)
-            {
-                renderLife(commands, view, grid.getFootprint(i), breaker.getLife(i));
-            }
+        }
+    }
+
+    /**
+     * Add whose a component is, its life once it is hurt and its charge if it holds one.
+     * 
+     * @param commands The commands of the frame.
+     * @param view The view.
+     * @param footprint The rank of its footprint.
+     * @param kind What it is.
+     */
+    private void renderState(CommandBuffer commands, BoardView view, int footprint, ComponentKind kind)
+    {
+        final Footprint place = grid.getFootprint(footprint);
+        renderOwner(commands, view, place);
+        if (breaker.getLife(footprint) < 1.0)
+        {
+            renderGauge(commands, view, place, -GAUGE_DOWN, breaker.getLife(footprint), LIFE);
+        }
+        if (kind.getStorage() != null)
+        {
+            final double level = colony.getReserves().getLevel(footprint);
+            renderGauge(commands, view, place, place.height() - GAUGE_DOWN, level, CHARGE);
         }
     }
 
@@ -166,9 +189,13 @@ final class LampPainter
         {
             glow(commands, view, footprint, WARNING, PEAK, 1.0);
         }
+        else if (colony.getOverclock().isRunning(footprint))
+        {
+            glow(commands, view, footprint, FAST, PEAK, beat);
+        }
         else if (grid.isPowered(footprint) && kind == ComponentKind.RELAY)
         {
-            glow(commands, view, footprint, color, LAMP, 1.0);
+            glow(commands, view, footprint, color, LAMP, grid.getVoltage(footprint));
         }
     }
 
@@ -193,22 +220,29 @@ final class LampPainter
     }
 
     /**
-     * Add the gauge of the life of a component under it.
+     * Add a gauge as wide as a component.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
      * @param footprint Its footprint.
-     * @param life The share of its life left.
+     * @param up Distance from the bottom of the footprint up to the top of the gauge, in cells.
+     * @param share The share of the gauge that is full.
+     * @param full The color of this share.
      */
-    private void renderLife(CommandBuffer commands, BoardView view, Footprint footprint, double life)
+    private void renderGauge(CommandBuffer commands,
+                             BoardView view,
+                             Footprint footprint,
+                             double up,
+                             double share,
+                             int full)
     {
         final float x = view.toViewX(footprint.x());
-        final float y = view.toViewY(footprint.y() - GAUGE_DOWN);
+        final float y = view.toViewY(footprint.y() + up);
         final double width = (double) footprint.width() * BoardView.ART;
         final float height = (float) (GAUGE * BoardView.ART);
         shapes.layer(BoardPainter.LAYER_MARKS).blend(BlendMode.NORMAL);
         shapes.color(BACK).fillRectangle(commands, x, y, (float) width, height);
-        shapes.color(LIFE).fillRectangle(commands, x, y, (float) (width * life), height);
+        shapes.color(full).fillRectangle(commands, x, y, (float) (width * share), height);
     }
 
     /**

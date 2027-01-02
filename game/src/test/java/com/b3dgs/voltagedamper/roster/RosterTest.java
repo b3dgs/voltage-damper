@@ -17,8 +17,11 @@
 package com.b3dgs.voltagedamper.roster;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
@@ -62,6 +65,39 @@ final class RosterTest
         assertTrue(ComponentKind.TRANSFORMER.getSupply() > 0);
         assertEquals(0, ComponentKind.RELAY.getSupply());
         assertThrows(IllegalArgumentException.class, () -> ComponentKind.of("valve"));
+    }
+
+    /**
+     * Test that a capacitor holds what it gives in its time, and that no other component holds any.
+     */
+    @Test
+    void testStorage()
+    {
+        final Storage peak = ComponentKind.CAPACITOR.getStorage();
+        final Storage stock = ComponentKind.SUPERCAPACITOR.getStorage();
+
+        assertEquals(peak.current() * peak.time(), peak.getCapacity());
+        assertTrue(stock.getCapacity() > peak.getCapacity());
+        assertNull(ComponentKind.RELAY.getStorage());
+    }
+
+    /**
+     * Test that the catalog has all that can be ordered once, the overclock for no copper.
+     */
+    @Test
+    void testCatalog()
+    {
+        final int count = ComponentKind.values().length
+                          + UnitKind.values().length
+                          + Upgrade.values().length
+                          + Boost.values().length;
+
+        assertEquals(count, Set.copyOf(Catalog.getAll()).size());
+        assertEquals(count, Catalog.getAll().size());
+        check(Upgrade.PHOTOCELLS);
+        assertEquals(0, Boost.OVERCLOCK.getCost());
+        assertEquals(0, Boost.OVERCLOCK.getDraw());
+        assertTrue(Boost.OVERCLOCK.getTime() > 0.0);
     }
 
     /**

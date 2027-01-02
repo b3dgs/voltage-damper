@@ -20,9 +20,9 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.TouchGesture;
 import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.roster.Boost;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
-import com.b3dgs.voltagedamper.roster.UnitKind;
 import com.b3dgs.voltagedamper.view.BoardView;
 import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.view.Marks;
@@ -477,7 +477,7 @@ public final class Commander
     }
 
     /**
-     * Order a choice of the ring: a component closes it, a unit leaves it open for the next one. What is refused shows,
+     * Order a choice of the ring: a component closes it, the rest leaves it open. What is refused shows,
      * the copper when it is missing.
      * 
      * @param choice The rank of the choice.
@@ -496,9 +496,13 @@ public final class Commander
                 ring.close();
             }
         }
+        else if (wanted == Boost.OVERCLOCK)
+        {
+            ordered = player.overclock(footprint);
+        }
         else
         {
-            ordered = player.make(footprint, (UnitKind) wanted);
+            ordered = player.make(footprint, wanted);
         }
         if (!ordered)
         {

@@ -96,9 +96,7 @@ public final class Breaker
                 final ComponentKind kind = grid.getKind(i);
                 if (kind != null)
                 {
-                    final int part = kind.getLife() / DAMAGE;
-                    final int most = Math.max(damages[i], kind.getLife() - part);
-                    damages[i] = Math.min(most, damages[i] + part);
+                    wear(i, kind.getLife() / DAMAGE);
                 }
             }
         }
@@ -114,6 +112,19 @@ public final class Breaker
     void hurt(int footprint, int damage)
     {
         damages[footprint] += damage;
+    }
+
+    /**
+     * Wear a component of the player, never to its end.
+     * 
+     * @param footprint Its footprint.
+     * @param damage The damage.
+     */
+    void wear(int footprint, int damage)
+    {
+        final int life = grid.getKind(footprint).getLife();
+        final int most = Math.max(damages[footprint], life - life / DAMAGE);
+        damages[footprint] = Math.min(most, damages[footprint] + damage);
     }
 
     /**

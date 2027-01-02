@@ -56,12 +56,13 @@ the class it tests. The shared logic of the `game` module:
 |---|---|---|
 | `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
 | `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene`, and the match it plays with its computer opponent (`Match`) | `board`, `world`, `opponent`, `view`, `effect`, `input`, the engine |
-| `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`, and the two sides of a match, `Side`) and the current that runs in it (`Pulses`). No drawing | The engine |
-| `com.b3dgs.voltagedamper.roster` | What the player builds, with the cost, the time, the current and the field of each one: the components (`ComponentKind`) and the units (`UnitKind`), and what some of them fight with (`Weapon`). No drawing | `board` |
-| `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
-| `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), the components being soldered (`Site`), the units being made (`Workshop`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `roster`, `power`, the engine |
+| `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`, its humid and lit zones, `Ambience` and `Zone`, and the two sides of a match, `Side`) and the current that runs in it (`Pulses`). No drawing | The engine |
+| `com.b3dgs.voltagedamper.climate` | The heat, the water and the light of the board, cell by cell (`Climate`). No drawing and no component | `board` |
+| `com.b3dgs.voltagedamper.roster` | What the player orders (`Buildable`, all of it in `Catalog`), with the cost, the time and the current of each one: the components (`ComponentKind`), the units (`UnitKind`), the upgrades (`Upgrade`) and the overclock (`Boost`), what some of them fight with (`Weapon`) or hold (`Storage`). No drawing | `board` |
+| `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make, the voltage and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
+| `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), what the capacitors hold (`Reserves`), what the climate does to the components and they to it (`Conditions`), the components being soldered (`Site`), what is being made (`Industry`, `Workshop`, `Overclock`), the ways of the units (`Router`, `Ground`). No drawing | `board`, `climate`, `roster`, `power`, the engine |
 | `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`) in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`) and the ring of what can be ordered (`Ring`, `RingPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Shaders`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`) and the orders they give (`Commander`) | `roster`, `power`, `world`, `view`, the engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
@@ -130,10 +131,11 @@ shows only on a trace where the current runs, between two powered components or 
 
 ### Lights, shadows and shaders
 
-All of it is for the eye only: no rule of the game reads a light.
+All of it is for the eye only: no rule of the game reads a light drawn. The lit places of the rules are those of
+[Heat, humidity and light](#heat-humidity-and-light).
 
 - **Lights** (`LightPainter`): an ambient color and a lamp that drifts over the view (`Lamp`), then a small light for
-  each powered light-emitting diode, large component and relay, each component that starts or tripped, each unit at
+  each window of the case, each powered light-emitting diode, large component and relay, each component that starts or tripped, each unit at
   work, each pulse, each arc where it strikes and each burst of what is lost, for both players. High components and units
   (at least 18 pixels of `rise` in `parts/parts.json`) stop the lights of the diodes, of the relays, of the units at work
   and of the bursts, with a soft border.
@@ -222,6 +224,8 @@ values of `ComponentKind` and `UnitKind`, the one place of each. Each player sta
 | Microprocessor | Large, linked | 600 | 8 | draws 2 while it makes a unit |
 | Spark gap | Medium, linked | 250 | 6 | draws 2 while it arcs |
 
+The ten others are in [Heat, humidity and light](#heat-humidity-and-light), all of them linked.
+
 | Unit | Copper | Time (s) | Current (A) |
 |---|---|---|---|
 | Solderer | 100 | 4 | draws 0.4, a quarter of it at rest |
@@ -237,7 +241,9 @@ values of `ComponentKind` and `UnitKind`, the one place of each. Each player sta
   be out of the field: the Solderer then works on its charge.
 - **Ring.** A press of such a footprint opens a ring around it with the components it takes, their picture, their name
   and their cost, red when the copper is missing. A press of a powered Microprocessor of the player opens the one of the
-  units. The ring has the same size on the frame at every zoom and stays inside it.
+  units, and of a powered Chipset the one of its upgrades. The ring has the same size on the frame at every zoom, wider from five
+  choices on, and stays inside it. A line under it says what the current choice is for, and a circle shows its reach on
+  the board.
 - **Building.** The component is paid when it is chosen. The selected Solderer goes, otherwise the nearest one that obeys
   and has no work. It solders beside the footprint, a gauge over it, and the component works once soldered. Several
   Solderers go as many times faster. A component no Solderer has begun is given up, and its copper given back, when
@@ -250,6 +256,50 @@ values of `ComponentKind` and `UnitKind`, the one place of each. Each player sta
 
 Copper and milliamperes are counted in whole numbers, so that every system counts the same.
 
+## Heat, humidity and light
+
+The rules of REQ-04 and REQ-11 and the proposals P-05, P-11, P-14, P-15, P-22 to P-24 and P-33 of [design.md](design.md), in
+`Climate`, `Conditions`, `Reserves`, `Overclock` and `PowerGrid`, whose constants hold the values. The climate has one
+temperature and one quantity of water for each cell, and changes every quarter of a second of the simulation.
+
+| Component | Footprint | Copper | Time (s) | Current (A) | Life | What it does |
+|---|---|---|---|---|---|---|
+| Resistor | Small | 250 | 4 | draws 2.5 | 250 | Heats 2 cells around it, which dries them; stops the short circuits within 5 cells |
+| Thermistor | Small | 100 | 3 | draws 0.2 | 150 | Shows the temperatures within 5 cells, the highest one in a number |
+| LED | Small | 75 | 3 | draws 0.2 | 100 | Lights 4 cells around it |
+| Crystal | Small | 150 | 3 | draws 0.5 | 150 | An overclock within 5 cells gives three times the speed instead of two |
+| Thermopile | Medium | 300 | 6 | gives up to 2 | 400 | Turns the heat within 3 cells into current, and takes a part of it away |
+| Transistor | Medium | 200 | 5 | draws 0.5 | 200 | Gives their whole voltage back to the components within 5 cells |
+| Capacitor | Medium | 350 | 5 | gives up to 3 | 250 | Covers a lack of current for a second |
+| Supercapacitor | Medium | 400 | 6 | gives up to 5 | 300 | Covers a lack of current for 5 seconds |
+| Coil | Medium | 500 | 8 | draws 3 | 500 | Takes a third of the damage of the enemy arcs away within 8 cells |
+| Chipset | Large | 500 | 8 | draws 1.5 while it researches | 800 | Researches the photocells: 300 copper, 20 s |
+
+- **Heat.** The board is at 25 degrees. A powered component heats its cells, more when it is overclocked; an arc heats the
+  place it strikes, and an overload every component that trips. The heat spreads to the cells around and leaves the
+  board little by little.
+- **Hot places.** From 60 degrees, a component loses life, the faster the hotter, and always keeps its last tenth. A
+  Resistor, a Thermistor and a Thermopile withstand the heat. A unit goes at 60 % of its speed there.
+- **Thermopile.** It gives current from 35 degrees on, more as the hottest cell around it is hotter, 2 A at most.
+- **Humid zones.** The board `radio` has two, shown by drops of water. A component on a humid footprint has a voltage a
+  quarter lower, and one without power loses a fifth of its life in 100 seconds there, but its last tenth. From 32
+  degrees the place dries; cold again, its water comes back.
+- **Short circuit.** An arc that strikes a component on a humid footprint does half of its damage to those of the same player
+  on humid footprints within 4 cells, unless a Resistor is near the first one.
+- **Voltage.** It is whole up to 20 cells of trace from the nearest Transformer, then falls by 1 % for each cell, down to 60 %.
+  It multiplies the radius of a field and the speed of a Microprocessor or of a Chipset. The light of a relay diode shows it.
+- **Reserves.** A capacitor fills with the current left over. When the load is over the supply, those of the same circuit
+  give what is missing, if they can give all of it: nothing trips until they are empty. A gauge on each one shows
+  what it holds.
+- **Overclock.** The last choice of the ring of a Microprocessor or of a Chipset at work makes it twice as fast for 5 seconds,
+  for twice its current and four times its heat. It must then wait 10 seconds.
+- **Lit places.** The board `radio` has two, under windows of the case, and each powered LED makes one, the device's too. Once a
+  Chipset has researched the photocells, the units of its player charge there without a field, and do not go dormant. They
+  still obey only in a field. The player then sees the lit places glow.
+
+What is seen of it: the drops, an orange glow from 48 degrees on, and around a powered Thermistor every temperature from blue to
+red.
+
 ## Overload, fuses and reset
 
 The rules of REQ-13, REQ-17 and REQ-18 of [design.md](design.md), in `PowerGrid`, `Balance` and `Breaker`, whose
@@ -260,8 +310,8 @@ constants hold the values.
   grid shows a blue light, which turns amber and beats from 90 % of load. On the board `radio` the fuse `F5` of the
   device is the only way from the Transformer to the middle at the start; a relay diode on `D1`, `D2` or `R8` goes
   around it, and a fuse there does not.
-- **Overload.** All that the power joins, through the fuses too, shares the supply of its Transformers. As soon as the
-  load is over it, one section trips: the one that draws the most among those without a Transformer, otherwise the one
+- **Overload.** All that the power joins, through the fuses too, shares the supply of its Transformers and of its
+  Thermopiles. As soon as the load is over it and the capacitors cannot cover it, one section trips: the one that draws the most among those without a Transformer, otherwise the one
   of a Transformer that draws the most. If the load is still over the supply, another one trips at the next step. So
   without a fuse the whole grid trips.
 - **Dark.** A section that tripped carries no power, gives no field and no current, and neither does what it fed. Its
@@ -286,7 +336,8 @@ The rules of REQ-02 and REQ-22 of [design.md](design.md), in `Combat` and `Labor
 | Arc Caster | 75 | 5 | 4 to 8 | 1 |
 | Spark gap | 400 | 6 | 8 to 14 | 0.8 |
 
-The others do not fight: Solderer 50 of life, Smelter 55, relay diode 200, fuse 100, Microprocessor 900, Transformer 3000.
+The others do not fight: Solderer 50 of life, Smelter 55, relay diode 200, fuse 100, Microprocessor 900, Transformer 3000, and
+the ten components of [Heat, humidity and light](#heat-humidity-and-light).
 
 - **Arc.** A unit that fights arcs by itself at the enemy in its range, on its way too: the one it goes for, otherwise the
   nearest unit, otherwise the nearest component. An arc always hits. The damage is drawn by the seeded generator of the match.
@@ -304,8 +355,8 @@ The others do not fight: Solderer 50 of life, Smelter 55, relay diode 200, fuse 
 - **End.** A player without any Transformer left loses, and the match stops there. A band shows the victory or the defeat. A press
   after a second and a half starts another match, with the next seed.
 
-Every unit stands on a disc in the color of its side, every component of a player has the color of its side around it when it is
-the enemy, and the life shows as a gauge once it is hurt. The map shows both sides.
+Every unit stands on a disc in the color of its side, every component of a player has the color of its side around it,
+and the life shows as a gauge once it is hurt. The map shows both sides.
 
 ## Computer opponent
 
@@ -315,14 +366,17 @@ same seed gives the same match on every system.
 
 - **Economy.** It solders a Microprocessor first, then makes up to two Smelters for each microcontroller in its field and two Solderers,
   and units that fight, one Arc Caster for two Statics. Its relay diodes go where they reach copper, until it has two
-  microcontrollers, or dormant units of its own. It solders two spark gaps near its Transformer once it has three units that fight.
+  microcontrollers, or dormant units of its own. It solders two spark gaps, 8 cells from its Transformer at least, once it has three units that fight. With
+  1400 copper it solders a Chipset and researches the photocells.
 - **Current.** It makes no unit when all it has, working at once, would draw more than 110 % of its supply. So it seldom trips.
-  It presses the reset as soon as it can.
+  When it can make nothing more for lack of current, it solders a Thermopile near its Transformer. It presses the reset as soon as
+  it can. It solders none of the other components and overclocks nothing.
 - **Fights.** Its units wait in front of its Transformer, and go for the enemy units that enter its field. An attack leaves with four
   units, the next ones with two more each time, up to fourteen, or with those there are when no more can come. One goes for the
   component of the player nearest to its Transformer, the next one for the Transformer.
-- **Length.** Two computers against each other on the board `radio`, over 48 seeds, end every match, in 12 minutes on average (6 to
-  19), and each side wins half of them. A player who gives no order loses in a little more than 3 minutes. `OpponentTest` plays a
+- **Length.** Two computers against each other on the board `radio`, over 144 seeds, end all matches but one, in 12 minutes on
+  average (7 to 16 for the first 48 seeds). The side of the player wins six out of ten of them: see
+  [TO BE DEFINED](#to-be-defined). A player who gives no order loses in a little more than 3 minutes. `OpponentTest` plays a
   whole match twice and compares them.
 
 ## Strings
@@ -348,12 +402,13 @@ folder-wide `lionengine.provenance`, entries are per file (format
 [check-assets.py](../scripts/check-assets.py) checks the entries, lowercase
 hyphenated names and size limits per type, then validates the data files with
 the editor; build it first with `mvn -q -DskipTests package`.
-The pictures of the boards, of the components, of the glow and of the noise of the solder are written by
+The pictures of the boards, of the components, of the glow, of the drops and of the noise of the solder are written by
 [generate-board.py](../game/src/assets/generate-board.py) (Python with Pillow) from the sources of the boards,
 `game/src/assets/boards/<name>.json`, the one file of a board written by hand: its size in cells, its
 footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, the components
 in place, with the `side` of its player (`player` or `opponent`, none for a part of the device) and the `copper` it holds, and, when it has some, its sources of power
-and the units in place, each with its `side` too. The board `radio` is the same for both players, turned by half a turn around
+and the units in place, each with its `side` too, and its `humid` and `lit` zones, each with its center `x`, `y` and its
+`radius`. The board `radio` is the same for both players, turned by half a turn around
 its center: `BoardTest` checks it. A source also holds what only the
 pictures need: `nets`, each a trace the script routes between two points around the footprints and the other traces,
 `decor` (labels, vias, test points, mounting holes, rows of pins and small soldered components, which block nothing),
@@ -410,8 +465,7 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - The currents are not those of the first design, where one Transformer feeds about a hundred units at work: a
   Transformer gives 12 A instead of 15, a unit draws 0.4 to 0.8 A instead of 0.1 to 0.2, a relay diode 0.2 A instead of 0.1. One
   Transformer then feeds one Microprocessor at work, five relay diodes and about fifteen units at work, and the board has one
-  source for each player. The other
-  components of the roster must be set on this scale when they come.
+  source for each player.
 - The overload: which section trips (the one behind a fuse that draws the most, or the one where the load rose last),
   a reset that waits for the player instead of one that can be ordered during the dark, a tenth of life lost and never
   the last one, the orders of a Microprocessor given up, and half a second for each start.
@@ -424,7 +478,20 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - Sight (Q-05): both sides see the whole board.
 - The victory is the first half of P-02 only: the board `radio` has two sources, so holding most of them is the same as destroying the
   enemy Transformer. Both Transformers destroyed at the same step give the match to the player.
-- A match can last without end when neither side has copper nor units left. It did not happen in the matches of two computers.
+- A match can last without end when neither side has copper nor units left: it happens in about one match of two computers
+  out of a hundred.
+- Two computers do not win as often on each side of the board `radio`, which is the same for both: 87 matches out of 143 go to the side
+  of the player. The cause is not known.
+- The heat, the humidity and the light: every value of their tables and lists, which are a first setting made with two computers.
+  The Resistor draws 2.5 A (1 A in the first design, too little to be felt), the LED lights 4 cells (6 in the
+  first design, which lit half of the board with the diodes of the device).
+- Interference (the role of the Coil in the first design) is read here as the arcs of the enemy. The Coil does nothing else.
+- The capacitors cover the whole circuit, not only their own section.
+- The overclock has its place in the ring only, no key of its own, and can be ordered only while something is made.
+- The photocells are the only upgrade of the Chipset.
+- P-14 is built for the corrosion only: a component without power is not weaker.
+- The lit places give no sight, since both sides see the whole board (Q-05), and the Macro Electron, a scout, waits for the same
+  question.
 - The seeds of the matches are the same at each start of the game: the first match is always the same for the same orders.
 - The load by section (REQ-16) is not written: the counter shows the whole grid, its bar where it is the nearest to an
   overload.

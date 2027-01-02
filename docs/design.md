@@ -139,28 +139,28 @@ for control of the circuit. Units obey only inside the field of a powered compon
 
 ### Roster
 
-Costs, life and radius are those of the first design, as a start of the balancing. Current is supplied (+) or drawn
-(-). The currents of the Transformer, the relay diode, the Microprocessor, the spark gap and the units are those of the game, set so
-that an overload happens in a match, and the life of the Transformer is the one that gives the matches of REQ-35; the others are
-those of the first design, to set on the same scale when they come.
+Costs and life are those of the first design, as a start of the balancing. Current is supplied (+) or drawn
+(-). The currents and the radius are those of the game, set so
+that an overload happens in a match, and the life of the Transformer is the one that gives the matches of REQ-35. The Macro
+Electron is the only one the game does not have yet.
 
 | Component | Footprint | Role | Copper | Current (A) | Life | Radius |
 |---|---|---|---|---|---|---|
 | Transformer | Large, on a source | Diverts a source and feeds the grid | 700 | +12 | 3000 | 15 |
-| Thermopile | Medium | Turns the heat around it into current | 300 | 0 to +2 | 400 | 10 |
+| Thermopile | Medium | Turns the heat around it into current | 300 | 0 to +2 | 400 | 3 |
 | Relay diode | Small | Extends the control field | 50 | -0.2 | 200 | 5 |
-| Transistor | Medium | Restores voltage around it | 200 | -0.25 | 200 | 5 |
-| Resistor | Small | Turns current into heat, contains short circuits nearby | 250 | -1 | 250 | 5 |
-| Capacitor | Medium | Absorbs the swings of its section | 350 | -3 | 250 | |
+| Transistor | Medium | Restores voltage around it | 200 | -0.5 | 200 | 5 |
+| Resistor | Small | Turns current into heat, contains short circuits nearby | 250 | -2.5 | 250 | 5 |
+| Capacitor | Medium | Absorbs the swings of its section | 350 | +3 on release | 250 | |
 | Supercapacitor | Medium | Holds a few seconds of supply | 400 | +5 on release | 300 | |
-| Thermistor | Small | Shows the heat around it | 100 | -0.25 | 150 | 5 |
-| Coil | Medium | Shields its zone from interference | 500 | -6 | 500 | 15 |
+| Thermistor | Small | Shows the heat around it | 100 | -0.2 | 150 | 5 |
+| Coil | Medium | Shields its zone from interference | 500 | -3 | 500 | 8 |
 | Microprocessor | Large | Produces units | 600 | -2 | 900 | |
 | Chipset | Large | Researches the upgrades of units | 500 | -1.5 | 800 | |
 | Fuse (new) | Small | Ends a section of the grid | 50 | 0 | 100 | |
 | Spark gap (new) | Medium | Defense: arcs at the nearest enemy | 250 | -2 firing | 400 | 6 |
 | Crystal (new) | Small | Raises the overclock of the producers around it | 150 | -0.5 | 150 | 5 |
-| LED (new) | Small | Casts a lit zone | 75 | -0.2 | 100 | 6 |
+| LED (new) | Small | Casts a lit zone | 75 | -0.2 | 100 | 4 |
 
 | Unit | Role | Copper | Current (A), active | Life | Damage |
 |---|---|---|---|---|---|

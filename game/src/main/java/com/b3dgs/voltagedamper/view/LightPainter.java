@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.render.Occluder;
 import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Pulses;
 import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.board.Zone;
 import com.b3dgs.voltagedamper.power.Layout;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
@@ -101,6 +102,14 @@ final class LightPainter
     private static final double BURST_INTENSITY = 2.2;
     /** The color without its opacity. */
     private static final int RGB = 0xFFFFFF;
+    /** Color of the light through a window of the case. */
+    private static final int SUN_COLOR = 0xFFE0A0;
+    /** Reach of this light, as a part of the one of the window. */
+    private static final double SUN_SPREAD = 1.5;
+    /** Strength of this light. */
+    private static final double SUN_INTENSITY = 1.1;
+    /** Height of this light, in view pixels. */
+    private static final float SUN_HEIGHT = 260.0F;
     /** Radius of the light of a pulse, in cells. */
     private static final double PULSE_RADIUS = 2.2;
     /** Strength of the light of a pulse. */
@@ -209,6 +218,11 @@ final class LightPainter
         commands.light((float) lamp.getX(), (float) lamp.getY(), (float) lamp.getRadius(), theme.lamp(), LAMP_INTENSITY)
                 .lightHeight((float) lamp.getHeight())
                 .lightShadows(false);
+        for (final Zone window : world.getClimate().getWindows())
+        {
+            small(commands, view, window.x(), window.y(), window.radius() * SUN_SPREAD, SUN_COLOR, SUN_INTENSITY);
+            commands.lightHeight(SUN_HEIGHT).lightShadows(false);
+        }
         int leds = 0;
         for (int i = 0; i < layout.size(); i++)
         {

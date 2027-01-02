@@ -87,6 +87,41 @@ final class StartLoader
     }
 
     /**
+     * Read where the board is humid and lit.
+     * 
+     * @param root The board.
+     * @return The state of the board at rest.
+     */
+    static Ambience readAmbience(JsonObject root)
+    {
+        return new Ambience(readZones(root, "humid"), readZones(root, "lit"));
+    }
+
+    /**
+     * Read some zones.
+     * 
+     * @param root The board.
+     * @param key The key of the zones.
+     * @return The zones, none without the key.
+     */
+    private static List<Zone> readZones(JsonObject root, String key)
+    {
+        final List<Zone> zones = new ArrayList<>();
+        if (root.has(key))
+        {
+            final JsonArray values = root.get(key).asArray();
+            for (int i = 0; i < values.size(); i++)
+            {
+                final JsonObject value = values.get(i).asObject();
+                zones.add(new Zone(value.get(KEY_X).asDouble(),
+                                   value.get(KEY_Y).asDouble(),
+                                   value.get("radius").asDouble()));
+            }
+        }
+        return zones;
+    }
+
+    /**
      * Private constructor.
      */
     private StartLoader()

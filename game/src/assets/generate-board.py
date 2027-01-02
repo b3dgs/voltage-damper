@@ -62,6 +62,7 @@ MAP = 4
 MARGIN = 16
 GLOW = 128
 NOISE = 64
+DROPS = 128
 
 TIN = (198, 203, 207)
 TIN_DARK = (128, 134, 140)
@@ -562,8 +563,9 @@ def dress(source):
     board = {key: source[key] for key in ("format", "version", "name", "width", "height", "footprints", "sources")}
     board["traces"] = traces
     board["parts"] = source["parts"]
-    if "units" in source:
-        board["units"] = source["units"]
+    for key in ("units", "humid", "lit"):
+        if key in source:
+            board[key] = source[key]
     return board, decor
 
 
@@ -1132,6 +1134,134 @@ def spark_gap():
     return part
 
 
+def thermistor():
+    """Draw a thermistor: a dark bead of glass with its sign, between two ends of tin."""
+    part = Part(2, 1)
+
+    def bead(target):
+        drop = target.layer()
+        drop.circle(MARGIN + ART, MARGIN + 0.5 * ART, 0.3 * ART)
+        target.add(drop, (150, 44, 34), 236, soft=3.0)
+        sign = target.layer()
+        sign.line([(MARGIN + 0.82 * ART, MARGIN + 0.66 * ART), (MARGIN + 1.18 * ART, MARGIN + 0.34 * ART)], 2.4)
+        target.add(sign, (244, 214, 200), 238)
+
+    two_ends(part, TIN, (70, 30, 28), 190, bead)
+    return part
+
+
+def crystal():
+    """Draw a crystal: a long can of bright metal with its frequency."""
+    part = Part(2, 1)
+    base = part.layer()
+    base.box(MARGIN + 0.1 * ART, MARGIN + 0.12 * ART, 1.8 * ART, 0.76 * ART, radius=0.3 * ART)
+    part.add(base, (120, 126, 134), 120, soft=1.5)
+    can = part.layer()
+    can.box(MARGIN + 0.2 * ART, MARGIN + 0.2 * ART, 1.6 * ART, 0.6 * ART, radius=0.28 * ART)
+    part.add(can, gradient(part.size, (236, 240, 244), (164, 170, 178)), 220, soft=3.0)
+    text = part.layer()
+    size = 0.26 * ART
+    text.text("8.00", MARGIN + ART - text_width("8.00", size) / 2, MARGIN + 0.37 * ART, size, 2.0)
+    part.add(text, (70, 76, 84), 221)
+    return part
+
+
+def thermopile():
+    """Draw a thermopile: rows of two metals in series between two pale plates, and its two wires."""
+    part = Part(2, 2)
+    plate = part.layer()
+    plate.box(MARGIN + 0.12 * ART, MARGIN + 0.12 * ART, 1.76 * ART, 1.76 * ART, radius=0.08 * ART)
+    part.add(plate, (222, 220, 210), 110, soft=1.5)
+    for tone, first in (((178, 92, 52), 0), ((92, 110, 140), 1)):
+        legs_of_pile = part.layer()
+        for rank in range(36):
+            column, row = rank % 6, rank // 6
+            if (column + row) % 2 == first:
+                legs_of_pile.box(MARGIN + (0.27 + column * 0.25) * ART, MARGIN + (0.27 + row * 0.25) * ART, 0.2 * ART,
+                                 0.2 * ART, radius=2)
+        part.add(legs_of_pile, tone, 190, soft=1.5)
+    wires = part.layer()
+    wires.line([(MARGIN + 0.02 * ART, MARGIN + 0.5 * ART), (MARGIN + 0.3 * ART, MARGIN + 0.5 * ART)], 0.1 * ART)
+    wires.line([(MARGIN + 1.7 * ART, MARGIN + 1.5 * ART), (MARGIN + 1.98 * ART, MARGIN + 1.5 * ART)], 0.1 * ART)
+    part.add(wires, GOLD, 200, soft=1.5)
+    return part
+
+
+def supercapacitor():
+    """Draw a supercapacitor: a wide blue cell with a band of metal and its two signs."""
+    part = Part(2, 2)
+    center = MARGIN + ART
+    base = part.layer()
+    base.box(MARGIN + 0.08 * ART, MARGIN + 0.08 * ART, 1.84 * ART, 1.84 * ART, radius=0.16 * ART)
+    part.add(base, (30, 31, 34), 60, soft=1.5)
+    cell = part.layer()
+    cell.circle(center, center, 0.88 * ART)
+    part.add(cell, gradient(part.size, (62, 108, 186), (30, 58, 122)), 240, soft=4.0)
+    cap = part.layer()
+    cap.circle(center, center, 0.56 * ART)
+    part.add(cap, gradient(part.size, (226, 230, 234), (150, 156, 164)), 250, soft=3.0)
+    signs = part.layer()
+    signs.line([(center - 0.38 * ART, center), (center - 0.1 * ART, center)], 4.0)
+    signs.line([(center + 0.1 * ART, center), (center + 0.38 * ART, center)], 4.0)
+    signs.line([(center + 0.24 * ART, center - 0.14 * ART), (center + 0.24 * ART, center + 0.14 * ART)], 4.0)
+    part.add(signs, (40, 44, 52), 251)
+    return part
+
+
+def chipset():
+    """Draw a chipset: a green package on its legs, with a bare die of metal between small resistors, and its name."""
+    part = Part(4, 4)
+    legs(part, 6, 0.6)
+    body = part.layer()
+    body.box(MARGIN + 0.5 * ART, MARGIN + 0.5 * ART, 3.0 * ART, 3.0 * ART, radius=0.08 * ART)
+    part.add(body, (26, 74, 62), 150, soft=2.5)
+    small = part.layer()
+    for rank in range(6):
+        along = MARGIN + (0.78 + rank * 0.44) * ART
+        small.box(along, MARGIN + 0.64 * ART, 0.24 * ART, 0.14 * ART)
+        small.box(along, MARGIN + 3.22 * ART, 0.24 * ART, 0.14 * ART)
+    part.add(small, BODY_TAN, 170, soft=1.0)
+    die = part.layer()
+    die.box(MARGIN + 1.1 * ART, MARGIN + 1.1 * ART, 1.8 * ART, 1.8 * ART, radius=0.05 * ART)
+    part.add(die, gradient(part.size, (168, 178, 196), (104, 112, 134)), 214, soft=2.5)
+    text = part.layer()
+    size = 0.26 * ART
+    text.text("VD-Q35", MARGIN + 2 * ART - text_width("VD-Q35", size) / 2, MARGIN + 1.87 * ART, size, 2.0)
+    part.add(text, (52, 58, 72), 215)
+    return part
+
+
+def sign_plate(color):
+    """Draw the plate of a sign of the ring of choices, which stands on no footprint."""
+    part = Part(2, 2)
+    plate = part.layer()
+    plate.box(MARGIN + 0.1 * ART, MARGIN + 0.1 * ART, 1.8 * ART, 1.8 * ART, radius=0.3 * ART)
+    part.add(plate, color, 150, soft=2.5)
+    return part
+
+
+def overclock():
+    """Draw the sign of an overclock: two arrows forward."""
+    part = sign_plate((120, 44, 24))
+    arrows = part.layer()
+    for left in (0.36, 0.96):
+        arrows.polygon([(MARGIN + left * ART, MARGIN + 0.5 * ART), (MARGIN + (left + 0.64) * ART, MARGIN + ART),
+                        (MARGIN + left * ART, MARGIN + 1.5 * ART)])
+    part.add(arrows, (255, 196, 90), 220, soft=2.0)
+    return part
+
+
+def photocells():
+    """Draw the sign of the photocells: dark blue cells between lines of silver."""
+    part = sign_plate((196, 202, 210))
+    cells = part.layer()
+    for rank in range(9):
+        cells.box(MARGIN + (0.26 + rank % 3 * 0.51) * ART, MARGIN + (0.26 + rank // 3 * 0.51) * ART, 0.46 * ART,
+                  0.46 * ART, radius=3)
+    part.add(cells, gradient(part.size, (48, 78, 168), (20, 32, 92)), 170, soft=1.5)
+    return part
+
+
 # The disc under a unit and the ring around a selected one: their radius in cells and the opacity of their middle, the
 # width of their edge in pixels, and how many times larger they are drawn to be smooth.
 DISCS = (("side-disc", 0.62, 96), ("ring", 0.8, 0))
@@ -1141,7 +1271,9 @@ DISC_SMOOTH = 4
 PARTS = (("resistor", resistor), ("diode", diode), ("led", led), ("fuse", fuse), ("capacitor", capacitor),
          ("coil", coil), ("transistor", transistor), ("microprocessor", microprocessor),
          ("transformer", transformer), ("solderer", solderer), ("smelter", smelter),
-         ("static", static), ("arc-caster", arc_caster), ("spark-gap", spark_gap))
+         ("static", static), ("arc-caster", arc_caster), ("spark-gap", spark_gap), ("thermistor", thermistor),
+         ("crystal", crystal), ("thermopile", thermopile), ("supercapacitor", supercapacitor), ("chipset", chipset),
+         ("overclock", overclock), ("photocells", photocells))
 
 
 def disc(radius, inside):
@@ -1157,11 +1289,14 @@ def disc(radius, inside):
     return Image.merge("RGBA", (*Image.new("RGB", (side, side), (255, 255, 255)).split(), alpha))
 
 
+# The pictures of the ring that stand for no object: flat, without a shadow.
+SIGNS = ("overclock", "photocells")
 # How high the top of each one is over the board, in pixels: how far the lamp throws its shadow, and whether it stops the
 # small lights.
 RISES = {"resistor": 10, "diode": 13, "led": 13, "fuse": 12, "capacitor": 46, "coil": 28, "transistor": 22,
          "microprocessor": 20, "transformer": 50, "solderer": 22, "smelter": 22,
-         "static": 20, "arc-caster": 24, "spark-gap": 20}
+         "static": 20, "arc-caster": 24, "spark-gap": 20, "thermistor": 14, "crystal": 16, "thermopile": 16,
+         "supercapacitor": 38, "chipset": 18, "overclock": 0, "photocells": 0}
 RISE = 16
 
 
@@ -1217,7 +1352,46 @@ def effect_files():
             around.paste(noise, (column * NOISE, row * NOISE))
     inside = (NOISE, NOISE, 2 * NOISE, 2 * NOISE)
     smooth = ImageOps.autocontrast(around.filter(ImageFilter.GaussianBlur(3)).crop(inside))
-    return {"effects/glow.png": png(glow), "effects/noise.png": png(smooth)}
+    water, relief = drops()
+    return {"effects/glow.png": png(glow), "effects/noise.png": png(smooth), "effects/drops.png": png(water),
+            "effects/drops-normal.png": png(relief)}
+
+
+def drops():
+    """Return the drops of water of a humid place, which repeat every two cells, and their relief."""
+    places = random.Random(DROPS)
+    picture = Image.new("RGBA", (DROPS, DROPS), (150, 190, 214, 0))
+    heights = Image.new("L", (DROPS, DROPS), 0)
+    taken = []
+    for radius in (13, 11, 10, 8, 8, 7, 6, 6, 5, 5, 5, 4, 4, 4, 4, 3, 3, 3, 3, 3):
+        for _ in range(60):
+            x, y = places.randrange(DROPS), places.randrange(DROPS)
+            near = [math.hypot((x - other_x + DROPS / 2) % DROPS - DROPS / 2,
+                               (y - other_y + DROPS / 2) % DROPS - DROPS / 2) - other for other_x, other_y, other in taken]
+            if min(near, default=DROPS) > radius + 3:
+                taken.append((x, y, radius))
+                drop(picture, heights, x, y, radius, places.uniform(0.0, 360.0))
+                break
+    return picture, normal_map(heights, picture.getchannel("A"))
+
+
+def drop(picture, heights, x, y, radius, turn):
+    """Draw a drop of water: clear, darker on the side of the light, brighter on the other one, with a glint."""
+    wide = radius + 3
+    for row in range(-wide, wide + 1):
+        for column in range(-wide, wide + 1):
+            angle = math.atan2(row, column)
+            edge = radius * (1 + 0.14 * math.sin(2 * angle + turn) + 0.07 * math.sin(3 * angle + 2 * turn))
+            inside = edge - math.hypot(column, row)
+            if inside > 0:
+                place = ((x + column) % DROPS, (y + row) % DROPS)
+                side = (column + row) / (1.42 * edge)
+                glint = max(0.0, 1 - math.hypot(column / edge + 0.38, row / edge + 0.42) / 0.26)
+                light = max(0.0, min(1.0, 0.45 + 0.5 * side + glint))
+                color = tuple(round(low + (high - low) * light) for low, high in ((40, 214), (72, 236), (92, 248)))
+                alpha = min(1.0, inside / 1.5) * min(1.0, 0.3 + 0.35 * abs(side) + glint)
+                picture.putpixel(place, (*color, round(255 * alpha)))
+                heights.putpixel(place, round(150 * min(1.0, inside / edge * 1.6) * radius / 13))
 
 
 def font_files():
@@ -1266,7 +1440,7 @@ def generate(resources):
     comment = "Written by game/src/assets/generate-board.py"
     files["boards/provenance.json"] = provenance(written, comment)
     files["parts/provenance.json"] = provenance(["parts.png", "parts-normal.png", "parts-shadow.png", "parts.json"], comment)
-    files["effects/provenance.json"] = provenance(["glow.png", "noise.png"], comment)
+    files["effects/provenance.json"] = provenance(["glow.png", "noise.png", "drops.png", "drops-normal.png"], comment)
     files["fonts/provenance.json"] = provenance(["silk.json"], comment)
     return files, previews
 

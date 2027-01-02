@@ -50,6 +50,8 @@ public final class Strings
     public static final String AGAIN = "match.again";
     /** Start of the key of the name of a component or of a unit. */
     private static final String PART = "part.";
+    /** Start of the key of what one of them is for. */
+    private static final String ROLE = "role.";
     /** Folder of the strings files in the game resources. */
     public static final String FOLDER = "strings";
 
@@ -73,6 +75,17 @@ public final class Strings
     public static String getPartKey(String part)
     {
         return PART + part;
+    }
+
+    /**
+     * Get the key of what a component or a unit is for, or an order in the ring.
+     * 
+     * @param part The name of its picture.
+     * @return The key of the text.
+     */
+    public static String getRoleKey(String part)
+    {
+        return ROLE + part;
     }
 
     /**

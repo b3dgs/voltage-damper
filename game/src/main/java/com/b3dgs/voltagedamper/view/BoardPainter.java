@@ -88,6 +88,8 @@ public final class BoardPainter
     private final Lamp lamp;
     /** The painter of the shadows. */
     private final ShadowPainter shadows;
+    /** The painter of the climate. */
+    private final ClimatePainter climate;
     /** The painter of the lights. */
     private final LightPainter lights;
 
@@ -110,6 +112,7 @@ public final class BoardPainter
         this.shapes = shapes;
         this.theme = theme;
         lamp = new Lamp();
+        climate = new ClimatePainter(board, world, textures);
         shadows = new ShadowPainter(world, textures, lamp);
         lights = new LightPainter(world, textures, theme, lamp);
     }
@@ -150,6 +153,7 @@ public final class BoardPainter
                               BOARD_GLOSS);
             }
         }
+        climate.render(commands, view);
         shadows.renderParts(commands, view);
         for (int i = 0; i < grid.size(); i++)
         {

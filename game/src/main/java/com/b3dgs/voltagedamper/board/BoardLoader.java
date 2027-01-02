@@ -131,7 +131,8 @@ public final class BoardLoader
                          traces,
                          placements,
                          StartLoader.readSources(root),
-                         StartLoader.readUnits(root));
+                         StartLoader.readUnits(root),
+                         StartLoader.readAmbience(root));
     }
 
     /**

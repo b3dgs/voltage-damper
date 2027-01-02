@@ -156,7 +156,7 @@ final class Survey
     }
 
     /**
-     * Count the units of a kind the computer has.
+     * Count the units of a kind the computer has, but those the field must reach before they obey again.
      * 
      * @param kind The unit.
      * @return The count.
@@ -167,7 +167,7 @@ final class Survey
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             final Unit unit = world.getUnit(i);
-            if (unit.getSide() == side && !unit.isLost() && unit.getKind() == kind)
+            if (unit.getSide() == side && !unit.isLost() && unit.getKind() == kind && !isAway(unit))
             {
                 count++;
             }
@@ -197,16 +197,18 @@ final class Survey
      * Find the footprint nearest to the home where a component can be built.
      * 
      * @param kind The component.
+     * @param least The least distance from the home, in cells.
      * @return The footprint, {@link PowerGrid#NONE} if none.
      */
-    int findPlace(ComponentKind kind)
+    int findPlace(ComponentKind kind, double least)
     {
         int found = PowerGrid.NONE;
         double best = Double.MAX_VALUE;
         for (int i = 0; i < grid.size(); i++)
         {
             final double distance = getSquare(home, i);
-            if (distance < best && !world.getLayout().isSourced(i) && colony.isBuildable(i, kind))
+            final boolean near = distance < best && distance >= least * least;
+            if (near && !world.getLayout().isSourced(i) && colony.isBuildable(i, kind))
             {
                 best = distance;
                 found = i;
@@ -283,7 +285,7 @@ final class Survey
     }
 
     /**
-     * Get the current the computer draws when all it has works at once.
+     * Get the current the computer draws when all it has works at once, but a Chipset, which works for a short time.
      * 
      * @return The current, in milliamperes.
      */
@@ -293,12 +295,12 @@ final class Survey
         for (int i = 0; i < grid.size(); i++)
         {
             final ComponentKind kind = grid.getKind(i);
-            peak += kind == null ? 0 : kind.getDraw();
+            peak += kind == null || kind == ComponentKind.CHIPSET ? 0 : kind.getDraw();
         }
         for (int i = 0; i < world.getUnitCount(); i++)
         {
             final Unit unit = world.getUnit(i);
-            if (unit.getSide() == side && !unit.isLost() && !unit.isDormant())
+            if (unit.getSide() == side && !unit.isLost() && !isAway(unit))
             {
                 peak += unit.getKind().getDraw();
             }
@@ -325,15 +327,27 @@ final class Survey
     }
 
     /**
-     * Check if a unit is a dormant one of the computer out of its field.
+     * Check if a unit waits for a field to reach it: it is dormant, or stands on the charge a light gives it.
+     * 
+     * @param unit The unit.
+     * @return <code>true</code> if it does.
+     */
+    private static boolean isAway(Unit unit)
+    {
+        final boolean lit = !unit.isControlled() && !unit.isMoving() && unit.getCharge() >= 1.0;
+        return unit.isDormant() || lit;
+    }
+
+    /**
+     * Check if a unit of the computer waits out of its field.
      * 
      * @param unit The unit.
      * @return <code>true</code> if it is.
      */
     private boolean isStranded(Unit unit)
     {
-        final boolean dormant = unit.getSide() == side && !unit.isLost() && unit.isDormant();
-        return dormant && !grid.isInField(unit.getX(), unit.getY());
+        final boolean away = unit.getSide() == side && !unit.isLost() && isAway(unit);
+        return away && !grid.isInField(unit.getX(), unit.getY());
     }
 
     /**

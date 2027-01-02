@@ -19,11 +19,13 @@ package com.b3dgs.voltagedamper.world;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.voltagedamper.board.Footprint;
 import com.b3dgs.voltagedamper.board.Side;
 import com.b3dgs.voltagedamper.power.PowerGrid;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.roster.Upgrade;
 
 /**
  * What a player has in a match, and the orders it gives: its grid of power, its copper, and what its units build, make
@@ -40,6 +42,14 @@ public final class Colony
     private static final double FAR = 1.0E9;
     /** The components a player builds. */
     private static final ComponentKind[] COMPONENTS = ComponentKind.values();
+    /** What a coil leaves of the damage of an arc: all but one part in this. */
+    private static final int SHIELD = 3;
+    /** How far a short circuit goes from a component to another one, in cells. */
+    private static final double SHORT = 4.0;
+    /** What a short circuit does: the damage of the arc over this. */
+    private static final int SPREAD = 2;
+    /** The heat of an overload, in degrees on each cell of what it trips. */
+    private static final double TRIP_HEAT = 25.0;
 
     /** The player. */
     private final Side side;
@@ -51,12 +61,16 @@ public final class Colony
     private final Balance balance;
     /** What tripped, and what starts again. */
     private final Breaker breaker;
-    /** The workshop of each Microprocessor of the player, <code>null</code> elsewhere. */
-    private final Workshop[] workshops;
+    /** What the components make. */
+    private final Industry industry;
     /** The time before each spark gap of the player can arc again, in seconds. */
     private final double[] cooldowns;
-    /** What has nothing to do on each footprint, and draws nothing. */
-    private final boolean[] idle;
+    /** How many times its current the component of each footprint draws, 0 for what has nothing to do. */
+    private final int[] factors;
+    /** What the thermopile of each footprint gives, in milliamperes. */
+    private final int[] gains;
+    /** What the capacitors hold. */
+    private final Reserves reserves;
     /** The copper of the player. */
     private int copper = START_COPPER;
 
@@ -74,13 +88,11 @@ public final class Colony
         grid = new PowerGrid(terrain.getLayout(), side);
         balance = new Balance(side, grid);
         breaker = new Breaker(grid);
-        workshops = new Workshop[grid.size()];
+        industry = new Industry(grid);
         cooldowns = new double[grid.size()];
-        idle = new boolean[grid.size()];
-        for (int i = 0; i < workshops.length; i++)
-        {
-            open(i);
-        }
+        factors = new int[grid.size()];
+        gains = new int[grid.size()];
+        reserves = new Reserves(grid, balance);
     }
 
     /**
@@ -90,16 +102,18 @@ public final class Colony
      */
     void update(double stepSeconds)
     {
-        for (int i = 0; i < workshops.length; i++)
+        for (int i = 0; i < cooldowns.length; i++)
         {
             cooldowns[i] = Math.max(0.0, cooldowns[i] - stepSeconds);
-            if (isMaking(i) && workshops[i].work(stepSeconds))
+            if (industry.work(i, stepSeconds))
             {
                 release(i);
             }
         }
+        industry.update(stepSeconds);
         breaker.update(stepSeconds);
         measure();
+        reserves.update(stepSeconds);
         final int overloaded = balance.findOverload();
         if (overloaded != Balance.NONE)
         {
@@ -113,12 +127,12 @@ public final class Colony
      */
     void measure()
     {
-        for (int i = 0; i < idle.length; i++)
+        for (int i = 0; i < factors.length; i++)
         {
-            idle[i] = workshops[i] != null && workshops[i].getCount() == 0
-                      || grid.getKind(i) == ComponentKind.SPARK_GAP && cooldowns[i] <= 0.0;
+            final boolean calm = grid.getKind(i) == ComponentKind.SPARK_GAP && cooldowns[i] <= 0.0;
+            factors[i] = calm ? 0 : industry.getFactor(i);
         }
-        balance.measure(terrain.getUnits(), idle, breaker);
+        balance.measure(terrain.getUnits(), factors, gains, breaker);
     }
 
     /**
@@ -255,11 +269,31 @@ public final class Colony
                 choices.add(kind);
             }
         }
-        if (workshops[footprint] != null && grid.isPowered(footprint))
-        {
-            choices.addAll(List.of(UnitKind.values()));
-        }
+        industry.addChoices(footprint, choices);
         return choices;
+    }
+
+    /**
+     * Check if the player has an upgrade.
+     * 
+     * @param upgrade The upgrade.
+     * @return <code>true</code> if it was researched.
+     */
+    public boolean hasUpgrade(Upgrade upgrade)
+    {
+        return industry.hasUpgrade(upgrade);
+    }
+
+    /**
+     * Overclock a component that makes something: it works faster for a time, and draws as many times more.
+     * 
+     * @param footprint Its footprint.
+     * @return <code>true</code> if it starts, <code>false</code> if it has nothing to make or no power, or if its last
+     *         overclock is too near.
+     */
+    public boolean overclock(int footprint)
+    {
+        return industry.overclock(footprint);
     }
 
     /**
@@ -292,23 +326,20 @@ public final class Colony
     }
 
     /**
-     * Order a unit to a Microprocessor: it is paid at once, and made after those ordered before.
+     * Order a unit to a Microprocessor, or an upgrade to a Chipset: it is paid at once, and made after those ordered
+     * before.
      * 
-     * @param footprint The footprint of the Microprocessor.
-     * @param kind The unit.
-     * @return <code>true</code> if it is ordered, <code>false</code> if the copper, the power or a place is missing.
+     * @param footprint The footprint of the component.
+     * @param kind The unit or the upgrade.
+     * @return <code>true</code> if it is ordered, <code>false</code> if the copper, the power or a place is missing,
+     *         or if the component does not make it.
      */
-    public boolean make(int footprint, UnitKind kind)
+    public boolean make(int footprint, Buildable kind)
     {
-        final Workshop workshop = workshops[footprint];
-        final boolean ordered = workshop != null
-                                && grid.isPowered(footprint)
-                                && workshop.getCount() < Workshop.CAPACITY
-                                && copper >= kind.getCost();
+        final boolean ordered = copper >= kind.getCost() && industry.add(footprint, kind);
         if (ordered)
         {
             copper -= kind.getCost();
-            workshop.add(kind);
         }
         return ordered;
     }
@@ -344,18 +375,18 @@ public final class Colony
     }
 
     /**
-     * Get the workshop of a Microprocessor of the player.
+     * Get the workshop of a Microprocessor or of a Chipset of the player.
      * 
      * @param footprint The footprint.
-     * @return The workshop, <code>null</code> if the player has no Microprocessor there.
+     * @return The workshop, <code>null</code> if the player has none there.
      */
     public Workshop getWorkshop(int footprint)
     {
-        return workshops[footprint];
+        return industry.getWorkshop(footprint);
     }
 
     /**
-     * Get the current the powered Transformers of the player give.
+     * Get the current the powered Transformers and the thermopiles of the player give.
      * 
      * @return The current in milliamperes.
      */
@@ -382,6 +413,26 @@ public final class Colony
     public double getStress()
     {
         return balance.getStress();
+    }
+
+    /**
+     * Get what the capacitors of the player hold.
+     * 
+     * @return The reserves.
+     */
+    public Reserves getReserves()
+    {
+        return reserves;
+    }
+
+    /**
+     * Get what the player overclocks.
+     * 
+     * @return The overclocks.
+     */
+    public Overclock getOverclock()
+    {
+        return industry.getOverclock();
     }
 
     /**
@@ -548,7 +599,7 @@ public final class Colony
     {
         grid.place(footprint, kind);
         breaker.add(footprint);
-        open(footprint);
+        industry.open(footprint);
     }
 
     /**
@@ -560,8 +611,70 @@ public final class Colony
     {
         grid.remove(footprint);
         breaker.forget(footprint);
-        workshops[footprint] = null;
+        reserves.forget(footprint);
+        industry.close(footprint);
         cooldowns[footprint] = 0.0;
+    }
+
+    /**
+     * Get the heat a powered component of the player gives: the one of its current, which follows its square.
+     * 
+     * @param footprint Its footprint.
+     * @return The heat in degrees times cells per second.
+     */
+    double getHeat(int footprint)
+    {
+        final double effort = balance.getEffort(footprint);
+        return grid.getKind(footprint).getHeat() * effort * effort;
+    }
+
+    /**
+     * Note what the thermopile of a footprint gives.
+     * 
+     * @param footprint The footprint.
+     * @param gain The current in milliamperes, 0 without a thermopile that works.
+     */
+    void setGain(int footprint, int gain)
+    {
+        gains[footprint] = gain;
+    }
+
+    /**
+     * Get what an arc of the enemy does at a place, where a powered coil of the player can weaken it.
+     * 
+     * @param x The horizontal place, in cells.
+     * @param y The vertical place, in cells.
+     * @param damage The damage of the arc.
+     * @return The damage done.
+     */
+    int shield(double x, double y, int damage)
+    {
+        return grid.isNear(x, y, ComponentKind.COIL) ? damage - damage / SHIELD : damage;
+    }
+
+    /**
+     * Damage a component of the player with an arc. Where the board is humid, the arc goes on to the other components
+     * of the player in the same water, unless a powered resistor is near.
+     * 
+     * @param struck The footprint of the component.
+     * @param damage The damage.
+     */
+    void strike(int struck, int damage)
+    {
+        final double x = grid.getX(struck);
+        final double y = grid.getY(struck);
+        breaker.hurt(struck, damage);
+        if (grid.isDamp(struck) && !grid.isNear(x, y, ComponentKind.RESISTOR))
+        {
+            for (int i = 0; i < grid.size(); i++)
+            {
+                final boolean near = grid.getFootprint(i).getDistance(x, y) <= SHORT;
+                if (i != struck && near && grid.isDamp(i) && grid.getKind(i) != null)
+                {
+                    breaker.hurt(i, damage / SPREAD);
+                }
+            }
+        }
     }
 
     /**
@@ -588,60 +701,49 @@ public final class Colony
     }
 
     /**
-     * Open the workshop of a footprint, if the player has a Microprocessor there.
-     * 
-     * @param footprint The footprint.
-     */
-    private void open(int footprint)
-    {
-        if (grid.getKind(footprint) == ComponentKind.MICROPROCESSOR)
-        {
-            workshops[footprint] = new Workshop();
-        }
-    }
-
-    /**
-     * Trip a section. Its Microprocessors forget the units they had to make, whose copper is given back, so that they
-     * do not trip it again as soon as they start.
+     * Trip a section, which warms it. Its Microprocessors forget the units they had to make, and its Chipsets what they
+     * researched, whose copper is given back, so that they do not trip it again as soon as they start.
      * 
      * @param section The section.
      */
     private void trip(int section)
     {
-        for (int i = 0; i < workshops.length; i++)
+        for (int i = 0; i < grid.size(); i++)
         {
-            if (workshops[i] != null && grid.getSection(i) == section)
+            if (grid.getSection(i) == section && grid.getKind(i) != null)
             {
-                copper += workshops[i].clear();
+                final Footprint footprint = grid.getFootprint(i);
+                final double heat = TRIP_HEAT * footprint.width() * footprint.height();
+                terrain.getClimate().warm(footprint, 0, heat);
+                copper += industry.clear(i);
             }
         }
         breaker.trip(section);
     }
 
     /**
-     * Check if a footprint holds a Microprocessor of the player that makes a unit: it has one to make, and power.
-     * 
-     * @param footprint The footprint.
-     * @return <code>true</code> if it does.
-     */
-    private boolean isMaking(int footprint)
-    {
-        return workshops[footprint] != null && workshops[footprint].getCount() > 0 && grid.isPowered(footprint);
-    }
-
-    /**
-     * Let the unit a workshop has made come out, or wait while there is no place around it.
+     * Keep the upgrade a workshop has researched, or let the unit it has made come out and wait while there is no place
+     * around it.
      * 
      * @param footprint The footprint of the workshop.
      */
     private void release(int footprint)
     {
-        final Router router = terrain.getRouter();
-        final int cell = router.findExit(grid.getFootprint(footprint), grid);
-        if (cell != Router.NONE)
+        final Workshop workshop = industry.getWorkshop(footprint);
+        if (workshop.getCurrent() instanceof final Upgrade upgrade)
         {
-            add(workshops[footprint].getCurrent(), router.getX(cell), router.getY(cell));
-            workshops[footprint].next();
+            industry.keep(upgrade);
+            workshop.next();
+        }
+        else
+        {
+            final Router router = terrain.getRouter();
+            final int cell = router.findExit(grid.getFootprint(footprint), grid);
+            if (cell != Router.NONE)
+            {
+                add((UnitKind) workshop.getCurrent(), router.getX(cell), router.getY(cell));
+                workshop.next();
+            }
         }
     }
 

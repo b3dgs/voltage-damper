@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.StringTableBuilder;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StringTableLoader;
 import com.b3dgs.voltagedamper.Game;
-import com.b3dgs.voltagedamper.roster.ComponentKind;
-import com.b3dgs.voltagedamper.roster.UnitKind;
+import com.b3dgs.voltagedamper.roster.Buildable;
+import com.b3dgs.voltagedamper.roster.Catalog;
 import com.b3dgs.voltagedamper.view.StrokeFont;
 
 /**
@@ -135,13 +135,10 @@ final class StringsTest
         {
             assertTrue(reference.has(key), key);
         }
-        for (final ComponentKind kind : ComponentKind.values())
+        for (final Buildable kind : Catalog.getAll())
         {
             assertTrue(reference.has(Strings.getPartKey(kind.getPart())), kind.getPart());
-        }
-        for (final UnitKind kind : UnitKind.values())
-        {
-            assertTrue(reference.has(Strings.getPartKey(kind.getPart())), kind.getPart());
+            assertTrue(reference.has(Strings.getRoleKey(kind.getPart())), kind.getPart());
         }
         for (final String language : Strings.LANGUAGES)
         {

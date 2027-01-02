@@ -30,9 +30,11 @@ import java.util.List;
  * @param placements The components in place.
  * @param sources The sources of power.
  * @param units The units in place.
+ * @param ambience Where it is humid and lit.
  */
 public record Board(String name, int width, int height, List<Footprint> footprints, List<Trace> traces,
-                    List<Placement> placements, List<Source> sources, List<UnitStart> units)
+                    List<Placement> placements, List<Source> sources, List<UnitStart> units,
+                    Ambience ambience)
 {
     /**
      * Create the board.
@@ -57,5 +59,23 @@ public record Board(String name, int width, int height, List<Footprint> footprin
         placements = List.copyOf(placements);
         sources = List.copyOf(sources);
         units = List.copyOf(units);
+    }
+
+    /**
+     * Create a dry and dark board.
+     * 
+     * @param name The name, the start of the names of its pictures.
+     * @param width The width in cells.
+     * @param height The height in cells.
+     * @param footprints The footprints.
+     * @param traces The traces.
+     * @param placements The components in place.
+     * @param sources The sources of power.
+     * @param units The units in place.
+     */
+    public Board(String name, int width, int height, List<Footprint> footprints, List<Trace> traces,
+                 List<Placement> placements, List<Source> sources, List<UnitStart> units)
+    {
+        this(name, width, height, footprints, traces, placements, sources, units, Ambience.NONE);
     }
 }

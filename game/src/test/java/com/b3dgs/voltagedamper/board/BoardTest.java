@@ -108,8 +108,8 @@ final class BoardTest
         assertEquals("radio", board.name());
         assertEquals(48, board.width());
         assertEquals(32, board.height());
-        assertEquals(57, board.footprints().size());
-        assertEquals(104, board.traces().size());
+        assertEquals(61, board.footprints().size());
+        assertEquals(96, board.traces().size());
         assertFalse(board.placements().isEmpty());
         assertEquals(List.of("BT1", "J1"), board.sources().stream().map(Source::id).toList());
         assertEquals(6, board.units().size());
@@ -286,6 +286,48 @@ final class BoardTest
                             .anyMatch(twin -> twin.size() == footprint.size() && isTurned(board, footprint, twin)),
                        footprint.toString());
         }
+        assertFalse(board.ambience().humid().isEmpty());
+        assertFalse(board.ambience().lit().isEmpty());
+        checkFair(board, board.ambience().humid());
+        checkFair(board, board.ambience().lit());
+    }
+
+    /**
+     * Check that the zones of a board are at the same places once it is turned by half a turn.
+     * 
+     * @param board The board.
+     * @param zones The zones.
+     */
+    private static void checkFair(Board board, List<Zone> zones)
+    {
+        for (final Zone zone : zones)
+        {
+            final Zone twin = new Zone(board.width() - zone.x(), board.height() - zone.y(), zone.radius());
+
+            assertTrue(zones.contains(twin), zone.toString());
+        }
+    }
+
+    /**
+     * Test that the humid and the lit zones are read, that a file without them has none, and the depth of a place.
+     * 
+     * @throws IOException If the file cannot be written.
+     */
+    @Test
+    void testZones() throws IOException
+    {
+        final String empty = "\"footprints\":[],\"traces\":[],\"parts\":[]";
+        final Ambience read = load(empty + ",\"humid\":[{\"x\":4.5,\"y\":3,\"radius\":2}],"
+                                   + "\"lit\":[{\"x\":1,\"y\":2,\"radius\":1.5}]").ambience();
+        final Zone humid = new Zone(4.5, 3.0, 2.0);
+
+        assertEquals(List.of(humid), read.humid());
+        assertEquals(List.of(new Zone(1.0, 2.0, 1.5)), read.lit());
+        assertEquals(Ambience.NONE, load(empty).ambience());
+        assertEquals(2.0, humid.getDepth(4.5, 3.0), PRECISION);
+        assertEquals(0.0, humid.getDepth(6.5, 3.0), PRECISION);
+        assertEquals(-3.0, humid.getDepth(4.5, 8.0), PRECISION);
+        assertThrows(IllegalArgumentException.class, () -> new Zone(1.0, 1.0, 0.0));
     }
 
     /**

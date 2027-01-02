@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,7 @@ import com.b3dgs.voltagedamper.board.Source;
 import com.b3dgs.voltagedamper.board.Trace;
 import com.b3dgs.voltagedamper.board.UnitStart;
 import com.b3dgs.voltagedamper.power.PowerGrid;
+import com.b3dgs.voltagedamper.roster.Boost;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.roster.UnitKind;
@@ -150,8 +152,16 @@ final class EconomyTest
         assertFalse(colony.isBuildable(FAR, ComponentKind.MICROPROCESSOR));
         assertFalse(colony.isBuildable(CHIP));
         assertFalse(colony.isBuildable(TRANSFORMER));
-        assertEquals(List.<Buildable>of(ComponentKind.RELAY, ComponentKind.FUSE), colony.getChoices(SMALL));
-        assertEquals(List.<Buildable>of(UnitKind.values()), colony.getChoices(MAKER));
+        assertEquals(List.<Buildable>of(ComponentKind.RELAY,
+                                        ComponentKind.FUSE,
+                                        ComponentKind.RESISTOR,
+                                        ComponentKind.THERMISTOR,
+                                        ComponentKind.LED,
+                                        ComponentKind.CRYSTAL),
+                     colony.getChoices(SMALL));
+        final List<Buildable> orders = new ArrayList<>(List.of(UnitKind.values()));
+        orders.add(Boost.OVERCLOCK);
+        assertEquals(orders, colony.getChoices(MAKER));
         assertEquals(List.of(), colony.getChoices(CHIP));
     }
 
