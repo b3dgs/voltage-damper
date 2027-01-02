@@ -24,6 +24,7 @@ import com.b3dgs.voltagedamper.roster.Boost;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.ComponentKind;
 import com.b3dgs.voltagedamper.view.BoardView;
+import com.b3dgs.voltagedamper.view.Hint;
 import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.view.Marks;
 import com.b3dgs.voltagedamper.view.Ring;
@@ -34,14 +35,15 @@ import com.b3dgs.voltagedamper.world.Unit;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * The orders of the player, from each device. With the left button, a finger or the cursor of the gamepad, a press of a
- * unit selects it, with those of its kind around it when it fights, and a press of a footprint opens the ring of what
- * can be ordered there, whose choices are pressed the same way. The right button, a finger elsewhere and the other
- * button of the gamepad order the selected units: to fight the enemy there, to work on the footprint when they have
- * work there, to go to the place otherwise. One action, or the button of the interface, selects all the units that
- * fight. The cursor of the gamepad keeps the view around it, and goes by itself to the unit or the footprint next to it
- * once its stick is released; while the ring is open, the stick chooses in it. One action, or a press of the button of
- * the interface, resets what an overload tripped. Once the match is over, a press plays again.
+ * The orders of the player, from each device. With the left button, a finger or the cursor of the gamepad, a press
+ * of a unit selects it, with those of its kind around it when it fights, a press of a footprint opens the ring of
+ * what can be ordered there, whose choices are pressed the same way, and a press of a chip with copper sends a
+ * Smelter to it. The right button, a finger elsewhere and the other button of the gamepad order the selected units:
+ * to fight the enemy there, to work on the footprint when they have work there, to go to the place otherwise. One
+ * action, or the button of the interface, selects all the units that fight. The cursor of the gamepad keeps the view
+ * around it, and goes by itself to the unit or the footprint next to it once its stick is released; while the ring
+ * is open, the stick chooses in it. One action, or a press of the button of the interface, resets what an overload
+ * tripped. Once the match is over, a press plays again.
  */
 public final class Commander
 {
@@ -435,8 +437,8 @@ public final class Commander
     }
 
     /**
-     * Select the unit at a place, or else open the ring of the footprint there. A place on a footprint is for it, even
-     * with a unit close to it.
+     * Select the unit at a place, or else open the ring of the footprint there, or extract its copper. A place on a
+     * footprint is for it, even with a unit close to it.
      * 
      * @param x The place, horizontally, in cells.
      * @param y The place, vertically, in cells.
@@ -466,14 +468,44 @@ public final class Commander
     }
 
     /**
-     * Open the ring of a footprint.
+     * Open the ring of a footprint, or send a Smelter to its copper.
      * 
      * @param footprint The footprint, {@link PowerGrid#NONE} for none.
      * @return <code>true</code> if there is something to order there.
      */
     private boolean open(int footprint)
     {
-        return footprint != PowerGrid.NONE && ring.open(world, footprint);
+        boolean opened = footprint != PowerGrid.NONE;
+        if (opened && world.getDeposit(footprint) > 0)
+        {
+            extract(footprint);
+        }
+        else if (opened)
+        {
+            opened = ring.open(world, footprint);
+        }
+        return opened;
+    }
+
+    /**
+     * Send a Smelter to the copper of a footprint, the selected one or else the nearest one without work, and select
+     * it. When none goes, tell why.
+     * 
+     * @param footprint The footprint.
+     */
+    private void extract(int footprint)
+    {
+        final int smelter = player.extract(marks.getSelected(), footprint);
+        if (smelter == World.NONE)
+        {
+            marks.refuse(player.getGrid().getX(footprint), player.getGrid().getY(footprint));
+            marks.tell(player.isMinable(footprint) ? Hint.SMELTER : Hint.FIELD, footprint);
+        }
+        else
+        {
+            marks.hush();
+            marks.select(smelter);
+        }
     }
 
     /**
@@ -643,7 +675,8 @@ public final class Commander
         final int unit = marks.getSelected();
         final boolean works = unit != World.NONE && player.hasWork(unit, footprint);
         final boolean fights = marks.getSelection().hasFighter(world) && world.isStanding(footprint, Side.OPPONENT);
-        return works || fights || player.isBuildable(footprint) || player.getWorkshop(footprint) != null;
+        final boolean holds = world.getDeposit(footprint) > 0 || player.getWorkshop(footprint) != null;
+        return works || fights || holds || player.isBuildable(footprint);
     }
 
     /**

@@ -91,7 +91,7 @@ final class Labor
         }
         else if (unit.beat(stepSeconds, World.EXTRACT_TIME))
         {
-            colony.earn(terrain.extract(target, World.EXTRACTED));
+            colony.collect(terrain.extract(target, World.EXTRACTED));
         }
     }
 

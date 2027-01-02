@@ -28,6 +28,8 @@ final class OrderPainter
 {
     /** The counters. */
     private final Counters counters;
+    /** The painter of the hints. */
+    private final HintPainter hints;
     /** The painter of the ring. */
     private final RingPainter ring;
     /** The painter of the button that resets. */
@@ -49,13 +51,15 @@ final class OrderPainter
         super();
         final int lit = Theme.opaque(theme.display());
         counters = new Counters(world, textures, strings, lit);
+        hints = new HintPainter(world, textures, strings);
         ring = new RingPainter(world, textures, strings, theme);
         reset = new ResetPainter(world, textures, strings, button, lit);
         outcome = new OutcomePainter(world, textures, strings);
     }
 
     /**
-     * Add the counters, the button, the ring and the end of the match to the commands, which have no viewport.
+     * Add the counters, the button, the hints, the ring and the end of the match to the commands, which have no
+     * viewport.
      * 
      * @param commands The commands of the frame.
      * @param view The view, for the size of the frame.
@@ -66,6 +70,7 @@ final class OrderPainter
     {
         counters.render(commands, view, marks);
         reset.render(commands, time);
+        hints.render(commands, view, marks);
         ring.render(commands, view, marks.getRing());
         outcome.render(commands, view);
     }

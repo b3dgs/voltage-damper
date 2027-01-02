@@ -37,6 +37,8 @@ final class Router
     static final int NONE = -1;
     /** The center of a cell. */
     static final double CENTER = 0.5;
+    /** What a cell out of the field adds to its way, more than any way is long. */
+    private static final double DARK = 1.0E9;
 
     /** The ground. */
     private final Ground ground;
@@ -150,9 +152,10 @@ final class Router
      * @param wide Half of its width, in cells.
      * @param high Half of its height, in cells.
      * @param range The distance, in cells.
+     * @param grid The grid whose field holds the cell if it can, <code>null</code> for a cell anywhere.
      * @return The cell, row after row, {@link #NONE} if none.
      */
-    int findWithin(Unit unit, double x, double y, double wide, double high, double range)
+    int findWithin(Unit unit, double x, double y, double wide, double high, double range, PowerGrid grid)
     {
         reach(unit);
         int nearest = NONE;
@@ -166,11 +169,15 @@ final class Router
                 final double dx = Math.max(0.0, Math.abs(cellX + CENTER - x) - wide);
                 final double dy = Math.max(0.0, Math.abs(cellY + CENTER - y) - high);
                 final boolean within = dx * dx + dy * dy <= range * range;
-                if (within && isFree(cellX, cellY) && reached.isReached(cellX, cellY)
-                    && reached.getCost(cellX, cellY) < best)
+                if (within && isFree(cellX, cellY) && reached.isReached(cellX, cellY))
                 {
-                    best = reached.getCost(cellX, cellY);
-                    nearest = cellY * ground.getWidth() + cellX;
+                    final boolean dark = grid != null && !grid.isInField(cellX + CENTER, cellY + CENTER);
+                    final double cost = reached.getCost(cellX, cellY) + (dark ? DARK : 0.0);
+                    if (cost < best)
+                    {
+                        best = cost;
+                        nearest = cellY * ground.getWidth() + cellX;
+                    }
                 }
             }
         }
@@ -201,6 +208,25 @@ final class Router
             }
         }
         return nearest;
+    }
+
+    /**
+     * Check if a unit can stand along a footprint in a field of power, the other units left aside.
+     * 
+     * @param footprint The footprint.
+     * @param grid The grid of power.
+     * @return <code>true</code> if it can.
+     */
+    boolean isCovered(Footprint footprint, PowerGrid grid)
+    {
+        boolean covered = false;
+        for (int i = 0; i < getAround(footprint) && !covered; i++)
+        {
+            final int cellX = getAroundX(footprint, i);
+            final int cellY = getAroundY(footprint, i);
+            covered = ground.isPassable(cellX, cellY) && grid.isInField(cellX + CENTER, cellY + CENTER);
+        }
+        return covered;
     }
 
     /**

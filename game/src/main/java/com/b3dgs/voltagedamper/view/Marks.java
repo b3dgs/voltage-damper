@@ -28,6 +28,9 @@ public final class Marks
     /** Time a refused order shows, in seconds. */
     public static final double REFUSAL_TIME = 0.6;
 
+    /** Time a hint shows, in seconds. */
+    public static final double HINT_TIME = 4.0;
+
     /** What can be ordered on a footprint. */
     private final Ring ring = new Ring();
     /** The selected units. */
@@ -46,6 +49,12 @@ public final class Marks
     private double refusedY;
     /** What is left of the time the missing copper shows, in seconds. */
     private double shortage;
+    /** What is left of the time of the hint, in seconds. */
+    private double hinting;
+    /** What the interface tells the player, <code>null</code> for nothing. */
+    private Hint hint;
+    /** The footprint the hint is about. */
+    private int hinted;
 
     /**
      * Create the marks: no unit selected, no cursor.
@@ -64,6 +73,7 @@ public final class Marks
     {
         refusal = Math.max(0.0, refusal - stepSeconds);
         shortage = Math.max(0.0, shortage - stepSeconds);
+        hinting = Math.max(0.0, hinting - stepSeconds);
     }
 
     /**
@@ -99,6 +109,47 @@ public final class Marks
     public void lack()
     {
         shortage = REFUSAL_TIME;
+    }
+
+    /**
+     * Tell the player something about a footprint.
+     * 
+     * @param told What to tell.
+     * @param footprint The footprint.
+     */
+    public void tell(Hint told, int footprint)
+    {
+        hint = told;
+        hinted = footprint;
+        hinting = HINT_TIME;
+    }
+
+    /**
+     * Tell the player nothing any more.
+     */
+    public void hush()
+    {
+        hinting = 0.0;
+    }
+
+    /**
+     * Get what the interface tells the player.
+     * 
+     * @return The hint, <code>null</code> for none.
+     */
+    public Hint getHint()
+    {
+        return hinting > 0.0 ? hint : null;
+    }
+
+    /**
+     * Get the footprint the hint is about.
+     * 
+     * @return The footprint.
+     */
+    public int getHinted()
+    {
+        return hinted;
     }
 
     /**
