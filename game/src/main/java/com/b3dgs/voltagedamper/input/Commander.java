@@ -94,6 +94,8 @@ public final class Commander
     private double ended;
     /** <code>true</code> once the player asked to play again. */
     private boolean again;
+    /** <code>true</code> once the player cancelled with nothing to cancel, not taken yet. */
+    private boolean leaving;
     /** The last place of the pointer, horizontally. */
     private double lastX;
     /** The last place of the pointer, vertically. */
@@ -156,6 +158,18 @@ public final class Commander
     }
 
     /**
+     * Take the cancel that had nothing to close nor to release since the last call: it asks for the pause.
+     * 
+     * @return <code>true</code> if there was one.
+     */
+    public boolean takeLeave()
+    {
+        final boolean taken = leaving;
+        leaving = false;
+        return taken;
+    }
+
+    /**
      * Wait for a press once the match is over.
      * 
      * @param stepSeconds The duration of the step, in seconds.
@@ -170,6 +184,7 @@ public final class Commander
         final boolean pressed = gesture.wasTapped()
                                 || input.wasPressed(Controls.CURSOR_SELECT)
                                 || input.wasPressed(Controls.RESET);
+        leaving |= input.wasPressed(Controls.CANCEL);
         again |= pressed && ended >= END_TIME;
     }
 
@@ -335,13 +350,17 @@ public final class Commander
     }
 
     /**
-     * Close the ring, or select no unit when it is closed.
+     * Close the ring, or select no unit when it is closed, or else ask for the pause.
      */
     private void cancel()
     {
         if (ring.isOpen())
         {
             ring.close();
+        }
+        else if (marks.getSelected() == World.NONE)
+        {
+            leaving = true;
         }
         else
         {
@@ -407,7 +426,7 @@ public final class Commander
     }
 
     /**
-     * Press a button of the interface. The one of the themes is for the controls of the view.
+     * Press a button of the interface. The one of the menu is for the controls.
      * 
      * @param pressed The button.
      */
@@ -447,8 +466,8 @@ public final class Commander
 
     /**
      * Give the order of a click of the left button, or of a tap of a finger. The finger is known by leaving the frame
-     * once lifted: where there is nothing to press it orders the selected unit, and the mouse selects none. A press out
-     * of the open ring closes it, and orders nothing.
+     * once lifted: where there is nothing to press it orders the selected unit, and the mouse selects none. A press
+     * out of the open ring closes it, and orders nothing.
      * 
      * @param x The place, horizontally, in cells.
      * @param y The place, vertically, in cells.
@@ -537,6 +556,7 @@ public final class Commander
         else
         {
             marks.hush();
+            marks.obey();
             marks.select(smelter);
         }
     }
@@ -569,16 +589,17 @@ public final class Commander
         {
             ordered = player.make(footprint, wanted);
         }
-        if (!ordered)
+        if (ordered)
         {
-            if (player.getCopper() < wanted.getCost())
-            {
-                marks.lack();
-            }
-            else
-            {
-                marks.refuse(player.getGrid().getX(footprint), player.getGrid().getY(footprint));
-            }
+            marks.obey();
+        }
+        else if (player.getCopper() < wanted.getCost())
+        {
+            marks.lack();
+        }
+        else
+        {
+            marks.refuse(player.getGrid().getX(footprint), player.getGrid().getY(footprint));
         }
     }
 
@@ -602,7 +623,11 @@ public final class Commander
             {
                 obeyed |= order(selection.get(i), target, x, y);
             }
-            if (!obeyed)
+            if (obeyed)
+            {
+                marks.obey();
+            }
+            else
             {
                 marks.refuse(x, y);
             }

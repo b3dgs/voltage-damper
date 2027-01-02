@@ -19,9 +19,11 @@ package com.b3dgs.voltagedamper.world;
 import java.util.Arrays;
 
 import com.b3dgs.voltagedamper.board.Side;
+import com.b3dgs.voltagedamper.roster.Weapon;
 
 /**
- * The last arcs of the fights and the last bursts of what was lost, for those who draw them. They change nothing in the
+ * The last arcs of the fights and the last bursts of what was lost, for those who draw them and play
+ * their sounds. They change nothing in the
  * match. When there are too many, a new one takes the place of the oldest.
  */
 public final class Effects
@@ -43,8 +45,21 @@ public final class Effects
     private final double[] times = new double[CAPACITY];
     /** The player who made each arc, or who lost what bursts. */
     private final Side[] sides = new Side[CAPACITY];
-    /** The rank of the next effect. */
-    private int next;
+    /** What made each arc, <code>null</code> for a burst. */
+    private final Weapon[] weapons = new Weapon[CAPACITY];
+    /** The effects since the start of the match. */
+    private long count;
+
+    /**
+     * Get the rank of an effect by its order since the start of the match.
+     * 
+     * @param order Its order, from 0, one of the last {@link #CAPACITY} ones.
+     * @return Its rank.
+     */
+    public static int getRank(long order)
+    {
+        return (int) (order % CAPACITY);
+    }
 
     /**
      * Create the effects, none yet.
@@ -72,15 +87,16 @@ public final class Effects
      * Show an arc.
      * 
      * @param side The player who makes it.
+     * @param weapon What makes it.
      * @param fromX Its start, horizontally, in cells.
      * @param fromY Its start, vertically, in cells.
      * @param toX Its end, horizontally, in cells.
      * @param toY Its end, vertically, in cells.
      */
-    void arc(Side side, double fromX, double fromY, double toX, double toY)
+    void arc(Side side, Weapon weapon, double fromX, double fromY, double toX, double toY)
     {
-        add(side, ARC_TIME, 0.0);
-        place(fromX, fromY, toX, toY);
+        final int effect = add(side, weapon, ARC_TIME, 0.0);
+        place(effect, fromX, fromY, toX, toY);
     }
 
     /**
@@ -93,40 +109,67 @@ public final class Effects
      */
     void burst(Side side, double x, double y, double size)
     {
-        add(side, BURST_TIME, size);
-        place(x, y, x, y);
+        final int effect = add(side, null, BURST_TIME, size);
+        place(effect, x, y, x, y);
     }
 
     /**
      * Add an effect, without its places.
      * 
      * @param side The player.
+     * @param weapon What makes it, <code>null</code> for a burst.
      * @param time The time it shows, in seconds.
      * @param size Its size, in cells.
+     * @return Its rank.
      */
-    private void add(Side side, double time, double size)
+    private int add(Side side, Weapon weapon, double time, double size)
     {
-        next = (next + 1) % CAPACITY;
+        final int next = getRank(count);
+        count++;
+        weapons[next] = weapon;
         sides[next] = side;
         times[next] = time;
         sizes[next] = size;
+        return next;
     }
 
     /**
-     * Set the places of the last effect.
+     * Set the places of an effect.
      * 
+     * @param effect Its rank.
      * @param fromX Its start, horizontally, in cells.
      * @param fromY Its start, vertically, in cells.
      * @param toX Its end, horizontally, in cells.
      * @param toY Its end, vertically, in cells.
      */
-    private void place(double fromX, double fromY, double toX, double toY)
+    private void place(int effect, double fromX, double fromY, double toX, double toY)
     {
-        final int first = next * VALUES;
+        final int first = effect * VALUES;
         places[first] = fromX;
         places[first + 1] = fromY;
         places[first + 2] = toX;
         places[first + VALUES - 1] = toY;
+    }
+
+    /**
+     * Get the number of effects since the start of the match.
+     * 
+     * @return The count.
+     */
+    public long getCount()
+    {
+        return count;
+    }
+
+    /**
+     * Get what made an arc.
+     * 
+     * @param effect Its rank.
+     * @return What it is, <code>null</code> for a burst.
+     */
+    public Weapon getWeapon(int effect)
+    {
+        return weapons[effect];
     }
 
     /**

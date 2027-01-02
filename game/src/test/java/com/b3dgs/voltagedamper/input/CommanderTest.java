@@ -99,7 +99,7 @@ final class CommanderTest
     /** The view, on a frame of 1280 by 720. */
     private final BoardView view = new BoardView(board.width(), board.height());
     /** The interface, which needs no picture to place its map. */
-    private final Hud hud = new Hud(board, world, null, null, THEME, THEME);
+    private final Hud hud = new Hud(board, world, null, null, THEME);
     /** The controls of the view. */
     private final Controls controls = new Controls(resources);
     /** The state of the actions. */
@@ -204,8 +204,8 @@ final class CommanderTest
     }
 
     /**
-     * Test the mouse: the left button selects a unit, opens the ring of a footprint and selects nothing on the bare board, the
-     * right one orders.
+     * Test the mouse: the left button selects a unit, opens the ring of a footprint and selects nothing on the bare
+     * board, the right one orders.
      */
     @Test
     void testMouse()
@@ -403,10 +403,12 @@ final class CommanderTest
         assertEquals(SMELTER, marks.getSelected());
         assertEquals(chip, world.getUnit(SMELTER).getTarget());
         assertNull(marks.getHint());
+        assertEquals(1, marks.getOrders());
 
         click(PointerButton.LEFT, CHIP_X, CHIP_Y);
 
         assertEquals(Hint.SMELTER, marks.getHint());
+        assertEquals(1, marks.getOrders());
         assertEquals(chip, marks.getHinted());
         assertEquals(chip, world.getUnit(SMELTER).getTarget());
 
@@ -474,10 +476,10 @@ final class CommanderTest
     }
 
     /**
-     * Test that a tap on the button of the themes is no order for the selected unit.
+     * Test that a tap on the button of the menu is no order for the selected unit.
      */
     @Test
-    void testThemeButton()
+    void testMenuButton()
     {
         tap(unit.getX() + 0.2, unit.getY());
 
@@ -499,6 +501,31 @@ final class CommanderTest
     }
 
     /**
+     * Test that a cancel closes the ring, then selects nothing, then asks for the pause, once.
+     */
+    @Test
+    void testCancelThenPause()
+    {
+        marks.select(0);
+        assertTrue(ring.open(world, colony.getGrid().find(FREE_X, FREE_Y, 0.0)));
+        press(Key.ESCAPE);
+
+        assertFalse(ring.isOpen());
+        assertEquals(0, marks.getSelected());
+        assertFalse(commander.takeLeave());
+
+        press(Key.ESCAPE);
+
+        assertEquals(World.NONE, marks.getSelected());
+        assertFalse(commander.takeLeave());
+
+        press(Key.ESCAPE);
+
+        assertTrue(commander.takeLeave());
+        assertFalse(commander.takeLeave());
+    }
+
+    /**
      * Press a choice of the open ring with the left button of the mouse.
      * 
      * @param choice The rank of the choice.
@@ -513,7 +540,8 @@ final class CommanderTest
     }
 
     /**
-     * Test the building with the mouse: a press of a footprint, then of a choice, sends a Solderer without selecting it.
+     * Test the building with the mouse: a press of a footprint, then of a choice, sends a Solderer without selecting
+     * it.
      */
     @Test
     void testBuildWithMouse()
@@ -820,8 +848,8 @@ final class CommanderTest
     }
 
     /**
-     * Test that the key, the button of the gamepad and the button of the interface select all the units that fight, and
-     * that an order on an enemy sends them to attack it.
+     * Test that the key, the button of the gamepad and the button of the interface select all the units that fight,
+     * and that an order on an enemy sends them to attack it.
      */
     @Test
     void testArmy()
@@ -848,7 +876,7 @@ final class CommanderTest
 
         orders.getMarks().select(World.NONE);
         assertTrue(hud.isOnArmyButton(340.0, 684.0));
-        assertFalse(hud.isOnThemeButton(340.0, 684.0));
+        assertFalse(hud.isOnMenuButton(340.0, 684.0));
         click(orders, PointerButton.LEFT, view.toCellX(340.0), view.toCellY(684.0));
 
         assertEquals(2, selection.size());
@@ -932,8 +960,8 @@ final class CommanderTest
     }
 
     /**
-     * Test the tip of a button under the mouse: it shows after a while, with the key of the keyboard, and hides once the
-     * pointer leaves the button or the frame. A pointer that drags the board over it shows none.
+     * Test the tip of a button under the mouse: it shows after a while, with the key of the keyboard, and hides once
+     * the pointer leaves the button or the frame. A pointer that drags the board over it shows none.
      */
     @Test
     void testTipWithMouse()
@@ -956,8 +984,8 @@ final class CommanderTest
 
         step(Game.RATE);
 
-        assertEquals(HudButton.THEME, tip.getShown());
-        assertEquals("T", tip.getKey());
+        assertEquals(HudButton.MENU, tip.getShown());
+        assertEquals("P", tip.getKey());
 
         input.setPointer(0, 286.0, 684.0, false);
         step(1);
@@ -974,8 +1002,8 @@ final class CommanderTest
     }
 
     /**
-     * Test the tip of a button with a finger: a tap presses the button without tip, a finger that holds it shows the tip
-     * without key and presses nothing once lifted, whatever the time it is lifted at.
+     * Test the tip of a button with a finger: a tap presses the button without tip, a finger that holds it shows the
+     * tip without key and presses nothing once lifted, whatever the time it is lifted at.
      */
     @Test
     void testTipWithFinger()
@@ -1031,7 +1059,7 @@ final class CommanderTest
 
         assertEquals(HudButton.ARMY, tip.getShown());
         assertEquals("LB", tip.getKey());
-        assertEquals("BACK", tip.getPadKey(HudButton.THEME));
+        assertEquals("START", tip.getPadKey(HudButton.MENU));
 
         input.release(GamepadButton.LEFT_SHOULDER);
         input.press(Key.SPACE);
@@ -1041,7 +1069,8 @@ final class CommanderTest
     }
 
     /**
-     * Test that a finger that holds a choice of the ring makes it the current one, whose tip shows, and orders nothing.
+     * Test that a finger that holds a choice of the ring makes it the current one, whose tip shows, and orders
+     * nothing.
      */
     @Test
     void testHeldChoice()

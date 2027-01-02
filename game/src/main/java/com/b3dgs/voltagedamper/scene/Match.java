@@ -26,8 +26,8 @@ import com.b3dgs.voltagedamper.view.Hud;
 import com.b3dgs.voltagedamper.world.World;
 
 /**
- * A match and those who play it: the player by its orders, the computer by its own. Another match is another object, so
- * that nothing of one is kept in the next.
+ * A match and those who play it: the player by its orders, the computer by its own. Another match is another object,
+ * so that nothing of one is kept in the next.
  */
 final class Match
 {
@@ -37,6 +37,8 @@ final class Match
     private final Commander commander;
     /** The computer that plays the other side. */
     private final Opponent opponent;
+    /** The computer that plays the side of the player, <code>null</code> when the player does. */
+    private final Opponent stand;
 
     /**
      * Create the match at its start.
@@ -44,15 +46,15 @@ final class Match
      * @param board The board.
      * @param input The state of the actions of the player.
      * @param seed The seed of the chances.
-     * @param automatic <code>true</code> if the Smelters of the player find copper by themselves.
+     * @param played <code>true</code> if the player plays, <code>false</code> for two computers.
      */
-    Match(Board board, InputState input, long seed, boolean automatic)
+    Match(Board board, InputState input, long seed, boolean played)
     {
         super();
         world = new World(board, seed);
-        world.getProspector(Side.PLAYER).setAutomatic(automatic);
         commander = new Commander(input, world);
         opponent = new Opponent(world, Side.OPPONENT);
+        stand = played ? null : new Opponent(world, Side.PLAYER);
     }
 
     /**
@@ -68,12 +70,16 @@ final class Match
     }
 
     /**
-     * Advance by one fixed step: the computer gives its orders, then the match goes on.
+     * Advance by one fixed step: each computer gives its orders, then the match goes on.
      * 
      * @param stepSeconds The duration of the step, in seconds.
      */
     void update(double stepSeconds)
     {
+        if (stand != null)
+        {
+            stand.update(stepSeconds);
+        }
         opponent.update(stepSeconds);
         world.update(stepSeconds);
     }

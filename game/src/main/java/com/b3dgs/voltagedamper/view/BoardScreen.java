@@ -46,6 +46,8 @@ public final class BoardScreen implements AutoCloseable
     private final Hud hud;
     /** The painter of what the player spends and orders. */
     private final OrderPainter orders;
+    /** What draws the menus. */
+    private final MenuPanel panel;
 
     /**
      * Load the pictures of a board. A failure releases what was loaded.
@@ -55,12 +57,11 @@ public final class BoardScreen implements AutoCloseable
      * @param board The board.
      * @param world The match played on it.
      * @param theme The theme of its colors.
-     * @param next The theme the interface offers to change to.
      * @param strings The texts.
      * @throws com.b3dgs.lionengine.DefinitionException If a file is invalid.
      * @throws com.b3dgs.lionengine.resources.ResourceException If a file cannot be read.
      */
-    public BoardScreen(Resources resources, TextureStore store, Board board, World world, Theme theme, Theme next,
+    public BoardScreen(Resources resources, TextureStore store, Board board, World world, Theme theme,
                        StringTable strings)
     {
         super();
@@ -69,8 +70,9 @@ public final class BoardScreen implements AutoCloseable
         field = new FieldPainter(board, world, store, textures.getShapes());
         units = new UnitPainter(world, textures, textures.getShapes());
         sites = new SitePainter(world, textures, strings, theme);
-        hud = new Hud(board, world, textures, textures.getShapes(), theme, next);
+        hud = new Hud(board, world, textures, textures.getShapes(), theme);
         orders = new OrderPainter(world, textures, strings, hud, theme);
+        panel = MenuPanel.create(textures, theme);
     }
 
     /**
@@ -84,7 +86,17 @@ public final class BoardScreen implements AutoCloseable
     }
 
     /**
-     * Add the board and the interface to the commands.
+     * Get what draws the menus.
+     * 
+     * @return What draws them, until the pictures are released.
+     */
+    public MenuPanel getPanel()
+    {
+        return panel;
+    }
+
+    /**
+     * Add the board to the commands, then the interface.
      * 
      * @param commands The commands of the frame.
      * @param view The view.
@@ -92,13 +104,15 @@ public final class BoardScreen implements AutoCloseable
      * @param marks What the player points at.
      * @param shaders The shaders of the game.
      * @param time The simulated time, in seconds.
+     * @param played <code>true</code> if the player plays the match, <code>false</code> for the board alone.
      */
     public void render(CommandBuffer commands,
                        BoardView view,
                        Pulses pulses,
                        Marks marks,
                        Shaders shaders,
-                       double time)
+                       double time,
+                       boolean played)
     {
         commands.setViewport(view.getViewport());
         painter.render(commands, view, pulses, shaders, time);
@@ -107,8 +121,11 @@ public final class BoardScreen implements AutoCloseable
         field.render(commands, view, time);
         shaders.bloom(commands, BoardPainter.LAYER_GLOW);
         commands.resetViewport();
-        hud.render(commands, view);
-        orders.render(commands, view, marks, time);
+        if (played)
+        {
+            hud.render(commands, view);
+            orders.render(commands, view, marks, time);
+        }
     }
 
     /**

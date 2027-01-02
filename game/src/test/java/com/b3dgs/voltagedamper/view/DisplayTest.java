@@ -165,8 +165,8 @@ final class DisplayTest
     }
 
     /**
-     * Test the segments that are lit, two lines each and the point one: no zero in front, but the one before the point,
-     * and the largest number the digits can show instead of a wrong one.
+     * Test the segments that are lit, two lines each and the point one: no zero in front, but the one before the
+     * point, and the largest number the digits can show instead of a wrong one.
      * 
      * @param value The number.
      * @param digits The count of its digits.
@@ -266,7 +266,7 @@ final class DisplayTest
                 {
                     final TipText text = TipText.of(strings, button);
 
-                    assertTrue(painter.getWidth(text, "BACK", strings.get(Strings.DARK)) <= TIP, language + text);
+                    assertTrue(painter.getWidth(text, "START", strings.get(Strings.DARK)) <= TIP, language + text);
                     assertTrue(painter.getWidth(text, null, strings.get(Strings.UNARMED)) <= TIP, language + text);
                 }
                 for (final Buildable kind : Catalog.getAll())

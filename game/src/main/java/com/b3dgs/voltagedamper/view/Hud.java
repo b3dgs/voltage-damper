@@ -50,13 +50,13 @@ public final class Hud
     private static final int SEGMENTS = 20;
     /** Length of the marks of the default zoom on each side of the gauge, in reference pixels. */
     private static final double MARK = 4.0;
-    /** Color of the metal of the key of the themes. */
-    private static final int METAL = 0xFF9A9EA6;
-    /** Side of the light of the key of the themes, as a share of the one of the key. */
-    private static final double LIGHT = 0.3;
+    /** The bars of the button of the menu. */
+    private static final int BARS = 3;
+    /** Width of these bars, as a share of the side of the button. */
+    private static final double BAR = 0.5;
     /** Color of the frame of the view on the map. */
     private static final int FRAME = 0xFFFFFFFF;
-    /** Side of the button of the themes, in reference pixels: what a finger needs. */
+    /** Side of the button of the menu, in reference pixels: what a finger needs. */
     private static final double BUTTON = 44.0;
     /** Width of the button of the Smelters, the picture then the mode, in reference pixels. */
     static final double WIDE_BUTTON = 120.0;
@@ -75,15 +75,13 @@ public final class Hud
     private final Shapes shapes;
     /** The color of the lit segments. */
     private final int lit;
-    /** The theme the button changes to. */
-    private final Theme next;
     /** The painter of the displays. */
     private final Display display;
     /** The place of the button of the reset. */
     private final ResetButton reset = new ResetButton();
-    /** The left of the button of the themes on the frame, in pixels. */
+    /** The left of the button of the menu on the frame, in pixels. */
     private double buttonX;
-    /** The top of the button of the themes on the frame, in pixels. */
+    /** The top of the button of the menu on the frame, in pixels. */
     private double buttonY;
     /** Pixels of the frame per reference pixel. */
     private double unit = 1.0;
@@ -104,9 +102,8 @@ public final class Hud
      * @param textures Its textures.
      * @param shapes The shapes, closed by their owner.
      * @param theme The theme of the colors.
-     * @param next The theme the button changes to.
      */
-    public Hud(Board board, World world, BoardTextures textures, Shapes shapes, Theme theme, Theme next)
+    public Hud(Board board, World world, BoardTextures textures, Shapes shapes, Theme theme)
     {
         super();
         this.board = board;
@@ -115,7 +112,6 @@ public final class Hud
         this.shapes = shapes;
         display = new Display(textures, shapes, LAYER);
         lit = Theme.opaque(theme.display());
-        this.next = next;
         resize(REFERENCE_WIDTH, BoardView.REFERENCE_HEIGHT);
     }
 
@@ -151,13 +147,13 @@ public final class Hud
     }
 
     /**
-     * Check if a point of the frame is on the button that changes the theme.
+     * Check if a point of the frame is on the button that opens the menu.
      * 
      * @param frameX The point, horizontally.
      * @param frameY The point, vertically.
      * @return <code>true</code> if it is on the button.
      */
-    public boolean isOnThemeButton(double frameX, double frameY)
+    public boolean isOnMenuButton(double frameX, double frameY)
     {
         final double side = BUTTON * unit;
         return frameX >= buttonX && frameX < buttonX + side && frameY >= buttonY && frameY < buttonY + side;
@@ -172,7 +168,7 @@ public final class Hud
      */
     public boolean isOnArmyButton(double frameX, double frameY)
     {
-        return isOnThemeButton(frameX - (BUTTON + EDGE) * unit, frameY);
+        return isOnMenuButton(frameX - (BUTTON + EDGE) * unit, frameY);
     }
 
     /**
@@ -211,9 +207,9 @@ public final class Hud
     public HudButton findButton(double frameX, double frameY)
     {
         final HudButton found;
-        if (isOnThemeButton(frameX, frameY))
+        if (isOnMenuButton(frameX, frameY))
         {
-            found = HudButton.THEME;
+            found = HudButton.MENU;
         }
         else if (isOnArmyButton(frameX, frameY))
         {
@@ -251,7 +247,7 @@ public final class Hud
     {
         return switch (button)
         {
-            case THEME -> buttonX;
+            case MENU -> buttonX;
             case ARMY -> buttonX + (BUTTON + EDGE) * unit;
             case SMELTERS -> buttonX + 2.0 * (BUTTON + EDGE) * unit;
             case RESET -> reset.getX();
@@ -270,7 +266,7 @@ public final class Hud
         {
             case RESET -> reset.getWidth();
             case SMELTERS -> WIDE_BUTTON * unit;
-            case THEME, ARMY -> BUTTON * unit;
+            case MENU, ARMY -> BUTTON * unit;
         };
     }
 
@@ -369,7 +365,7 @@ public final class Hud
               .width((float) (LINE * unit))
               .rectangle(commands, (float) left, (float) top, (float) (right - left), (float) (bottom - top));
         renderGauge(commands, view);
-        renderKey(commands);
+        renderMenu(commands);
         renderUnit(commands, HudButton.ARMY, UnitKind.STATIC);
         renderUnit(commands, HudButton.SMELTERS, UnitKind.SMELTER);
     }
@@ -475,21 +471,22 @@ public final class Hud
     }
 
     /**
-     * Add the key of the themes: a small board with its light, in the colors of the next theme.
+     * Add the button that opens the menu: three bars of light.
      * 
      * @param commands The commands of the frame.
      */
-    private void renderKey(CommandBuffer commands)
+    private void renderMenu(CommandBuffer commands)
     {
-        final double pad = PADDING * unit;
         final double button = BUTTON * unit;
-        final double inner = button - 2.0 * (pad + pad);
-        final double light = inner * LIGHT;
-        final double place = (button - light) / 2.0;
+        final double wide = button * BAR;
+        final double step = wide / BARS;
+        final double high = step / 2.0;
+        final double left = buttonX + (button - wide) / 2.0;
+        final double top = buttonY + (button - (BARS - 1) * step - high) / 2.0;
         display.renderCase(commands, buttonX, buttonY, button, button, unit);
-        display.fill(commands, METAL, buttonX + pad, buttonY + pad, button - 2.0 * pad, button - 2.0 * pad);
-        display.fill(commands, Theme.opaque(next.mask()), buttonX + pad + pad, buttonY + pad + pad, inner, inner);
-        final int color = Theme.opaque(next.display());
-        display.renderLight(commands, buttonX + place, buttonY + place, light, light, color, true);
+        for (int i = 0; i < BARS; i++)
+        {
+            display.renderLight(commands, left, top + i * step, wide, high, lit, true);
+        }
     }
 }

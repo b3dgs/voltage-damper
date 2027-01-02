@@ -22,8 +22,8 @@ package com.b3dgs.voltagedamper.view;
  */
 public enum HudButton
 {
-    /** Changes the theme of the colors. */
-    THEME("theme"),
+    /** Stops the match and opens its menu. */
+    MENU("menu"),
     /** Selects all the units that fight. */
     ARMY("army"),
     /** Changes the mode of the Smelters, automatic or manual. */

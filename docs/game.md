@@ -2,22 +2,24 @@
 
 ## REQ-01 Initial scene
 
-The first playable frame shows the board `radio` under its zooming view, lit, with pulses of current running on its
-traces, the field of power of each player, two Solderers and a Smelter on each side, and the interface over it: the two counters
-of copper and current, the map of the board with the components and the units of both sides and the frame of the view, the gauge
-of the zoom, the button of the themes of colors, the one that selects the army and the one of the mode of the Smelters. The player selects units, orders them, builds
-components, extracts copper, makes units and fights: see
+The first frame shows the title: the name of the game and its menu over a lit board where two computers play against each
+other, the view going over it slowly. See [Menus and settings](#menus-and-settings). A match then shows the board under its
+zooming view, with pulses of current running on its traces, the field of power of each player, two Solderers and a Smelter on
+each side, and the interface over it: the two counters of copper and current, the map of the board with the components and
+the units of both sides and the frame of the view, the gauge of the zoom, the button of the menu, the one that selects
+the army and the one of the mode of the Smelters. The player selects units, orders them, builds components, extracts copper, makes units and fights: see
 [No power, no control](#no-power-no-control), [Copper, building and current](#copper-building-and-current),
 [Overload, fuses and reset](#overload-fuses-and-reset) and [Combat](#combat). The other side is played by the
-[computer](#computer-opponent). The match ends with the last Transformer of a player. There is no sound yet. The operating system controls exit.
+[computer](#computer-opponent). The match ends with the last Transformer of a player. All of it is heard: see
+[Music and sounds](#music-and-sounds). On desktop the title has a row that quits; elsewhere the system controls exit.
 Desktop covers the primary display at its current mode. Android, in landscape, fills the
 activity window, hides system bars and resumes after backgrounding. iOS fills its
 window, in landscape, and resumes the same way. A web page is filled by the frame.
 The game never requests a video mode switch. The desktop window title is the
 localized game title. The state lives in
 [FirstScene](../game/src/main/java/com/b3dgs/voltagedamper/scene/FirstScene.java): it counts
-the update steps and the simulated seconds, advances the pulses, the view and the match, draws them, and starts another match
-after the end of one. It is the
+the update steps and the simulated seconds without those of the pause, advances the pulses, the view and the match, draws
+them, and starts another match after the end of one. It is the
 rendering proof of REQ-36 and REQ-37 of [design.md](design.md): see [Board view](#board-view).
 
 ## Launch
@@ -26,17 +28,17 @@ rendering proof of REQ-36 and REQ-37 of [design.md](design.md): see [Board view]
 of the engine all they need, the same on every platform:
 
 - `Game.createOptions()`, the `LaunchOptions`: the title of the strings in the
-  language of the system, the display request (`FULL_WINDOW`), the update rate,
+  language of the system, the display request (`FULL_WINDOW`), the update rate, the name of the folder of the saves
+  (`voltage-damper`),
   and the resources of the game (`context.getOptions().shaders()` in a scene,
   where the renderer reads the shaders of the custom filters too).
 - `Game.create(context)`, the `GameFactory`: the first scene, from the
   `GameContext`, which holds the platform, the renderer, the frame to draw
-  (`getWiring().getCommands()`), the devices, the sound output and the saves.
+  (`getWiring().getCommands()`), the devices, the sound output and the saves. `Game.createClosable(context)`, for
+  desktop, gives the title the row that quits.
 
 The launcher opens and closes all of these, and the first scene gives the frame
-the size of the surface when it is entered. The launch gives no name to the
-saves, which then stay in memory: a game that saves adds
-`withStorage("<name>")` to the options.
+the size of the surface when it is entered.
 Desktop starts with the `DesktopLauncher` of the engine, which draws with OpenGL
 where it is available and with AWT otherwise; the argument `--awt` of the JAR
 takes AWT. Android extends the `GameActivity` of the engine, and iOS its `GameApplication`. A web page starts with the
@@ -55,20 +57,22 @@ the class it tests. The shared logic of the `game` module:
 | Package | Role | May call |
 |---|---|---|
 | `com.b3dgs.voltagedamper` | `Game`, what the launchers and the editor call: update rate, resources, launch options, first scene. It holds no rule of the game | All the packages below |
-| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene`, and the match it plays with its computer opponent (`Match`) | `board`, `world`, `opponent`, `view`, `effect`, `input`, the engine |
+| `com.b3dgs.voltagedamper.scene` | The scenes: their state and the frame they draw. `FirstScene`, the board it shows with its view (`Arena`), and the match on it with its computers (`Match`) | `board`, `world`, `opponent`, `view`, `effect`, `input`, `menu`, `audio`, `save`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.board` | The board of a match: its file (`BoardLoader`, `StartLoader`, `Board`, `Footprint`, `Trace`, `Placement`, `Source`, `UnitStart`, its humid and lit zones, `Ambience` and `Zone`, and the two sides of a match, `Side`) and the current that runs in it (`Pulses`). No drawing | The engine |
 | `com.b3dgs.voltagedamper.climate` | The heat, the water and the light of the board, cell by cell (`Climate`). No drawing and no component | `board` |
 | `com.b3dgs.voltagedamper.roster` | What the player orders (`Buildable`, all of it in `Catalog`), with the cost, the time and the current of each one: the components (`ComponentKind`), the units (`UnitKind`), the upgrades (`Upgrade`) and the overclock (`Boost`), what some of them fight with (`Weapon`) or hold (`Storage`). No drawing | `board` |
 | `com.b3dgs.voltagedamper.power` | What stands on the footprints of a board and whose it is, one for the match (`Layout`), and for each player what is powered there, the sections the fuses make, the voltage and the fields where the units obey (`PowerGrid`). No drawing | `board`, `roster` |
 | `com.b3dgs.voltagedamper.world` | The match on a board (`World`): its units and their charge (`Unit`), what each player has and orders (`Colony`), what both share (`Terrain`), the work of the units (`Labor`), the modes of the Smelters (`Prospector`), the fights (`Combat`, `Fight`, `Target`) and what shows of them (`Effects`), the balance of the current (`Balance`), the overloads and the reset (`Breaker`), what the capacitors hold (`Reserves`), what the climate does to the components and they to it (`Conditions`), the components being soldered (`Site`), what is being made (`Industry`, `Workshop`, `Overclock`), the ways of the units (`Router`, `Ground`), why an order is refused (`Refusal`). No drawing | `board`, `climate`, `roster`, `power`, the engine |
 | `com.b3dgs.voltagedamper.opponent` | The computer that plays a side, by the orders a player has (`Opponent`): what it knows (`Survey`), its economy (`Steward`) and its attacks (`General`). No drawing | `board`, `roster`, `power`, `world` |
-| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), what the player must know about the copper (`Hint`, `HintPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`), the ring of what can be ordered (`Ring`, `RingPainter`) and the tips of the buttons (`HudButton`, `Tip`, `TipText`, `TipPainter`, `ButtonPainter`), its displays (`Display`) and its letters (`StrokeFont`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
+| `com.b3dgs.voltagedamper.view` | What the player sees of a board: the view (`BoardView`), its pictures (`BoardTextures`) in the colors of a theme (`Theme`, `Themes`), the drawing (`BoardPainter`) with its lamp (`Lamp`), its lights (`LightPainter`) and its shadows (`ShadowPainter`), the fields of power (`FieldPainter`, `FieldEdge`), the drops, the heat and the lit places (`ClimatePainter`), in the color of each side (`SideColors`), what is built and extracted (`SitePainter`), the lights of the components (`LampPainter`), the units (`UnitPainter`), what the player must know about the copper (`Hint`, `HintPainter`), the arcs and the bursts (`EffectPainter`), what the player points at (`Marks`) and the selected units (`Selection`), the end of the match (`OutcomePainter`), the interface (`Hud`), the counters (`Counters`), the button that resets (`ResetButton`, `ResetPainter`), the ring of what can be ordered (`Ring`, `RingPainter`) and the tips of the buttons (`HudButton`, `Tip`, `TipText`, `TipPainter`, `ButtonPainter`), its displays (`Display`) and its letters (`StrokeFont`), what draws the menus (`MenuPanel`), all held by `BoardScreen` | `effect`, `board`, `climate`, `roster`, `power`, `world`, `strings`, the engine |
 | `com.b3dgs.voltagedamper.effect` | The shaders of the game (`Shaders`), each one for the GPU and in Java: the gloss of the lamp (`Gloss`, `Relief`), the solder that melts (`Solder`), the bloom and the surge of an overload (`Bloom`, `CpuBloom`, `Surge`) | The engine |
 | `com.b3dgs.voltagedamper.input` | The actions of the player, what they do to the view (`Controls`), the orders they give (`Commander`) and the button they stay on (`Pointer`) | `roster`, `power`, `world`, `view`, the engine |
+| `com.b3dgs.voltagedamper.menu` | The menus (`Menu`): their pages (`Sheet`), their rows (`Row`, `ActionRow`, `ChoiceRow`, `LevelRow`), those of the settings (`Choices`), and what they ask of the scene (`MenuHost`). No rule of a match | `audio`, `input`, `save`, `strings`, `view`, the engine |
+| `com.b3dgs.voltagedamper.audio` | What the player hears (`Soundscape`): the sounds (`Speaker`, `Cue`), the music (`Music`) and what listens to a match (`Ear`). It changes nothing in the match | `board`, `roster`, `power`, `world`, `view`, `save`, the engine |
+| `com.b3dgs.voltagedamper.save` | What the game keeps from a launch to the next one: the settings (`Settings`) and their file (`SettingsFile`, `SettingsCodec`) | The engine |
 | `com.b3dgs.voltagedamper.strings` | The texts the player sees: `Strings` | The engine |
 
-Add a package for each new subject (for example `world`,
-`audio`, `save`) with its row here; no package calls the root one. The resources
+Add a package for each new subject with its row here; no package calls the root one. The resources
 are in the folder of the root package (`Game.RESOURCES`), the strings files in
 its folder `strings/`.
 The other modules have one or two classes and one package each, `desktop`,
@@ -87,17 +91,19 @@ at `Game.RATE` and at 50. The playtest hook gives the editor the same rate
 ## First scene check
 
 [first-scene-check.json](../game/src/test/resources/first-scene-check.json) is
-the one acceptance check of the first frame, version 2, named `board-view`:
+the one acceptance check of the first frame, version 2, named `title`:
 
 - `aspect` (optional): the `width` and `height` ratio of the logical frame. The
   readers look for the largest centered rectangle of that aspect in the capture.
-  The board view gives none: its frame is the whole display.
+  The title gives none: its frame is the whole display.
 - `regions`: one or several, each with a `name`; its place `x`, `y`, `width` and
   `height` in fractions of the frame, from the top left; and the share of its
   pixels within `tolerance` of `color` on each channel, which must be between
-  `coverage` and `most`. The board view has three: `not-black` (at most a tenth of the display is black), `board`
-  (the green of the solder mask on a quarter of the display at least, whatever the lamp does to it) and `map` (the
-  same green in the part of the map of the interface that every display from 4:3 to 21:9 has at the same place).
+  `coverage` and `most`. The title has four: `not-black` (at most a tenth of the display is black), `board`
+  (the green of the solder mask on three tenths of the display at least, whatever the lamp and the veil do to it), `name` (the
+  amber of the name of the game) and `window` (the dark of the menu in a part of its second row that every display from
+  4:3 to 21:9 has at the same place). They are in the first theme: a saved one of another color fails the check, so the
+  screen test has a folder of saves of its own.
 
 The desktop screen test (`-DscreenTest=true`) and
 [check-android.py](../scripts/check-android.py) read it, and
@@ -112,7 +118,7 @@ changes the two readers, and their tests: `DesktopTest` and
 ## Board view
 
 `BoardView` holds the cell at the center of the frame and the zoom, counted in pixels per cell of a frame 720 pixels
-high: 32 by default, up to 64, down to what shows the whole board. A display of another height shows the same part of
+high: 32 by default, up to 64, down to what shows the whole board. The default view of a match looks at the Transformer of the player. A display of another height shows the same part of
 the board with more or fewer pixels (`getPixelsPerCell`), never a 720p picture enlarged: the frame has the size of the
 display, and the board is drawn under a viewport of the engine whose zoom is the pixels per cell over the 64 of the
 pictures. The view stops two cells past the edges of the board. The interface is drawn after it without viewport,
@@ -154,8 +160,8 @@ A theme gives the board its colors: `themes/themes.json`, format `game.themes`, 
 each with the colors of its pictures (`mask`, `copper`, `silk`, and `finish`, `tin` or `gold`, for the bare metal),
 of its lights (`bench`, `ambient`, `lamp`, `power` and `signal` for the pulses), of the borders of the choices
 (`accent`) and of what the displays of the interface light (`display`). The board has its squares and its small map
-drawn once for each theme; the normal maps and the components are the same for all. The scene starts in the first theme and the player goes to the next one, the pictures of the
-board loaded again; the key of the interface shows the mask and the light of the next theme. The field of power, the
+drawn once for each theme; the normal maps and the components are the same for all. The player chooses the theme in the
+menus or goes to the next one with a key, the pictures of the board loaded again. The field of power, the
 units and the marks keep their colors in every theme.
 
 The interface is made of small displays of light-emitting diodes (`Display`): cases with a dark window, numbers of seven
@@ -175,10 +181,11 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Put the view on a place | | press or drag on the map | | press or drag on the map |
 | Default view | Home | | press of the right stick | |
 | Reset what an overload tripped | Space | press the button under the counters | Y | press the button under the counters |
-| Next theme of colors | T | press the button next to the gauge | Back | press the button next to the gauge |
+| Next theme of colors | T | | Back | |
+| Stop the match, and go on with it | P, Pause, Escape when it has nothing to close | press the button next to the gauge | Start | press the button next to the gauge, or the Back of Android |
 | Point | | pointer | left stick moves a cursor | finger |
 | Select a unit, with those of its kind around it when it fights | | left click | A | tap |
-| Select all the units that fight | F | press the button next to the themes | left shoulder | press the button next to the themes |
+| Select all the units that fight | F | press the button next to the one of the menu | left shoulder | press the button next to the one of the menu |
 | Change the mode of the Smelters, automatic or manual | G | press the button next to the one of the army | right shoulder | press the button next to the one of the army |
 | Send a Smelter to the copper of a chip | | left click | A | tap |
 | Order the selected units to go to a place, to work on a footprint or to attack an enemy | | right click, on the board or on the map | X | tap the place, the footprint or the enemy |
@@ -186,9 +193,13 @@ The controls are the actions of `Controls`, bound in `input/controls.json`:
 | Choose in the ring | | left click | left stick, then A | tap |
 | Close the ring, or select nothing | Escape | left click elsewhere | B | tap elsewhere |
 | Select nothing | | left click on the bare board | A on the bare board | |
-| Read the tip of a button of the interface | hold its key | rest the pointer on it for half a second | hold its button | hold the finger on it for half a second |
+| Read the tip of a button of the interface | hold its key, but the one of the menu | rest the pointer on it for half a second | hold its button, but the one of the menu | hold the finger on it for half a second |
 | Read the tip of a choice of the ring | | pointer on it | left stick | hold the finger on it |
 | Start another match, after the end of one | Space | press | A or Y | tap |
+| Go through a menu | arrows, W A S D | pointer | left stick, D-pad | finger |
+| Do what a row says, or take its next value | Enter, Space | left click | A | tap |
+| Change a value | left, right | left click, slide on a volume | left, right | tap, slide on a volume |
+| Previous page | Escape, P | its row `Back` | B, Start | its row `Back`, or the Back of Android |
 
 A finger and the cursor reach wider than the mouse. The cursor appears in the middle of the view at the first use of
 the gamepad, goes by itself to the unit or the footprint next to it once its stick is released, follows that unit, and
@@ -258,12 +269,12 @@ The ten others are in [Heat, humidity and light](#heat-humidity-and-light), all 
   a free place there, and extracts 4 copper every half second, straight into the stock, in a field of power only, until
   none is left. Several Smelters can work on the same one, those of both players too: each press sends one more.
 - **Modes of the Smelters** (`Prospector`), one for all those of the player, written on their button. In the automatic mode, the one
-  of the player in the first match, a Smelter that waits in the field goes by itself to the chip with copper that has the
+  of a first launch, a Smelter that waits in the field goes by itself to the chip with copper that has the
   shortest way and a free place beside it in the field, looked for every half second, then to the next one when none is left.
   It never leaves the field for copper, nor melts an enemy without an order. One that the player sends to a place stays there
   until its next order, or until the automatic mode is chosen again. A press of a chip sends one that waits first, then one
   that found its work by itself; once sent, it stays at this chip until it is empty. In the manual mode each Smelter waits
-  for an order, and the change to it leaves each at its work. The next match keeps the mode. The computer gives its
+  for an order, and the change to it leaves each at its work. The next match and the next launch keep the mode. The computer gives its
   orders in the manual mode.
 - **Signs of the copper.** Copper-colored corners show the chips a Smelter can work on in the field. They beat while a
   Smelter is selected, and until the player has extracted copper once. Drops of copper go from the chip to each Smelter at
@@ -409,10 +420,49 @@ same seed gives the same match on every system.
 - **Fights.** Its units wait in front of its Transformer, and go for the enemy units that enter its field. An attack leaves with four
   units, the next ones with two more each time, up to fourteen, or with those there are when no more can come. One goes for the
   component of the player nearest to its Transformer, the next one for the Transformer.
+- **Growth.** When it can draw no more current and a free footprint stands on a live source within 25 cells of its home, as on the
+  board `console`, it solders a second Transformer there.
 - **Length.** Two computers against each other on the board `radio`, over 144 seeds, end all matches but three, in 12 minutes on
   average (7 to 18 for the first 48 seeds). The side of the player wins six out of ten of them: see
-  [TO BE DEFINED](#to-be-defined). A player who gives no order loses in a little more than 3 minutes. `OpponentTest` plays a
+  [TO BE DEFINED](#to-be-defined). On the board `console`, over 24 seeds, they end all but one, in 13 minutes on average
+  (11 to 17), with up to 128 units. A player who gives no order loses in a little more than 3 minutes. `OpponentTest` plays a
   whole match twice and compares them.
+
+## Menus and settings
+
+`Menu`, in `lionengine-ui`, whose rows the game draws itself with the displays of the interface (`MenuPanel`).
+
+- **Title**: play, options, and quit on desktop. Two computers play under it on the board of the settings, without sounds;
+  another match follows the last one.
+- **New match**: the board, the colors, start. The board under the menu is the one chosen.
+- **Options**, from the title and from the pause: the volumes of the music and of the sounds, from 0 to 10, the language, the
+  colors, and the effects over the whole screen (the bloom and the surge), for a slow device or for eyes they disturb.
+- **Pause**: resume, options, restart, main menu. The match, its pulses and its lights stop; its sounds stop too, and the music is
+  muffled.
+
+Each change is applied and saved at once in `settings.json` (format `game.settings`), in the folder of the saves of the
+system: the board, the theme, the language, both volumes, the effects and the mode of the Smelters. The language is the one of the system until the
+player chooses one. A missing or unreadable file gives the defaults, a wrong member its own default (`SettingsFileTest`). A
+match is not saved.
+
+## Music and sounds
+
+P-56 of [design.md](design.md), in `Soundscape`. All of it is written by a script without any recording: see [Assets](#assets).
+
+- **Music.** Three layers of the same tempo, 120 beats per minute in E minor, play together without end (`Music`): `ambient` (pads, the buzz of the
+  mains, sparks), always heard; `drive` (bass and drums), which rises with the share of the supply in use and with the
+  fights; `fight` (lead, chords and snare), which rises with the arcs and is forgotten 7 seconds after the last ones.
+- **Grid.** A hum grows with the load. The load sounds an alert at 90 % of the supply, then again only once it went under
+  75 %. An overload and the reset have a sound each.
+- **Components and units.** Each of the fifteen components and of the four units has its own sound, heard when it is finished or made,
+  by either player, and when the player selects it or opens its ring. Each of the three that fight has its own arc.
+- **Work, losses, orders.** The soldering, the extraction and the melting of a dormant unit repeat while the nearest unit at
+  work of each kind does it. The loss of a unit and of a component, an order, a refused order, the victory and the defeat have theirs.
+- **Places.** What happens on the board is heard from the center of the view: on its side, full within the view, and silent from
+  two widths of the view away. Two arcs at most start in a step.
+
+`Ear` compares the match with its last step and changes nothing in it: a match with sound is the one without
+(`SoundscapeTest`). A browser starts the sound at the first key or press.
 
 ## Strings
 
@@ -443,9 +493,12 @@ The pictures of the boards, of the components, of the glow, of the drops and of 
 footprints (`small` 2 by 1, `medium` 2 by 2, `large` 4 by 4, `turned` a quarter turn), its traces, the components
 in place, with the `side` of its player (`player` or `opponent`, none for a part of the device) and the `copper` it holds, and, when it has some, its sources of power
 and the units in place, each with its `side` too, and its `humid` and `lit` zones, each with its center `x`, `y` and its
-`radius`. The board `radio` is the same for both players, turned by half a turn around
-its center: `BoardTest` checks it. A source also holds what only the
+`radius`. Both boards are the same for both players, turned by half a turn around
+their center: `BoardTest` checks it. `radio`, a pocket radio, has 48 by 32 cells and one source for each player. `console`, a
+handheld console and the board of a first launch, has 80 by 48 cells, nine microcontrollers and two sources for each player, the
+second one free. A source also holds what only the
 pictures need: `nets`, each a trace the script routes between two points around the footprints and the other traces,
+`turned`, to add each of them a second time after half a turn of the board,
 `decor` (labels, vias, test points, mounting holes, rows of pins and small soldered components, which block nothing),
 and `fill`, the seed and the density of the decor the script scatters over the free places. The script writes the
 board file the game reads, `boards/<name>.json`, format `game.board`, with the routed traces and without the decor,
@@ -456,7 +509,11 @@ pixels per cell for each theme, and the sheet of the components and of the units
 the place and the height of each one, and the letters of the silkscreen. Run it after a change of a source, of a theme or of a drawing; `--check` compares with the committed
 files, `--preview <folder>` writes each board whole with its components, and
 [test_generate_board.py](../scripts/test_generate_board.py) checks it against the committed files and the sizes the
-game reads. The icons of the
+game reads. The sounds and the music are written by
+[generate-sounds.py](../game/src/assets/generate-sounds.py) (Python alone) from oscillators, filters and fixed seeds, the same bytes
+on every system, as WAV files of 16 bits at 22050 Hz with one channel: about 4 MB in all. `--check` compares with the committed
+files, and [test_generate_sounds.py](../scripts/test_generate_sounds.py) checks that each component, unit and sound of the
+game has its file. The icons of the
 desktop application, once the game has its own, live in
 `desktop/src/main/package` under the same rules.
 Provenance files and playtest scripts are development data: they are left out
@@ -486,21 +543,20 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 
 ## TO BE DEFINED
 
-- Where the player chooses the language.
 - The zoom between whole ratios of the pictures: it waits for the smooth sampling of lionengine issue 1534. Until
   then, whether the wheel should stop on exact ratios only is open.
 - The values of the view are those of the proof, not decided: closest zoom 64 pixels per cell of the 720 frame,
   margin of two cells past the board, speed of 22 cells per second, a notch of the wheel of 1.25.
-- The strength of the lights, of the shadows, of the bloom and of the surge is a first setting. Whether the player can
-  turn the effects down, for a slow phone or for eyes that the surge disturbs, is open: there is no options screen yet.
+- The strength of the lights, of the shadows, of the bloom and of the surge is a first setting. The options turn the
+  bloom and the surge off together, and nothing else.
 - The player cannot take a component away, nor get copper back for one.
 - The numbers the design does not give are those of a start of the balancing: 300 copper at the start, 16000 in a
   microcontroller, 8 copper per second for a Smelter, the times of each component and unit within those of P-01, a
   quarter of the current at rest, 5 units in advance.
 - The currents are not those of the first design, where one Transformer feeds about a hundred units at work: a
   Transformer gives 12 A instead of 15, a unit draws 0.4 to 0.8 A instead of 0.1 to 0.2, a relay diode 0.2 A instead of 0.1. One
-  Transformer then feeds one Microprocessor at work, five relay diodes and about fifteen units at work, and the board has one
-  source for each player.
+  Transformer then feeds one Microprocessor at work, five relay diodes and about fifteen units at work. The board `radio` has one
+  source for each player, the board `console` two.
 - The overload: which section trips (the one behind a fuse that draws the most, or the one where the load rose last),
   a reset that waits for the player instead of one that can be ordered during the dark, a tenth of life lost and never
   the last one, the orders of a Microprocessor given up, and half a second for each start.
@@ -513,12 +569,12 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - The first attack of the computer comes after about a minute and a half, which can be early for a first match: one level of
   difficulty only. It neither withdraws units nor hides what it sees.
 - Sight (Q-05): both sides see the whole board.
-- The victory is the first half of P-02 only: the board `radio` has two sources, so holding most of them is the same as destroying the
-  enemy Transformer. Both Transformers destroyed at the same step give the match to the player.
+- The victory is the first half of P-02 only: holding most of the sources does not win, even on the board `console`, which has four. Both Transformers destroyed at the same step give the match to the player.
 - A match can last without end when neither side has copper nor units left: it happens in about two matches of two computers
   out of a hundred.
 - Two computers do not win as often on each side of the board `radio`, which is the same for both: 84 matches out of 141 go to the side
-  of the player. The cause is not known.
+  of the player. The same happens on the board `console` (20 out of 23). The order in which the computers think is not the cause, which
+  is not known.
 - The heat, the humidity and the light: every value of their tables and lists, which are a first setting made with two computers.
   The Resistor draws 2.5 A (1 A in the first design, too little to be felt), the LED lights 4 cells (6 in the
   first design, which lit half of the board with the diodes of the device).
@@ -548,12 +604,17 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
 - The editor has no schema, preview or reader for the formats `game.board`, `game.parts`,
   `game.font` and `game.themes`: it checks
   them as JSON only.
-- The chosen theme is not saved,
-  the key of the themes stands on the interface until the game has its menus, and whether a theme belongs to the
-  player, to a board or to a side of a match is open.
+- The theme belongs to the player, for every board. Whether a board or a side of a match has its own is open.
+- The board `console`: its size, its second source, the place of its microcontrollers, and being the one of a first launch.
+- The pause stops the match of one player (the recommendation of Q-06). What it does in a match of several is open.
+- The actions cannot be bound to other keys in the options.
+- The music and the sounds were made and measured without being listened to by a person: their character, their levels and the default
+  volumes (7 and 8) wait for an ear. Far fights are heard by both sides, as they are seen.
 - The small soldered components of the decor block nothing, so a unit walks over them: whether the decor stays flat,
   or blocks as a component does, is open.
-- Each theme adds the pictures of every board to the packages (about 0.7 MB per theme for a board of 48 by 32 cells):
+- Each theme adds the pictures of every board to the packages (about 0.7 MB per theme for a board of 48 by 32 cells, 2 MB for one of 80 by 48):
   whether the game tints one set of pictures instead waits for what a theme must change.
+- The board `console` takes about 150 MB of memory on Android, most of it its pictures, so the manifest asks for the large heap. Whether
+  older phones get smaller pictures is open.
 - The level format, and the playtest hook on a level instead of the initial
   scene.

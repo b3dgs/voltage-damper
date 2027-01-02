@@ -190,7 +190,7 @@ final class ButtonPainter
         {
             case RESET -> world.getColony(Side.PLAYER).getBreaker().isReady() ? null : dark;
             case ARMY -> hasArmy() ? null : unarmed;
-            case THEME, SMELTERS -> null;
+            case MENU, SMELTERS -> null;
         };
     }
 

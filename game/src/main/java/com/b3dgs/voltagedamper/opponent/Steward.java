@@ -169,13 +169,14 @@ final class Steward
     private void build()
     {
         final boolean escorted = countFighters() >= ESCORT;
+        final int source = survey.findSource();
         if (survey.count(ComponentKind.MICROPROCESSOR) == 0)
         {
             build(ComponentKind.MICROPROCESSOR, survey.findPlace(ComponentKind.MICROPROCESSOR, 0.0));
         }
-        else if (full && survey.count(ComponentKind.THERMOPILE) == 0)
+        else if (full && (source != PowerGrid.NONE || survey.count(ComponentKind.THERMOPILE) == 0))
         {
-            build(ComponentKind.THERMOPILE, survey.findPlace(ComponentKind.THERMOPILE, 0.0));
+            feed(source);
         }
         else if (survey.countCopper() == 0 || escorted && isNarrow())
         {
@@ -188,6 +189,23 @@ final class Steward
         else
         {
             research();
+        }
+    }
+
+    /**
+     * Build what gives more current: a Transformer on a free source, a Thermopile without any.
+     * 
+     * @param source The footprint joined to the source, {@link PowerGrid#NONE} for none.
+     */
+    private void feed(int source)
+    {
+        if (source == PowerGrid.NONE)
+        {
+            build(ComponentKind.THERMOPILE, survey.findPlace(ComponentKind.THERMOPILE, 0.0));
+        }
+        else
+        {
+            build(ComponentKind.TRANSFORMER, source);
         }
     }
 
@@ -227,7 +245,8 @@ final class Steward
     }
 
     /**
-     * Order a unit to each idle Microprocessor, if the grid can feed it with what it has, and its upgrade to a Chipset.
+     * Order a unit to each idle Microprocessor, if the grid can feed it with what it has, and its upgrade to a
+     * Chipset.
      */
     private void make()
     {

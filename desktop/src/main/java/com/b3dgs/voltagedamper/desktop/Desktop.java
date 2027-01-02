@@ -33,7 +33,7 @@ public final class Desktop
      */
     public static void main(String[] args) // CHECKSTYLE IGNORE LINE: TrailingComment|UncommentedMain
     {
-        launch(Game::create, args);
+        launch(Game::createClosable, args);
     }
 
     /**
