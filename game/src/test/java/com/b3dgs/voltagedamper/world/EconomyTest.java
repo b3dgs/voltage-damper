@@ -432,4 +432,32 @@ final class EconomyTest
 
         assertTrue(colony.getGrid().isPowered(SMALL));
     }
+
+    /**
+     * Test why a choice cannot be ordered: the copper first, no free Solderer, a Microprocessor that has all it takes to
+     * make, and an overclock with nothing to make or too near the last one.
+     */
+    @Test
+    void testRefusals()
+    {
+        assertNull(Refusal.find(colony, World.NONE, SMALL, ComponentKind.RELAY));
+        assertEquals(Refusal.COPPER, Refusal.find(colony, World.NONE, SMALL, ComponentKind.TRANSFORMER));
+        assertEquals(Refusal.IDLE, Refusal.find(colony, World.NONE, MAKER, Boost.OVERCLOCK));
+
+        colony.earn(10_000);
+        for (int i = 0; i < Workshop.CAPACITY; i++)
+        {
+            assertNull(Refusal.find(colony, World.NONE, MAKER, UnitKind.STATIC));
+            assertTrue(colony.make(MAKER, UnitKind.STATIC));
+        }
+        assertEquals(Refusal.FULL, Refusal.find(colony, World.NONE, MAKER, UnitKind.STATIC));
+        assertNull(Refusal.find(colony, World.NONE, MAKER, Boost.OVERCLOCK));
+        assertTrue(colony.overclock(MAKER));
+        assertEquals(Refusal.COOLING, Refusal.find(colony, World.NONE, MAKER, Boost.OVERCLOCK));
+
+        assertTrue(colony.build(SOLDERER, SMALL, ComponentKind.RELAY));
+        assertTrue(colony.build(OTHER, MEDIUM, ComponentKind.SPARK_GAP));
+        assertEquals(Refusal.SOLDERER, Refusal.find(colony, SMELTER, SMALL, ComponentKind.RELAY));
+        assertNull(Refusal.find(colony, SOLDERER, SMALL, ComponentKind.RELAY));
+    }
 }

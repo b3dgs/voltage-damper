@@ -186,6 +186,101 @@ public final class Hud
     }
 
     /**
+     * Find the button at a point of the frame, among those that show.
+     * 
+     * @param frameX The point, horizontally.
+     * @param frameY The point, vertically.
+     * @return The button, <code>null</code> if none.
+     */
+    public HudButton findButton(double frameX, double frameY)
+    {
+        final HudButton found;
+        if (isOnThemeButton(frameX, frameY))
+        {
+            found = HudButton.THEME;
+        }
+        else if (isOnArmyButton(frameX, frameY))
+        {
+            found = HudButton.ARMY;
+        }
+        else
+        {
+            found = isOnResetButton(frameX, frameY) ? HudButton.RESET : null;
+        }
+        return found;
+    }
+
+    /**
+     * Check if a button shows: the one that resets does only while something is tripped.
+     * 
+     * @param button The button.
+     * @return <code>true</code> if it shows.
+     */
+    public boolean isShown(HudButton button)
+    {
+        return button != HudButton.RESET || world.getColony(Side.PLAYER).getBreaker().isTripped();
+    }
+
+    /**
+     * Get the left of a button.
+     * 
+     * @param button The button.
+     * @return The place in pixels.
+     */
+    double getLeft(HudButton button)
+    {
+        return switch (button)
+        {
+            case THEME -> buttonX;
+            case ARMY -> buttonX + (BUTTON + EDGE) * unit;
+            case RESET -> reset.getX();
+        };
+    }
+
+    /**
+     * Get the width of a button.
+     * 
+     * @param button The button.
+     * @return The width in pixels.
+     */
+    double getWidth(HudButton button)
+    {
+        return button == HudButton.RESET ? reset.getWidth() : BUTTON * unit;
+    }
+
+    /**
+     * Get the top of a button.
+     * 
+     * @param button The button.
+     * @return The place in pixels.
+     */
+    double getTop(HudButton button)
+    {
+        return button == HudButton.RESET ? reset.getY() : buttonY;
+    }
+
+    /**
+     * Get the bottom of a button.
+     * 
+     * @param button The button.
+     * @return The place in pixels.
+     */
+    double getBottom(HudButton button)
+    {
+        return button == HudButton.RESET ? reset.getY() + reset.getHeight() : buttonY + BUTTON * unit;
+    }
+
+    /**
+     * Get the size of the interface.
+     * 
+     * @return The pixels of the frame per reference pixel.
+     */
+    double getUnit()
+    {
+        return unit;
+    }
+
+    /**
      * Get the place of the button that resets.
      * 
      * @return The button.
