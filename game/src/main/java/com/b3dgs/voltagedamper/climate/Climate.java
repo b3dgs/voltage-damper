@@ -95,7 +95,8 @@ public final class Climate
         {
             for (final Zone zone : board.ambience().humid())
             {
-                final double depth = zone.getDepth(i % width + CENTER, i / width + CENTER);
+                final int row = i / width;
+                final double depth = zone.getDepth(i % width + CENTER, row + CENTER);
                 springs[i] = Math.max(springs[i], limit(CENTER + depth / SHORE, 1.0));
             }
             waters[i] = springs[i];

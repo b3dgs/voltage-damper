@@ -31,7 +31,7 @@ public final class Overclock
     /** How many times faster it works near a powered crystal. */
     public static final int FASTEST = 3;
     /** The time before it can be asked again, once it is over, in seconds. */
-    public static final double WAIT = 10.0;
+    public static final double WAIT_TIME = 10.0;
 
     /** The grid of power. */
     private final PowerGrid grid;
@@ -57,7 +57,7 @@ public final class Overclock
      */
     void start(int footprint)
     {
-        lefts[footprint] = Boost.OVERCLOCK.getTime() + WAIT;
+        lefts[footprint] = Boost.OVERCLOCK.getTime() + WAIT_TIME;
     }
 
     /**
@@ -102,7 +102,7 @@ public final class Overclock
      */
     public boolean isRunning(int footprint)
     {
-        return lefts[footprint] > WAIT;
+        return lefts[footprint] > WAIT_TIME;
     }
 
     /**

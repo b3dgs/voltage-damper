@@ -114,7 +114,7 @@ public final class BoardTextures implements AutoCloseable
     /** The small picture of the whole board. */
     private final int map;
     /** The pictures of the effects. */
-    private final int[] effects = new int[EFFECTS.length];
+    private final int[] effectTextures = new int[EFFECTS.length];
     /** The shapes. */
     private final Shapes shapes;
     /** The font. */
@@ -161,9 +161,9 @@ public final class BoardTextures implements AutoCloseable
             sheet = load(resources, SHEET_PICTURE);
             sheetRelief = load(resources, SHEET_RELIEF);
             sheetShadow = load(resources, SHEET_SHADOW);
-            for (int i = 0; i < effects.length; i++)
+            for (int i = 0; i < effectTextures.length; i++)
             {
-                effects[i] = load(resources, EFFECTS[i]);
+                effectTextures[i] = load(resources, EFFECTS[i]);
             }
             readParts(resources);
             checkPictures(board);
@@ -282,7 +282,7 @@ public final class BoardTextures implements AutoCloseable
      */
     public int getNoise()
     {
-        return effects[1];
+        return effectTextures[1];
     }
 
     /**
@@ -302,7 +302,7 @@ public final class BoardTextures implements AutoCloseable
      */
     public int getGlow()
     {
-        return effects[0];
+        return effectTextures[0];
     }
 
     /**
@@ -312,7 +312,7 @@ public final class BoardTextures implements AutoCloseable
      */
     public int getDrops()
     {
-        return effects[DROPS];
+        return effectTextures[DROPS];
     }
 
     /**
@@ -322,7 +322,7 @@ public final class BoardTextures implements AutoCloseable
      */
     public int getDropsRelief()
     {
-        return effects[DROPS + 1];
+        return effectTextures[DROPS + 1];
     }
 
     /**

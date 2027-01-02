@@ -121,7 +121,7 @@ final class Conditions
             else if (kind != null)
             {
                 final int margin = kind == ComponentKind.RESISTOR ? AROUND : 0;
-                climate.warm(grid.getFootprint(i), margin, colony.getHeat(i) * Climate.BEAT);
+                climate.warm(grid.getFootprint(i), margin, colony.getHeat(i, kind) * Climate.BEAT);
             }
             colony.setGain(i, gain);
         }
@@ -175,7 +175,7 @@ final class Conditions
                 wears[i] += getWear(grid, i, kind) * kind.getLife() * Climate.BEAT;
                 final int damage = (int) wears[i];
                 wears[i] -= damage;
-                colony.getBreaker().wear(i, damage);
+                colony.getBreaker().wear(i, kind, damage);
             }
             else if (grid.isEmpty(i))
             {
