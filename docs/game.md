@@ -604,5 +604,7 @@ with alternatives and test evidence in docs/decisions/, a folder the first one c
   or blocks as a component does, is open.
 - Each theme adds the pictures of every board to the packages (about 0.7 MB per theme for a board of 48 by 32 cells, 2 MB for one of 80 by 48):
   whether the game tints one set of pictures instead waits for what a theme must change.
+- The board `console` takes about 150 MB of memory on Android, most of it its pictures, so the manifest asks for the large heap. Whether
+  older phones get smaller pictures is open.
 - The level format, and the playtest hook on a level instead of the initial
   scene.

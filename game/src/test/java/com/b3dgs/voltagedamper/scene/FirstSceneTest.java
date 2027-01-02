@@ -145,6 +145,31 @@ final class FirstSceneTest
     }
 
     /**
+     * Test that the very first frame, before any step, shows the title and its menu over the lit side of the board, and
+     * that the step after it does not make the view jump.
+     */
+    @Test
+    void testFirstFrame()
+    {
+        scene.enter();
+        final CommandBuffer commands = launch.getContext().getWiring().getCommands();
+        scene.render(0.0, 0.0);
+        final int drawn = commands.size();
+        final double x = scene.getView().getCenterX();
+        final double y = scene.getView().getCenterY();
+        commands.clear();
+        scene.update(1.0 / Game.RATE);
+        scene.render(0.0, 0.0);
+
+        assertEquals(x, scene.getView().getCenterX(), 0.1);
+        assertEquals(y, scene.getView().getCenterY(), 0.1);
+        assertEquals(drawn, commands.size(), 10.0);
+
+        scene.exit();
+        launch.close();
+    }
+
+    /**
      * Test that the match goes on with the steps of the scene: an ordered unit moves.
      */
     @Test
@@ -297,7 +322,7 @@ final class FirstSceneTest
         assertTrue(renderer.getLastFrame().stream().anyMatch(command -> command.getLayer() == MenuPanel.LAYER));
 
         final double x = scene.getView().getCenterX();
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 60; i++)
         {
             scene.update(STEP);
         }

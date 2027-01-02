@@ -105,6 +105,7 @@ final class Arena
             }
         }
         view.home();
+        drift();
     }
 
     /**
@@ -115,6 +116,7 @@ final class Arena
         matches++;
         match = new Match(board, input, World.SEED + matches, played);
         view.home();
+        drift();
     }
 
     /**
@@ -127,6 +129,14 @@ final class Arena
         time += stepSeconds;
         pulses.update(stepSeconds);
         match.update(stepSeconds);
+        drift();
+    }
+
+    /**
+     * Put the view on its way over the board, under the title.
+     */
+    private void drift()
+    {
         if (!played)
         {
             // From the lit side of the first player
