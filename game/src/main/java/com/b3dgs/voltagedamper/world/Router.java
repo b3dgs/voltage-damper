@@ -169,19 +169,34 @@ final class Router
                 final double dx = Math.max(0.0, Math.abs(cellX + CENTER - x) - wide);
                 final double dy = Math.max(0.0, Math.abs(cellY + CENTER - y) - high);
                 final boolean within = dx * dx + dy * dy <= range * range;
-                if (within && isFree(cellX, cellY) && reached.isReached(cellX, cellY))
+                final double cost = within ? getCost(cellX, cellY, grid) : Double.MAX_VALUE;
+                if (cost < best)
                 {
-                    final boolean dark = grid != null && !grid.isInField(cellX + CENTER, cellY + CENTER);
-                    final double cost = reached.getCost(cellX, cellY) + (dark ? DARK : 0.0);
-                    if (cost < best)
-                    {
-                        best = cost;
-                        nearest = cellY * ground.getWidth() + cellX;
-                    }
+                    best = cost;
+                    nearest = cellY * ground.getWidth() + cellX;
                 }
             }
         }
         return nearest;
+    }
+
+    /**
+     * Get what it costs to stop in a cell, for the unit whose ways were found last.
+     * 
+     * @param cellX The cell, horizontally.
+     * @param cellY The cell, vertically.
+     * @param grid The grid whose field holds the cell if it can, <code>null</code> for a cell anywhere.
+     * @return The length of the way, more out of the field, {@link Double#MAX_VALUE} if the unit cannot stop there.
+     */
+    private double getCost(int cellX, int cellY, PowerGrid grid)
+    {
+        double cost = Double.MAX_VALUE;
+        if (isFree(cellX, cellY) && reached.isReached(cellX, cellY))
+        {
+            final boolean dark = grid != null && !grid.isInField(cellX + CENTER, cellY + CENTER);
+            cost = reached.getCost(cellX, cellY) + (dark ? DARK : 0.0);
+        }
+        return cost;
     }
 
     /**
