@@ -36,7 +36,9 @@ import com.b3dgs.lionengine.resources.StringTableLoader;
 import com.b3dgs.voltagedamper.Game;
 import com.b3dgs.voltagedamper.roster.Buildable;
 import com.b3dgs.voltagedamper.roster.Catalog;
+import com.b3dgs.voltagedamper.view.HudButton;
 import com.b3dgs.voltagedamper.view.StrokeFont;
+import com.b3dgs.voltagedamper.world.Refusal;
 
 /**
  * Test {@link Strings} and the strings files of every language.
@@ -139,6 +141,15 @@ final class StringsTest
         {
             assertTrue(reference.has(Strings.getPartKey(kind.getPart())), kind.getPart());
             assertTrue(reference.has(Strings.getRoleKey(kind.getPart())), kind.getPart());
+        }
+        for (final HudButton button : HudButton.values())
+        {
+            assertTrue(reference.has(Strings.getButtonKey(button.getText())), button.name());
+            assertTrue(reference.has(Strings.getTipKey(button.getText())), button.name());
+        }
+        for (final Refusal refusal : Refusal.values())
+        {
+            assertTrue(reference.has(Strings.getRefusalKey(refusal.getText())), refusal.name());
         }
         for (final String language : Strings.LANGUAGES)
         {
